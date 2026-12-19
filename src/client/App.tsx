@@ -8,6 +8,7 @@ import { BrandMark, PenIcon, PlusIcon } from './components/icons';
 import { RenameWindow } from './components/RenameWindow';
 import { RestoreWindow } from './components/RestoreWindow';
 import { ServiceForm } from './components/ServiceForm';
+import { useNarrow } from './useNarrow';
 
 type FormState = { mode: 'add' } | { mode: 'edit'; service: ServiceView; section: string } | { mode: 'restore' } | { mode: 'rename' } | null;
 
@@ -29,7 +30,10 @@ function useAppState() {
 
 export function App() {
   const { state, setState, connected } = useAppState();
-  const [editing, setEditing] = useState(false);
+  const [editingWide, setEditing] = useState(false);
+  // No edit mode on a phone: arranging is by dragging, which is done on a wider screen.
+  const narrow = useNarrow();
+  const editing = editingWide && !narrow;
   const [form, setForm] = useState<FormState>(null);
   const [integrations, setIntegrations] = useState<IntegrationDefinition[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -70,11 +74,17 @@ export function App() {
         <h1>{state.board.name}</h1>
         <div className="spacer" />
         {hint && <span className="hint">{hint}</span>}
-        <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
-          <PlusIcon />
-          Add service
-        </button>
-        {!empty && (
+        {narrow ? (
+          <button type="button" className="btn btn-add btn-icon" aria-label="Add service" title="Add service" onClick={() => setForm({ mode: 'add' })}>
+            <PlusIcon />
+          </button>
+        ) : (
+          <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
+            <PlusIcon />
+            Add service
+          </button>
+        )}
+        {!empty && !narrow && (
           <button type="button" className="btn btn-edit" aria-pressed={editing} onClick={() => setEditing(!editing)}>
             <PenIcon />
             {editing ? 'Done' : 'Edit'}

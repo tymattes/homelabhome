@@ -132,3 +132,37 @@ export function planSections(sections: { columns?: number; lane?: number; servic
   const sizes = sections.map((s) => ({ columns: columnsOf(s), tiles: s.services.length }));
   return planFromLanes(sizes, sections.map((s) => s.lane), available) ?? planBoard(sizes, available);
 }
+
+// ---------------------------------------------------------------- on a phone
+//
+// Under NARROW px of viewport the board is one column: every section a full-width card,
+// tiles NARROW_COLUMNS across, sized from the board's width rather than TILE. There is no
+// lane planning and no editing, and the stored lanes are only read, never written, so
+// the columns arranged on a wide screen survive a visit from a phone.
+
+/** The breakpoint, in CSS px of viewport width. styles.css uses the same number. */
+export const NARROW = 700;
+export const NARROW_QUERY = `(max-width: ${NARROW - 1}px)`;
+export const NARROW_COLUMNS = 3;
+export const NARROW_BOARD_PAD = 12;
+export const NARROW_CARD_PAD = 10;
+export const NARROW_TILE_GAP = 8;
+
+/** A tile's side on a narrow board `boardWidth` px wide (its padding included): 109 on a 390px phone. */
+export function narrowTile(boardWidth: number): number {
+  const inner = boardWidth - 2 * NARROW_BOARD_PAD - 2 * (NARROW_CARD_PAD + CARD_BORDER);
+  return Math.max(48, Math.floor((inner - (NARROW_COLUMNS - 1) * NARROW_TILE_GAP) / NARROW_COLUMNS));
+}
+
+/**
+ * Every section in one lane, one card to a row. Where cards have been arranged into
+ * lanes, they come lane after lane, left to right, each lane top to bottom; otherwise
+ * in file order, which is how the worked-out columns read too.
+ */
+export function planNarrow(sections: { columns?: number; lane?: number; services: unknown[] }[]): Plan {
+  if (!sections.length) return { lanes: [], metrics: [] };
+  const sizes = sections.map((s) => ({ columns: columnsOf(s), tiles: s.services.length }));
+  const stored = planFromLanes(sizes, sections.map((s) => s.lane), Infinity);
+  const lane = stored ? stored.lanes.flat() : sections.map((_, i) => i);
+  return { lanes: [lane], metrics: [{ width: 0, height: 0, rows: lane.map((_, j) => [j]) }] };
+}

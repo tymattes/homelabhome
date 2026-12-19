@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { IntegrationDefinition } from '../../shared/integration';
 import type { AppState, SectionView, ServiceKind, ServiceView, Status } from '../../shared/types';
-import { CARD_GAP, cardWidth, columnsOf, planSections, TILE, TILE_GAP } from '../layout';
+import { CARD_GAP, cardWidth, columnsOf, NARROW_COLUMNS, narrowTile, planNarrow, planSections, TILE, TILE_GAP } from '../layout';
 import { arrange, moveTo, withLanes, type Drop } from '../reorder';
+import { useNarrow } from '../useNarrow';
 import { GripIcon } from './icons';
 import { Tile } from './Tile';
 
@@ -25,6 +26,8 @@ const sameDrop = (a: Drop | null, b: Drop | null) => JSON.stringify(a) === JSON.
 export function Board({ state, editing, integrations, onEdit, onReorder }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(1384);
+  const [boardWidth, setBoardWidth] = useState(1440);
+  const narrow = useNarrow();
   const [draft, setDraft] = useState<SectionView[] | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   // A section being dragged by its header, and where it would land.
@@ -38,7 +41,12 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setWidth(el.clientWidth - 56);
+    // The room for lanes: the board's width less its padding, which is tighter on smaller screens.
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      setBoardWidth(el.clientWidth);
+      setWidth(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -52,7 +60,9 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
 
   // The stored lanes when cards have been arranged, else worked out. During a drag the
   // board keeps still; a section drag marks where the card will land.
-  const plan = useMemo(() => planSections(planned, width), [planned, width]);
+  // On a phone: one lane, never planned, and the stored lanes left as they are.
+  const plan = useMemo(() => (narrow ? planNarrow(planned) : planSections(planned, width)), [narrow, planned, width]);
+  const tile = narrow ? narrowTile(boardWidth) : TILE;
   const names = planned.map((s) => s.name);
   const laneNames = plan.lanes.map((lane) => lane.map((i) => names[i]));
 
@@ -182,7 +192,11 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
         )}
         <div
           className={`tiles${dragId ? ' drop-target' : ''}`}
-          style={{ gridTemplateColumns: `repeat(${cols}, minmax(${TILE}px, 1fr))` }}
+          style={
+            narrow
+              ? { gridTemplateColumns: `repeat(${NARROW_COLUMNS}, minmax(0, 1fr))`, gridAutoRows: `${tile}px` }
+              : { gridTemplateColumns: `repeat(${cols}, minmax(${TILE}px, 1fr))` }
+          }
           onDragOver={(e) => overSection(e, name)}
           onDrop={(e) => {
             if (sectionDrag) return;
@@ -218,6 +232,7 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
 
   // Between lanes and at either end: a place to start a new lane, live during a section drag.
   const gap = (g: number) => {
+    if (narrow) return null;
     const end = g === 0 || g === plan.lanes.length;
     const active = !!dropAt && 'gap' in dropAt && dropAt.gap === g;
     return (
@@ -233,7 +248,7 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
   };
 
   return (
-    <div className={`board${sectionDrag ? ' arranging' : ''}`} ref={ref}>
+    <div className={`board${narrow ? ' narrow' : ''}${sectionDrag ? ' arranging' : ''}`} ref={ref}>
       <p className="visually-hidden" aria-live="polite">
         {announce}
       </p>
@@ -242,11 +257,11 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
         const m = plan.metrics[li];
         const out = [gap(li)];
         out.push(
-          <div className="lane" key={`lane-${li}`} style={{ width: m.width }} onDragOver={(e) => overLane(e, laneNames[li])} onDrop={drop}>
+          <div className="lane" key={`lane-${li}`} style={narrow ? undefined : { width: m.width }} onDragOver={(e) => overLane(e, laneNames[li])} onDrop={drop}>
             {m.rows.map((row, ri) => {
               const natural = row.reduce((s, i) => s + cardWidth(sizes[i].columns), 0) + CARD_GAP * (row.length - 1);
               // Stretch a row to its lane only by less than a tile, as Hosting / NAS is under the two above.
-              const stretch = m.width - natural < TILE + TILE_GAP;
+              const stretch = narrow || m.width - natural < TILE + TILE_GAP;
               return (
                 <div className="lane-row" key={ri}>
                   {row.map((i) => renderSection(names[lane[i]], stretch))}

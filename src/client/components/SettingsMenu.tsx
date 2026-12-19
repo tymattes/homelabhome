@@ -16,11 +16,11 @@ export function SettingsMenu({ onRename, onRestore }: { onRename: () => void; on
   useEffect(() => {
     if (!open) return;
     items()[0]?.focus();
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
   }, [open]);
 
   const close = (refocus = true) => {

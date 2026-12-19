@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { IntegrationDefinition } from '../../shared/integration';
-import type { AppState, SectionView, ServiceView, Status } from '../../shared/types';
+import type { AppState, SectionView, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { CARD_GAP, cardWidth, columnsOf, planSections, TILE, TILE_GAP } from '../layout';
 import { arrange, moveTo, withLanes, type Drop } from '../reorder';
 import { GripIcon } from './icons';
 import { Tile } from './Tile';
 
-export function statusOf(svc: { check: boolean; url: string }, status: AppState['status']): Status {
-  if (!svc.check) return 'off';
+export function statusOf(svc: { kind: ServiceKind; url: string }, status: AppState['status']): Status {
+  if (svc.kind !== 'tracked') return svc.kind;
   return status[svc.url] ?? 'checking';
 }
 

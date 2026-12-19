@@ -3,7 +3,7 @@ import type { TileSize } from '../../shared/integration';
 import type { LiveData, ResolvedLogo, Status } from '../../shared/types';
 import { liveTiles } from '../integrations';
 import { monogramOf } from '../monogram';
-import { GripIcon, PenIcon } from './icons';
+import { ExternalIcon, GripIcon, PenIcon, PowerIcon } from './icons';
 
 export interface TileProps {
   name: string;
@@ -22,7 +22,7 @@ export interface TileProps {
   onDragOver?: (e: DragEvent) => void;
 }
 
-const WORD: Record<Status, string> = { up: 'up', down: 'no reply', checking: 'checking', off: 'not checked' };
+export const WORD: Record<Status, string> = { up: 'up', down: 'no reply', checking: 'checking', 'shut-down': 'shut down', external: 'external' };
 
 function Logo({ name, logo }: { name: string; logo: ResolvedLogo }) {
   if (logo.src) return <img className="tile-logo" src={logo.src} alt="" draggable={false} />;
@@ -34,13 +34,31 @@ function Logo({ name, logo }: { name: string; logo: ResolvedLogo }) {
   );
 }
 
-/** Up is the quiet default: a dot. Anything else says so in words. */
+/**
+ * Up is the quiet default: a dot. Anything else says so in words. Shut down and
+ * external are not checked, so they get neutral pills rather than a dot: neither may
+ * read as up, nor as broken.
+ */
 function StatusMark({ status }: { status: Status }) {
   if (status === 'up') return <span className="dot up" />;
   if (status === 'checking') return <span className="dot checking" />;
   if (status === 'down') return <span className="no-reply">no reply</span>;
-  return null;
+  if (status === 'shut-down')
+    return (
+      <span className="kind-pill shut-down">
+        <PowerIcon />
+        shut down
+      </span>
+    );
+  return (
+    <span className="kind-pill external">
+      <ExternalIcon />
+      external
+    </span>
+  );
 }
+
+const TILE_STATE: Partial<Record<Status, string>> = { down: ' down', 'shut-down': ' shut-down' };
 
 export function Tile(p: TileProps) {
   if (p.editing) {
@@ -81,7 +99,7 @@ export function Tile(p: TileProps) {
 
   return (
     <a
-      className={`tile${p.status === 'down' ? ' down' : ''}`}
+      className={`tile${TILE_STATE[p.status] ?? ''}`}
       href={p.url}
       target="_blank"
       rel="noreferrer"

@@ -96,13 +96,19 @@ input, select { font: inherit; color: inherit; }
           </select>
         </div>
 
-        <label style="display: flex; align-items: flex-start; gap: 11px; padding: 12px 13px; background: #21222C; border-radius: 10px; cursor: pointer">
-          <input id="v1-check" type="checkbox" checked="{{ true }}" style="width: 18px; height: 18px; margin: 1px 0 0; accent-color: #BD93F9; flex-shrink: 0">
-          <span style="display: flex; flex-direction: column; gap: 3px">
-            <span style="font-size: 13.5px; font-weight: 500">Show whether it's up</span>
-            <span style="font-size: 12px; color: #8B95C9; line-height: 1.4">HomeLabHome requests the address once a minute. Any reply counts as up. Turn it off for things that live off your network.</span>
-          </span>
-        </label>
+        <!-- what the service is. only tracked is checked; the other two say why not, on the tile -->
+        <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+          <legend style="padding: 0; margin-bottom: 7px; font-size: 12.5px; font-weight: 500; color: #C6CBE3">What it is</legend>
+          <sc-for list="{{kinds}}" as="k" hint-placeholder-count="3">
+            <label style="display: flex; align-items: flex-start; gap: 11px; padding: 9px 13px; background: #21222C; border: 1.5px solid {{k.border}}; border-radius: 10px; cursor: pointer">
+              <input type="radio" name="v1-kind" checked="{{k.chosen}}" onChange="{{k.pick}}" style="width: 18px; height: 18px; margin: 1px 0 0; accent-color: #BD93F9; flex-shrink: 0">
+              <span style="display: flex; flex-direction: column; gap: 3px">
+                <span style="font-size: 13.5px; font-weight: 500">{{k.title}}</span>
+                <span style="font-size: 12px; color: #8B95C9; line-height: 1.4">{{k.help}}</span>
+              </span>
+            </label>
+          </sc-for>
+        </fieldset>
 
         <!-- only when an integration matches the name. its fields come from the integration's own definition, so a new integration never changes this form -->
         <sc-if value="{{hasInteg}}" hint-placeholder-val="{{ false }}">
@@ -166,11 +172,13 @@ input, select { font: inherit; color: inherit; }
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;add&quot;,&quot;connect&quot;,&quot;edit&quot;],&quot;default&quot;:&quot;add&quot;},&quot;logoList&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;add&quot;,&quot;connect&quot;,&quot;edit&quot;],&quot;default&quot;:&quot;add&quot;},&quot;logoList&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false},&quot;kind&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;tracked&quot;,&quot;shut-down&quot;,&quot;external&quot;],&quot;default&quot;:&quot;tracked&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.mode ?? 'add';
     const isEdit = mode === 'edit';
+    // what it is: the kind tweak, until a choice is clicked in the form
+    const kind = (this.state && this.state.kind) || this.props.kind || 'tracked';
     const jellyfin = { name: 'Jellyfin', url: 'http://192.0.2.10:8096', icon: 'jellyfin', logo: '/_blob/1fcf3885954b14fd811ba7ced290ee78', section: 'Tools', mark: 'JF', bg: '#352C4D', fg: '#BD93F9' };
     const audiobookshelf = { name: 'Audiobookshelf', url: 'http://192.0.2.10:13378', icon: 'audiobookshelf', logo: '/_blob/afa175a8bb92a6712f4164b402a87362', section: 'Tools', mark: 'AB', bg: '#3B2E1E', fg: '#FFB86C' };
     const svc = mode === 'add' ? audiobookshelf : jellyfin;
@@ -207,7 +215,12 @@ class Component extends DCLogic {
       types: ['Generic, no live data', 'Jellyfin', 'Pi-hole', 'TrueNAS'].map((name) => ({ name, selected: integ ? name === 'Jellyfin' : name.startsWith('Generic') })),
       heading: isEdit ? 'Edit Jellyfin' : 'Add a service',
       svc,
-      preview: { mark: svc.mark, name: svc.name, url: svc.url, logo: svc.logo, bg: svc.bg, fg: svc.fg, up: true, down: false, checking: false, off: false },
+      kinds: [
+        { id: 'tracked', title: 'Tracked', help: 'HomeLabHome requests the address once a minute. Any reply counts as up.' },
+        { id: 'shut-down', title: 'Shut down', help: "On your network but off on purpose. It isn't checked, and the tile says it is shut down." },
+        { id: 'external', title: 'External', help: "Lives off your network: a cloud service or a website. It isn't checked, and the tile says it is external." }
+      ].map((k) => ({ ...k, chosen: k.id === kind, border: k.id === kind ? '#815CD6' : 'transparent', pick: () => this.setState({ kind: k.id }) })),
+      preview: { mark: svc.mark, name: svc.name, url: svc.url, logo: svc.logo, bg: svc.bg, fg: svc.fg, up: kind === 'tracked', down: false, checking: false, shutDown: kind === 'shut-down', external: kind === 'external' },
       logoHint: 'Found for you: ' + svc.icon + ' from the dashboard-icons set, matched on the name. Change it only if it picked the wrong one.',
       noteTitle: integ ? 'Its tile' : 'Live data',
       liveNote: integ

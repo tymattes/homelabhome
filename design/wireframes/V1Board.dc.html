@@ -212,10 +212,10 @@ class Component extends DCLogic {
     };
     // each service's logo, by icon name: dashboard-icons, or the app's own icon where the set has none
     const logos = { 'unifi': '/_blob/5a23f3cac0d9e2ac516f27acb6486cc5', 'tailscale': '/_blob/026bcb6d8c75619167ae60043352e6f6', 'pi-hole': '/_blob/79bc6e0684be586e068f42cc4635a4c7', 'adguard-home': '/_blob/54ff2280741dfb5bd93f51b761aaa588', 'home-assistant': '/_blob/ef2ecad3972497929b50d1f860877a14', 'node-red': '/_blob/80a2f18c6d2835d6c274b4ab31357fe8', 'zigbee2mqtt': '/_blob/71bb61c523c07d1453265ba2788f6f19', 'uptime-kuma': '/_blob/587c4d76d1a6385d2423ac47d1312018', 'truenas': '/_blob/948f889b946339333ba61b9b059add82', 'portainer': '/_blob/b16ace619d61b3ca7c11a81d00965cae', 'syncthing': '/_blob/766390d94e019f7291f3eba159ae15fb', 'jellyfin': '/_blob/1fcf3885954b14fd811ba7ced290ee78', 'immich': '/_blob/8c43deb1f1e73cef86cedf35ddece452', 'paperless-ngx': '/_blob/ddd5386afc551c1d6a9b79bcf9ed7f73', 'gitea': '/_blob/59cd6cec83a48decb68d5e90b70f2f7d', 'grafana': '/_blob/0e93764a291f3aaec9df2af0a2135350', 'audiobookshelf': '/_blob/afa175a8bb92a6712f4164b402a87362', 'freshrss': '/_blob/07b21485288128ef401659cf394675e5', 'vaultwarden': '/_blob/d5a40becfece0b7b4bc890ceda0580fd', 'speedtest-tracker': '/_blob/954f88d015d3ac29c3bfe47a1cebeb46', 'it-tools': '/_blob/b287536859b26365e2586015a4d4539d' };
-    // state: up | down | checking (first check not back yet) | off (the address is not checked)
+    // state: up | down | checking (first check not back yet) — tracked services; shut-down | external — never checked
     const t = (mark, name, icon, url, hue, state) => ({
       mark, name, icon, url, logo: logos[icon] || '', bg: tint[hue].bg, fg: tint[hue].fg,
-      up: state === 'up', down: state === 'down', checking: state === 'checking', off: state === 'off'
+      up: state === 'up', down: state === 'down', checking: state === 'checking', shutDown: state === 'shut-down', external: state === 'external'
     });
     // until cards are dragged, section order is the order in services.yaml, read down then across, and the columns are worked out from it.
     // once dragged, each section keeps its column (lane: in services.yaml), and each column is a plain stack
@@ -250,7 +250,7 @@ class Component extends DCLogic {
       leftTop: [
         sec('Network', [
           t('U', 'UniFi OS', 'unifi', 'https://192.0.2.1', 'cyan', 'up'),
-          t('TS', 'Tailscale', 'tailscale', 'https://login.tailscale.com/admin', 'grey', 'off'),
+          t('TS', 'Tailscale', 'tailscale', 'https://login.tailscale.com/admin', 'grey', 'external'),
           t('PH', 'Pi-hole', 'pi-hole', 'http://192.0.2.53/admin', 'red', 'down'),
           t('AG', 'AdGuard Home', 'adguard-home', 'http://192.0.2.54:3000', 'red', 'down')
         ]),

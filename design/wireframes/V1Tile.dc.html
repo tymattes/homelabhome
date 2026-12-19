@@ -19,13 +19,14 @@ body { margin: 0; }
   <!-- day to day: the whole tile is the link to the app, and that is all a click does -->
   <sc-if value="{{notEditing}}" hint-placeholder-val="{{ true }}">
     <a href="{{t.url}}" aria-label="{{label}}" style="position: relative; width: 100%; height: 150px; box-sizing: border-box; padding: 12px 10px 10px; background: #21222C; border: 1.5px solid {{ring}}; border-radius: 13px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #F8F8F2; text-decoration: none">
-      <span style="font-size: 13px; font-weight: 600; text-align: center; line-height: 1.25; max-width: 100%">{{t.name}}</span>
+      <!-- a shut-down service is dimmed: its name in muted text, its logo greyed -->
+      <span style="font-size: 13px; font-weight: 600; text-align: center; line-height: 1.25; max-width: 100%; color: {{nameColor}}">{{t.name}}</span>
       <!-- the service's own logo, found by name. a tinted monogram only when none is found -->
       <sc-if value="{{hasLogo}}" hint-placeholder-val="{{ true }}">
-        <img src="{{t.logo}}" alt="" style="width: 66px; height: 66px; flex-shrink: 0; object-fit: contain">
+        <img src="{{t.logo}}" alt="" style="width: 66px; height: 66px; flex-shrink: 0; object-fit: contain; filter: {{logoFilter}}; opacity: {{logoOpacity}}">
       </sc-if>
       <sc-if value="{{noLogo}}" hint-placeholder-val="{{ false }}">
-        <div style="width: 66px; height: 66px; flex-shrink: 0; border-radius: 17px; background: {{t.bg}}; color: {{t.fg}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">{{t.mark}}</div>
+        <div style="width: 66px; height: 66px; flex-shrink: 0; border-radius: 17px; background: {{t.bg}}; color: {{t.fg}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; filter: {{logoFilter}}; opacity: {{logoOpacity}}">{{t.mark}}</div>
       </sc-if>
       <div style="flex-grow: 1"></div>
       <!-- up is the quiet default: a dot. anything else says so in words -->
@@ -39,6 +40,17 @@ body { margin: 0; }
       <sc-if value="{{t.down}}" hint-placeholder-val="{{ false }}">
         <span style="position: absolute; right: 9px; bottom: 8px; display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 6px; background: #3D2129; color: #FF6E6E; font-size: 11px; font-weight: 500">
           <span style="width: 6px; height: 6px; border-radius: 50%; background: #FF5555"></span>no reply
+        </span>
+      </sc-if>
+      <!-- not checked, and says why: shut down on purpose, or off the network. neutral pills, quieter than no reply: neither is a problem -->
+      <sc-if value="{{t.shutDown}}" hint-placeholder-val="{{ false }}">
+        <span style="position: absolute; right: 9px; bottom: 8px; display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; background: #343746; color: #C6CBE3; font-size: 11px; font-weight: 500">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"></path><path d="M6.3 6.8a8 8 0 1 0 11.4 0"></path></svg>shut down
+        </span>
+      </sc-if>
+      <sc-if value="{{t.external}}" hint-placeholder-val="{{ false }}">
+        <span style="position: absolute; right: 9px; bottom: 8px; display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; background: #1E3B44; color: #8BE9FD; font-size: 11px; font-weight: 500">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>external
         </span>
       </sc-if>
     </a>
@@ -65,15 +77,18 @@ body { margin: 0; }
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"tile":{"editor":null},"editing":{"editor":"boolean","default":false},"$preview":{"width":150,"height":150}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tile":{"editor":null},"state":{"editor":"enum","options":["up","checking","down","shut-down","external"],"default":"up"},"editing":{"editor":"boolean","default":false},"$preview":{"width":150,"height":150}}'>
 class Component extends DCLogic {
   renderVals() {
+    // on its own, the state tweak picks which state the tile shows; on the board, each tile carries its own
+    const state = this.props.state ?? 'up';
     const t = this.props.tile ?? {
       mark: 'JF', name: 'Jellyfin', url: 'http://192.0.2.10:8096', logo: '/_blob/1fcf3885954b14fd811ba7ced290ee78',
-      bg: '#352C4D', fg: '#BD93F9', up: true, down: false, checking: false, off: false
+      bg: '#352C4D', fg: '#BD93F9',
+      up: state === 'up', down: state === 'down', checking: state === 'checking', shutDown: state === 'shut-down', external: state === 'external'
     };
     const editing = !!(this.props.editing ?? false);
-    const word = t.up ? 'up' : t.down ? 'no reply' : t.checking ? 'checking' : 'not checked';
+    const word = t.up ? 'up' : t.down ? 'no reply' : t.checking ? 'checking' : t.shutDown ? 'shut down' : 'external';
     return {
       t,
       hasLogo: !!t.logo,
@@ -81,6 +96,9 @@ class Component extends DCLogic {
       editing,
       notEditing: !editing,
       ring: t.down ? '#6B2F38' : '#424450',
+      nameColor: t.shutDown ? '#8B95C9' : '#F8F8F2',
+      logoFilter: t.shutDown ? 'grayscale(1)' : 'none',
+      logoOpacity: t.shutDown ? 0.45 : 1,
       label: 'Open ' + t.name + ', ' + word,
       editLabel: 'Edit ' + t.name
     };

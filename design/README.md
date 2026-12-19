@@ -13,10 +13,10 @@ piece at a time, only when it is missed.
 | File | Board |
 |---|---|
 | `V1Board.dc.html` | The board: sections as cards, every service a 1×1 logo tile. Its Edit button (and the `editing` tweak) shows edit mode, and the `moving` tweak draws the cards arranged into two columns, with Hosting / NAS dragged by its header, about to land above Tools; the gear beside it (and the `menu` tweak) opens the settings menu, which for now holds Board (Rename board) and Backup (Download backup, Restore from backup) |
-| `V1AddService.dc.html` | Add, connect or edit a service, as a window over the dimmed board (`mode` tweak: add — no integration matches; connect — Jellyfin matches and asks for its key; edit — Jellyfin, already connected; `logoList` tweak: the Logo field's list, open) |
+| `V1AddService.dc.html` | Add, connect or edit a service, as a window over the dimmed board (`mode` tweak: add — no integration matches; connect — Jellyfin matches and asks for its key; edit — Jellyfin, already connected; `logoList` tweak: the Logo field's list, open; `kind` tweak: tracked, shut down or external, and the preview tile with it) |
 | `V1Restore.dc.html` | Restore from a backup, in the same window (`step` tweak: choose — no file yet; review — what the file holds against the board now, and what it leaves out; refused — not a backup, board untouched) |
 | `V1Rename.dc.html` | Rename the board, in a small window over the dimmed board (`blank` tweak: the name cleared, so Save waits) |
-| `V1Tile.dc.html` | One tile, imported by the boards |
+| `V1Tile.dc.html` | One tile, imported by the boards (`state` tweak, on its own: up, checking, no reply, shut down, external). On the board, Tailscale is external |
 
 - **One tile, one size.** A tile shows the service's name, its logo and its status, and
   opens its address. That is all a click does.

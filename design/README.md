@@ -16,7 +16,9 @@ piece at a time, only when it is missed.
 | `V1AddService.dc.html` | Add, connect or edit a service, as a window over the dimmed board (`mode` tweak: add — no integration matches; connect — Jellyfin matches and asks for its key; edit — Jellyfin, already connected; `logoList` tweak: the Logo field's list, open; `kind` tweak: tracked, shut down or external, and the preview tile with it) |
 | `V1Restore.dc.html` | Restore from a backup, in the same window (`step` tweak: choose — no file yet; review — what the file holds against the board now, and what it leaves out; refused — not a backup, board untouched) |
 | `V1Rename.dc.html` | Rename the board, in a small window over the dimmed board (`blank` tweak: the name cleared, so Save waits) |
-| `V1Tile.dc.html` | One tile, imported by the boards (`state` tweak, on its own: up, checking, no reply, shut down, external). On the board, Tailscale is external |
+| `V1Tile.dc.html` | One tile, imported by the boards (`state` tweak, on its own: up, checking, no reply, shut down, external; `compact` tweak: the phone size). On the board, Tailscale is external |
+| `V1Mobile.dc.html` | The board on a phone, 390×844: one column of cards, tiles three across, Add and the gear in a compact top bar (`menu` tweak: the settings menu, open) |
+| `V1MobileAdd.dc.html` | Add, connect or edit a service on a phone: the window as a sheet that fills the screen (`mode` and `kind` tweaks, as on the wide window) |
 
 - **One tile, one size.** A tile shows the service's name, its logo and its status, and
   opens its address. That is all a click does.
@@ -103,6 +105,20 @@ piece at a time, only when it is missed.
   until *Replace board*. A file that is not a backup is refused with the board
   untouched. Before replacing, the current `services.yaml` is copied to
   `/data/backups/`, keeping the last 10. It replaces the board; it never merges.
+- **On a phone the board is one column.** Under about 700px wide, every section is a
+  full-width card and tiles go three across, sized from the screen's width (about 109px
+  on a 390px phone) instead of the wide board's 150px: the same tile, with a smaller
+  logo and names cut at two lines. The sections come in the wide board's order, its
+  columns read one after another, and the phone never writes `lane:`, so the columns
+  dragged on a wide screen survive. The top bar keeps the mark, the name (cut short if
+  it must be), Add as an icon and the gear; there is no Edit on a phone, since
+  arranging is by dragging and that is done on a wider screen. The add/edit window
+  becomes a sheet that fills the screen: the tile preview above the fields, the fields
+  stacked, and the buttons pinned to the bottom. Touch targets are at least 44px, fields
+  use 16px text so the phone does not zoom in, nothing sticks in its hover look after a
+  tap, and the bars keep clear of the notch and the home indicator. A tablet (768px and
+  up) keeps the wide board, with tighter padding. The pre-v1 `Mobile.dc.html` is
+  superseded.
 - **Services are data, kept in one file** on the container's volume. The form writes
   that file and hand-editing it works too.
 - **Live data grows one integration at a time, and is offered, never chosen.** There
@@ -115,7 +131,7 @@ piece at a time, only when it is missed.
   Generic is the default and stays first-class.
 
 The day-to-day boards, the first-run wizard, the Kuma connect window, notifications,
-off-site, search, mobile and the enriched tile catalogue below all remain as the
+off-site, search and the enriched tile catalogue below all remain as the
 **Later** rows on the canvas. Where a decision below conflicts with v1, v1 wins for now.
 
 ## The integration contract
@@ -182,7 +198,7 @@ board positions, sizes and the sticky notes.
 |---|---|
 | `Offsite.dc.html` | Settings → Off-site, which works differently to the rest |
 | `EditMode.dc.html` | Settings → Board layout: move tiles, add a service |
-| `Mobile.dc.html` | 390×844 phone layout |
+| `Mobile.dc.html` | 390×844 phone layout, from before v1. Superseded by `V1Mobile.dc.html`; its search, tabs and outage banner are Later |
 | `Tiles.dc.html` | **Tile catalogue — start here when building tiles** |
 
 > These files are authored for the canvas editor's runtime. They reference

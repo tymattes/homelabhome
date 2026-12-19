@@ -153,7 +153,7 @@ wireframes themselves are in `design/wireframes/`.
 | Path | What it is |
 |---|---|
 | `design/README.md` | Theme tokens, tile catalogue, integration tiers, the decisions and why |
-| `design/wireframes/` | The v1 board, tile and add/edit form, plus the Later artboards: first run, the board with live tiles, settings, mobile and the tile catalogue. `design/README.md` has the tables |
+| `design/wireframes/` | The v1 board, tile and add/edit form, wide and on a phone, plus the Later artboards: first run, the board with live tiles, settings, the pre-v1 phone layout and the tile catalogue. `design/README.md` has the tables |
 | `design/wireframes/canvas.json` | Board positions, sizes and the sticky notes, which carry the open questions |
 
 The `.dc.html` files are authored for the design canvas runtime and reference a
@@ -177,4 +177,4 @@ directly portable. The canvas link in `design/README.md` shows them rendered.
   show live data. Enrich a tile only when its data answers a question you'd otherwise
   open the app for. Adding a service of an existing type never requires code.
 - **Uptime Kuma** as an optional, better source of status.
-- Notifications, off-site services, search and a phone layout, when they are missed.
+- Notifications, off-site services and search, when they are missed.

@@ -80,6 +80,7 @@ describe('the first board on an empty volume', () => {
     expect(jellyfin.integration).toEqual({ type: 'jellyfin', fields: { apiKey: 's3cret' } });
   });
 
+  // TODO(tech debt): goes with OLD_BACKUP_FORMATS in src/server/backup.ts.
   it('reads a backup made before the rename, when it was stackwatch-backup', () => {
     const v = volume();
     const file = backupFile();

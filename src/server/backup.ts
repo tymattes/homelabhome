@@ -7,7 +7,12 @@ import { uploadName, type LogoResolver } from './logos.js';
 import { boardDoc, BoardError, parseBoard, type Store } from './store.js';
 
 export const BACKUP_FORMAT = 'homelabhome-backup';
-/** What backups were called before the rename. They restore the same way. */
+/**
+ * What backups were called before the rename. They restore the same way.
+ * TODO(tech debt): remove once no backups made before the rename are kept, along with
+ * its test in test/seed-data.test.ts ("reads a backup made before the rename").
+ * An old file can be converted instead: set its "format" to "homelabhome-backup".
+ */
 export const OLD_BACKUP_FORMATS: readonly string[] = ['stackwatch-backup'];
 export const BACKUP_VERSION = 1;
 /** The most a restore will read. Uploads are at most 2 MB each, and base64 grows them by a third. */

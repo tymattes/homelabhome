@@ -163,7 +163,7 @@ directly portable. The canvas link in `design/README.md` shows them rendered.
 
 ## Shape of it
 
-**v1** is a Homarr replacement and nothing more:
+**v1** is a launcher and nothing more:
 
 - **One board** of sections, every service a 1×1 tile: its name, its logo and a status
   dot. A click opens its address, and that is all a click does.

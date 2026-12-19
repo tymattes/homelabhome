@@ -6,7 +6,7 @@ Live canvas: <https://claude.ai/artifact/CqBrydcoYR3BEFFXUBdRAQ>
 
 ## v1 — a logo, a link and a dot
 
-v1 is the whole product for now: a Homarr replacement and nothing more. It ships as
+v1 is the whole product for now: a launcher for the homelab and nothing more. It ships as
 one Docker container. Everything else in this document is **Later**, and comes back one
 piece at a time, only when it is missed.
 
@@ -42,7 +42,7 @@ piece at a time, only when it is missed.
   not its black one. On the board, 21 of the 23 come from dashboard-icons. Garage door and
   Recipe Box have none in the set and no address that answers, so they show the
   monogram, the way the fallback would.
-- **Sections are cards**, laid out like a Homarr board: Network and Home Automation
+- **Sections are cards**, laid out in columns: Network and Home Automation
   side by side over Hosting / NAS, with Tools beside them. They are data: a service
   picks its section, and a new section name makes a new card.
 - **Add and edit are one small form**: name, address, logo, section, and whether to
@@ -236,7 +236,7 @@ They are chosen during setup and are editable afterwards, so they are data, not 
 user menu on any board. First run is three screens and you are in.
 
 **Services are added by hand, one at a time**, which is why the add form stays open on
-*Save and add another*. Importing a Homarr board would fill all 23 in one step — it was
+*Save and add another*. Importing a board from another dashboard would fill all 23 in one step — it was
 considered and not taken.
 
 **A service has a type.** Generic is a launcher and a dot. Choosing a real type (Jellyfin,

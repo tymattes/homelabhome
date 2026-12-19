@@ -209,7 +209,7 @@
     "s3": {
       "fill": "orange",
       "maxH": 260,
-      "text": "Open: Homarr's accent is orange #fd7e14, and Dracula's nearest is #FFB86C. Orange could be the primary instead of purple.",
+      "text": "Open: orange (Dracula's #FFB86C) could be the primary instead of purple.",
       "w": 440,
       "x": 9120,
       "y": 2104
@@ -217,7 +217,7 @@
     "s4": {
       "fill": "purple",
       "maxH": 360,
-      "text": "No account anywhere in the product — it runs on your LAN, so there is no sign-in, no avatar, no user menu. First run is three screens and you are in. Services are then added by hand, one at a time, which is why the form stays open on Save and add another. Importing a Homarr board would fill all 23 in one step — considered, not taken.",
+      "text": "No account anywhere in the product — it runs on your LAN, so there is no sign-in, no avatar, no user menu. First run is three screens and you are in. Services are then added by hand, one at a time, which is why the form stays open on Save and add another. Importing a board from another dashboard would fill all 23 in one step — considered, not taken.",
       "w": 440,
       "x": 10640,
       "y": 0

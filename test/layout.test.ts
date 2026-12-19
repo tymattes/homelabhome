@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnsOf, planBoard, planSections } from '../src/client/layout';
+import { columnsOf, NARROW, NARROW_QUERY, narrowTile, planBoard, planNarrow, planSections } from '../src/client/layout';
 import { parseBoard } from '../src/server/store';
 import { SEED_YAML } from '../src/server/seed';
 
@@ -43,3 +43,47 @@ describe('board layout', () => {
   });
 });
 
+describe('board layout on a phone', () => {
+  const s = parseBoard(SEED_YAML).sections;
+
+  it('draws one lane, one card to a row, in file order when no lanes are stored', () => {
+    const plan = planNarrow(s);
+    expect(plan.lanes).toEqual([[0, 1, 2, 3]]);
+    expect(plan.metrics[0].rows).toEqual([[0], [1], [2], [3]]);
+  });
+
+  it('reads stored lanes one after another, left to right, each top to bottom', () => {
+    const lanes = [2, 1, 2, 1];
+    const plan = planNarrow(s.map((x, i) => ({ ...x, lane: lanes[i] })));
+    expect(plan.lanes).toEqual([[1, 3, 0, 2]]);
+  });
+
+  it('puts a section with no lane in the last lane, as the wide board does', () => {
+    const lanes = [1, undefined, 2, 1];
+    expect(planNarrow(s.map((x, i) => ({ ...x, lane: lanes[i] }))).lanes).toEqual([[0, 3, 1, 2]]);
+  });
+
+  it('only reads the lanes: the sections it is given are left as they were', () => {
+    const withLanes = s.map((x, i) => ({ ...x, lane: 4 - i }));
+    const before = JSON.stringify(withLanes);
+    planNarrow(withLanes);
+    expect(JSON.stringify(withLanes)).toBe(before);
+  });
+
+  it('draws an empty board as no lanes', () => {
+    expect(planNarrow([])).toEqual({ lanes: [], metrics: [] });
+  });
+
+  it('sizes tiles from the board width, three across: 109px on a 390px phone', () => {
+    expect(narrowTile(390)).toBe(109);
+    expect(narrowTile(375)).toBe(104);
+    expect(narrowTile(699)).toBeGreaterThan(narrowTile(390));
+    // never so small a tile cannot hold its name and dot
+    expect(narrowTile(100)).toBe(48);
+  });
+
+  it('switches at the same width as styles.css', () => {
+    expect(NARROW).toBe(700);
+    expect(NARROW_QUERY).toBe('(max-width: 699px)');
+  });
+});

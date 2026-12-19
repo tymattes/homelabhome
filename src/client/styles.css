@@ -40,11 +40,24 @@ body { margin: 0; background: var(--page); color: var(--text); font-family: var(
 h1, h2, h3 { font-family: var(--display); margin: 0; font-weight: 600; letter-spacing: -0.01em; }
 p { margin: 0; }
 a { color: var(--text); text-decoration: none; }
-a:hover { color: #fff; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 input, select { font: inherit; color: inherit; }
 .mono { font-family: var(--mono); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Hover looks only where there is a pointer that hovers, so none sticks after a tap on a phone. */
+@media (hover: hover) {
+  a:hover { color: #fff; }
+  .btn-add:hover { color: #fff; }
+  a.tile:hover { border-color: #6272a4; color: var(--text); }
+  a.tile.down:hover { border-color: #8a3a46; }
+  a.tile.shut-down:hover .tile-logo, a.tile.shut-down:hover .monogram { opacity: 0.6; }
+  .tile.editing:hover { border-color: var(--primary); }
+  .picker-toggle:hover { background: var(--card); }
+  .btn-quiet:hover { border-color: #6272a4; }
+  .link:hover { color: var(--text); text-decoration: underline; }
+  .menu [role='menuitem']:hover { background: var(--float-active); }
+}
 
 /* ---------------------------------------------------------------- top bar */
 
@@ -55,7 +68,6 @@ input, select { font: inherit; color: inherit; }
 .topbar .hint { font-size: 13px; color: var(--muted); }
 .btn { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 500; }
 .btn-add { background: var(--primary-tint); color: var(--primary-text); }
-.btn-add:hover { color: #fff; }
 .btn-edit { background: var(--card); color: var(--text-2); }
 .btn-edit[aria-pressed='true'] { background: var(--primary); color: var(--page); }
 
@@ -67,7 +79,7 @@ input, select { font: inherit; color: inherit; }
 .menu [role='menuitem'] { display: flex; align-items: flex-start; gap: 11px; padding: 9px 10px; border-radius: 8px; text-align: left; color: var(--text); }
 .menu [role='menuitem'] svg { flex-shrink: 0; margin-top: 1px; }
 .menu [role='menuitem'] > span { display: flex; flex-direction: column; gap: 2px; }
-.menu [role='menuitem']:hover, .menu [role='menuitem']:focus-visible { background: var(--float-active); outline: none; }
+.menu [role='menuitem']:focus-visible { background: var(--float-active); outline: none; }
 .menu [role='group'] { display: flex; flex-direction: column; gap: 2px; }
 .menu-sep { height: 1.5px; margin: 4px 6px; background: var(--border); }
 .menu-heading { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); }
@@ -115,8 +127,6 @@ input, select { font: inherit; color: inherit; }
 
 .tile { position: relative; width: 100%; height: 150px; padding: 12px 10px 10px; background: var(--page); border: 1.5px solid var(--border); border-radius: 13px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--text); text-decoration: none; text-align: center; }
 .tile.down { border-color: #6b2f38; }
-a.tile:hover { border-color: #6272a4; color: var(--text); }
-a.tile.down:hover { border-color: #8a3a46; }
 .tile-name { font-size: 13px; font-weight: 600; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .tile-logo { width: 66px; height: 66px; flex-shrink: 0; object-fit: contain; }
 .monogram { width: 66px; height: 66px; flex-shrink: 0; border-radius: 17px; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 22px; font-weight: 700; }
@@ -131,11 +141,9 @@ a.tile.down:hover { border-color: #8a3a46; }
 .kind-pill.external { background: var(--info-tint); color: var(--info); }
 .tile.shut-down .tile-name { color: var(--muted); }
 .tile.shut-down .tile-logo, .tile.shut-down .monogram { filter: grayscale(1); opacity: 0.45; }
-a.tile.shut-down:hover .tile-logo, a.tile.shut-down:hover .monogram { opacity: 0.6; }
 
 /* edit mode: the tile becomes a handle to drag and a way into its form */
 .tile.editing { border: 1.5px dashed #815cd6; cursor: grab; }
-.tile.editing:hover { border-color: var(--primary); }
 .tile.editing .tile-name, .tile.editing .tile-logo, .tile.editing .monogram { opacity: 0.85; }
 .tile.dragging { opacity: 0.35; }
 .tile .grip { position: absolute; left: 8px; bottom: 8px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
@@ -171,14 +179,12 @@ select.input { padding: 0 10px; font-size: 14px; }
 .picker { position: relative; flex-grow: 1; min-width: 0; display: flex; }
 .picker .input { padding-right: 38px; width: 100%; }
 .picker-toggle { position: absolute; right: 4px; top: 4px; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
-.picker-toggle:hover { background: var(--card); }
 .picker-list { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; max-height: 300px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: var(--float); border: 1.5px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
 .picker-list li { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
 .picker-list li.active { background: var(--float-active); color: var(--primary-text); }
 .picker-list li img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
 .picker-list li.picker-empty { cursor: default; color: var(--text-2); font-size: 12px; height: auto; padding: 8px; }
 .btn-quiet { height: 42px; padding: 0 14px; border-radius: 10px; background: var(--page); border: 1.5px solid var(--border); font-size: 13px; color: var(--text-2); white-space: nowrap; }
-.btn-quiet:hover { border-color: #6272a4; }
 .check { display: flex; align-items: flex-start; gap: 11px; padding: 12px 13px; background: var(--page); border-radius: 10px; cursor: pointer; }
 .check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--primary); flex-shrink: 0; }
 .check .title { font-size: 13.5px; font-weight: 500; display: block; }
@@ -238,7 +244,6 @@ select.input { padding: 0 10px; font-size: 14px; }
 .file-chip .mono { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-chip .help { font-size: 12px; color: var(--muted); }
 .link { font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
-.link:hover { color: var(--text); text-decoration: underline; }
 .compare { width: 100%; border-collapse: separate; border-spacing: 0; border: 1.5px solid var(--divider); border-radius: 12px; overflow: hidden; }
 .compare thead td, .compare thead th { padding: 9px 12px; font-size: 12px; font-weight: 400; color: var(--muted); background: var(--page); text-align: right; }
 .compare tbody th, .compare tbody td { padding: 9px 12px; border-top: 1.5px solid var(--divider); }
@@ -252,3 +257,92 @@ select.input { padding: 0 10px; font-size: 14px; }
 .callout.warn .title { color: #ffb86c; }
 .callout.bad { background: var(--bad-tint); color: #f8f8f2; }
 .callout.bad .title { color: var(--bad-text); }
+
+/* ---------------------------------------------------------------- smaller screens */
+
+/* viewport-fit=cover (index.html) lets the page run under a notch: the bars keep clear of it. */
+.topbar { padding-left: max(28px, env(safe-area-inset-left)); padding-right: max(28px, env(safe-area-inset-right)); }
+.board { padding-left: max(28px, env(safe-area-inset-left)); padding-right: max(28px, env(safe-area-inset-right)); padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+
+/* A tablet keeps the wide board, with tighter padding. Board.tsx reads the padding when it measures. */
+@media (max-width: 1100px) {
+  .topbar { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .board { padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .topbar .hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* A phone (V1Mobile, V1MobileAdd): under 700px, the NARROW of layout.ts. */
+@media (max-width: 699px) {
+  /* top bar: the mark, the name cut short if it must be, Add as an icon, the gear. No Edit. */
+  .topbar { height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); gap: 10px; }
+  .brand { width: 30px; height: 30px; border-radius: 9px; }
+  .topbar h1 { font-size: 18px; min-width: 0; flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .spacer { flex-grow: 1; min-width: 0; }
+  /* the reconnecting or problem line: a strip under the bar, as the bar has no room */
+  .topbar .hint { position: absolute; top: 100%; left: 0; right: 0; padding: 8px 14px; background: var(--bar); border-top: 1.5px solid var(--divider); white-space: normal; }
+  .btn-icon, .btn-more { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 11px; flex-shrink: 0; }
+  .btn-icon svg { width: 18px; height: 18px; }
+  .btn-more svg { width: 18px; height: 18px; }
+  .menu { top: 50px; width: min(280px, calc(100vw - 16px)); }
+  .menu [role='menuitem'] { min-height: 48px; }
+  .menu .title { font-size: 14.5px; }
+  .menu .help { font-size: 12.5px; }
+
+  /* the board: one column of full-width cards, tiles three across (layout.ts narrowTile) */
+  .board { display: block; padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .board .lane { gap: 12px; flex-shrink: 1; }
+  .board .lane-row { display: block; }
+  .board .section { padding: 10px; border-radius: 16px; }
+  .board .tiles { gap: 8px; }
+  .empty { margin: 48px 12px; }
+
+  /* the same tile, smaller: name, logo, dot or words */
+  .board .tile { height: 100%; padding: 8px 7px 7px; gap: 5px; border-radius: 12px; }
+  .board .tile-name { font-size: 12px; line-height: 1.2; }
+  .board .tile-logo, .board .monogram { width: 40px; height: 40px; }
+  .board .monogram { border-radius: 11px; font-size: 15px; }
+  .board .dot { right: 9px; bottom: 9px; }
+  .board .no-reply, .board .kind-pill { right: 6px; bottom: 6px; height: 18px; padding: 0 6px; }
+
+  /* a window becomes a sheet that fills the screen; its body scrolls, its buttons stay at the bottom */
+  .scrim { padding: 0; align-items: stretch; }
+  .window, .window.narrow, .window.rename { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
+  .window-head { min-height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); border-bottom: 1.5px solid var(--divider); }
+  .window-head h2 { font-size: 19px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .close { width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0; }
+  .window-body { flex-grow: 1; flex-direction: column; gap: 18px; padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); }
+  .window-body.stack { padding-top: 16px; }
+  .window-foot { flex-wrap: wrap; gap: 8px; padding: 12px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .window-foot .problem { flex-basis: 100%; order: -1; }
+  .foot-btn { height: 44px; font-size: 14px; padding: 0 12px; }
+  .foot-save { padding: 0 20px; }
+
+  /* the tile preview moves above the fields, beside its note */
+  .aside { order: -1; width: auto; flex-direction: row; align-items: flex-start; gap: 14px; }
+  .aside > .label { display: none; }
+  .aside .preview { width: 109px; flex-shrink: 0; }
+  .aside .preview .tile { height: 109px; padding: 8px 7px 7px; gap: 5px; border-radius: 12px; }
+  .aside .preview .tile-name { font-size: 12px; line-height: 1.2; }
+  .aside .preview .tile-logo, .aside .preview .monogram { width: 40px; height: 40px; }
+  .aside .preview .monogram { border-radius: 11px; font-size: 15px; }
+  .aside .preview .dot { right: 9px; bottom: 9px; }
+  .aside .preview .no-reply, .aside .preview .kind-pill { right: 6px; bottom: 6px; height: 18px; padding: 0 6px; }
+  .aside .note { flex-grow: 1; min-width: 0; padding: 0; border: 0; }
+
+  /* fields: 16px text so the phone does not zoom in, and 44px or more to tap */
+  .field label, .label, .kinds legend { font-size: 13px; }
+  .field .help, .field .error { font-size: 12.5px; }
+  .input, .input.mono, select.input, .live .input, .live-head select { height: 46px; font-size: 16px; }
+  .picker .input { padding-right: 44px; }
+  .picker-toggle { right: 1px; top: 1px; width: 44px; height: 44px; }
+  .picker-list li { height: 44px; }
+  .btn-quiet { height: 46px; font-size: 14px; }
+  .kinds .check { min-height: 48px; padding: 11px 13px; }
+  .check input { width: 20px; height: 20px; margin: 0; }
+  .check .title { font-size: 14.5px; }
+  .check .help { font-size: 12.5px; }
+  .live-head { flex-wrap: wrap; }
+  .live-actions { flex-wrap: wrap; }
+  .btn-test { height: 44px; padding: 0 14px; font-size: 14px; }
+  .compare tbody td { width: 96px; }
+}

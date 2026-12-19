@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# data: npm run dev's board (and data.before-* copies board:pull moves aside)
+data/
+data.before-*/
+
+# your own board files: npm run board:pull saves local/board.json here
+local/
+*.sqlite
+*.sqlite-*
+
+# env
+.env
+.env.local
+.env.*.local
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+*.tsbuildinfo

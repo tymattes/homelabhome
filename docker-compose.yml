@@ -1,0 +1,24 @@
+# Builds and runs HomeLabHome from this checkout. To run the published image on a server
+# instead, use deploy/portainer-stack.yml (keep the two in step).
+services:
+  homelabhome:
+    build: .
+    image: homelabhome:latest
+    container_name: homelabhome
+    ports:
+      - "7171:7171"
+    volumes:
+      # services.yaml (the board) and the logo cache. Edit services.yaml in place and the
+      # board follows within a couple of seconds.
+      - homelabhome-data:/data
+      # Or a folder on the host, owned by uid 1000 (the container's `node` user):
+      # - ./data:/data
+      # To fill an empty volume with your own board on the first start (README.md,
+      # "Your own board on an empty volume"), mount a backup read-only:
+      # - ./local/board.json:/seed/board.json:ro
+    # environment:
+    #   SEED_BACKUP: /seed/board.json
+    restart: unless-stopped
+
+volumes:
+  homelabhome-data:

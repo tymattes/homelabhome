@@ -1,0 +1,8 @@
+node_modules
+dist
+data
+data.before-*
+local
+design
+.git
+.DS_Store

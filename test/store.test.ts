@@ -1,0 +1,166 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { normaliseUrl, parseBoard, Store } from '../src/server/store';
+import { SEED_YAML } from '../src/server/seed';
+
+const fresh = () => new Store(join(mkdtempSync(join(tmpdir(), 'sw-store-')), 'services.yaml'));
+
+describe('services.yaml', () => {
+  it('is seeded with the 23 services of the demo board', () => {
+    const board = parseBoard(SEED_YAML);
+    expect(board.name).toBe('Demo Homelab');
+    expect(board.sections.map((s) => [s.name, s.services.length])).toEqual([
+      ['Network', 4],
+      ['Home Automation', 4],
+      ['Hosting / NAS', 4],
+      ['Tools', 11],
+    ]);
+    const tailscale = board.sections[0].services[1];
+    expect(tailscale).toMatchObject({ name: 'Tailscale', check: false, icon: 'tailscale' });
+    expect(board.sections[0].services.map((s) => s.id)).toEqual(['unifi-os', 'tailscale', 'pi-hole', 'adguard-home']);
+  });
+
+  it('tolerates hand edits: missing fields, duplicate names, a repeated section', () => {
+    const b = parseBoard(`sections:
+  - name: A
+    services:
+      - name: X
+        url: http://x
+      - name: X
+        url: http://y
+      - name: no address
+  - name: A
+    services:
+      - { name: Z, url: http://z, check: false }
+`);
+    expect(b.name).toBe('HomeLabHome');
+    expect(b.sections).toHaveLength(1);
+    expect(b.sections[0].services.map((s) => [s.id, s.check])).toEqual([
+      ['x', true],
+      ['x-2', true],
+      ['z', false],
+    ]);
+  });
+
+  it('writes the form’s changes, keeping the comment header', () => {
+    const store = fresh();
+    store.add({ name: 'Glances', url: '192.0.2.99:61208', check: true, section: 'Monitoring' });
+    const text = readFileSync(store.path, 'utf8');
+    expect(text.startsWith('# HomeLabHome services.')).toBe(true);
+    expect(text).toContain('- name: Glances\n        url: http://192.0.2.99:61208');
+    expect(store.board.sections.at(-1)!.name).toBe('Monitoring');
+
+    store.update('glances', { name: 'Glances', url: 'http://192.0.2.99:61208', check: false, section: 'Tools' });
+    expect(store.board.sections.find((s) => s.name === 'Monitoring')).toBeUndefined();
+    expect(store.board.sections.find((s) => s.name === 'Tools')!.services.at(-1)).toMatchObject({ name: 'Glances', check: false });
+
+    store.remove('glances');
+    expect(readFileSync(store.path, 'utf8')).not.toContain('Glances');
+  });
+
+  it('saves a reorder, including a move between sections', () => {
+    const store = fresh();
+    const ids = (n: string) => store.board.sections.find((s) => s.name === n)!.services.map((s) => s.id);
+    const network = ids('Network');
+    const tools = ids('Tools');
+    store.layout({
+      sections: [
+        { name: 'Network', ids: [network[1], network[0], network[3]] },
+        { name: 'Home Automation', ids: ids('Home Automation') },
+        { name: 'Hosting / NAS', ids: ids('Hosting / NAS') },
+        { name: 'Tools', ids: [network[2], ...tools] },
+      ],
+    });
+    expect(ids('Network')).toEqual(['tailscale', 'unifi-os', 'adguard-home']);
+    expect(ids('Tools')[0]).toBe('pi-hole');
+    expect(store.board.sections[0].columns).toBe(2);
+  });
+
+  it('saves a section reorder to services.yaml, keeping the hand-written comments', () => {
+    const store = fresh();
+    // A hand edit first: the user's own note at the top of the file.
+    const handEdited = '# my homelab, edited by hand\n# keep this note\n' + readFileSync(store.path, 'utf8');
+    writeFileSync(store.path, handEdited);
+    store.reload();
+    const ids = (n: string) => store.board.sections.find((s) => s.name === n)!.services.map((s) => s.id);
+    const before = Object.fromEntries(store.board.sections.map((s) => [s.name, ids(s.name)]));
+
+    store.layout({ sections: ['Tools', 'Network', 'Hosting / NAS', 'Home Automation'].map((name) => ({ name, ids: before[name] })) });
+
+    const text = readFileSync(store.path, 'utf8');
+    expect(text.startsWith('# my homelab, edited by hand\n# keep this note\n# HomeLabHome services.')).toBe(true);
+    expect([...text.matchAll(/^  - name: (.+)$/gm)].map((m) => m[1])).toEqual(['Tools', 'Network', 'Hosting / NAS', 'Home Automation']);
+    // Read back from the file, the order and every section's services and settings hold.
+    const back = parseBoard(text);
+    expect(back.sections.map((s) => s.name)).toEqual(['Tools', 'Network', 'Hosting / NAS', 'Home Automation']);
+    for (const s of back.sections) expect(s.services.map((v) => v.id)).toEqual(before[s.name]);
+    expect(back.sections[1].columns).toBe(2);
+    expect(back.sections[1].services[1]).toMatchObject({ name: 'Tailscale', check: false });
+  });
+
+  it('saves each section’s lane, and clears it when the page sends none', () => {
+    const store = fresh();
+    const ids = (n: string) => store.board.sections.find((s) => s.name === n)!.services.map((s) => s.id);
+    const lanes: [string, number][] = [['Network', 1], ['Home Automation', 1], ['Hosting / NAS', 2], ['Tools', 2]];
+    store.layout({ sections: lanes.map(([name, lane]) => ({ name, ids: ids(name), lane })) });
+    const text = readFileSync(store.path, 'utf8');
+    expect(text).toContain('  - name: Network\n    columns: 2\n    lane: 1\n');
+    expect(parseBoard(text).sections.map((s) => [s.name, s.lane])).toEqual(lanes);
+    expect(text.startsWith('# HomeLabHome services.')).toBe(true);
+
+    store.layout({ sections: lanes.map(([name]) => ({ name, ids: ids(name) })) });
+    expect(readFileSync(store.path, 'utf8')).not.toContain('lane:');
+  });
+
+  it('reads a hand-written lane, and ignores one that is not a column number', () => {
+    const b = parseBoard('sections:\n  - { name: A, lane: 2, services: [{ name: X, url: http://x }] }\n  - { name: B, lane: zero, services: [{ name: Y, url: http://y }] }\n');
+    expect(b.sections.map((s) => s.lane)).toEqual([2, undefined]);
+  });
+
+  it('renames the board from the settings menu, keeping the comments and the sections', () => {
+    const store = fresh();
+    store.rename('  Basement   rack ');
+    const text = readFileSync(store.path, 'utf8');
+    expect(text.startsWith('# HomeLabHome services.')).toBe(true);
+    expect(text).toContain('\nname: Basement rack\n');
+    expect(parseBoard(text).name).toBe('Basement rack');
+    expect(store.board.sections.map((s) => s.services.length)).toEqual([4, 4, 4, 11]);
+  });
+
+  it('refuses a blank or overlong name, and leaves the board as it was', () => {
+    const store = fresh();
+    expect(() => store.rename('   ')).toThrow('A name is needed.');
+    expect(() => store.rename(42)).toThrow('A name is needed.');
+    expect(() => store.rename('x'.repeat(61))).toThrow('at most 60');
+    expect(store.board.name).toBe('Demo Homelab');
+  });
+
+  it('keeps a saved secret when the form sends it empty', () => {
+    const store = fresh();
+    store.add({ name: 'Jelly', url: 'http://j', check: true, section: 'Tools', integration: { type: 'jellyfin', fields: { apiKey: 'k1' } } });
+    store.update('jelly', { name: 'Jelly', url: 'http://j', check: true, section: 'Tools', integration: { type: 'jellyfin', fields: { apiKey: '' } } });
+    expect(store.find('jelly')!.service.integration).toEqual({ type: 'jellyfin', fields: { apiKey: 'k1' } });
+    store.update('jelly', { name: 'Jelly', url: 'http://j', check: true, section: 'Tools' });
+    expect(store.find('jelly')!.service.integration).toBeUndefined();
+  });
+
+  it('picks up a hand edit and keeps the last good board through a broken one', () => {
+    const store = fresh();
+    writeFileSync(store.path, 'name: Renamed\nsections: []\n');
+    store.reload();
+    expect(store.board.name).toBe('Renamed');
+    writeFileSync(store.path, 'name: [unclosed\n');
+    store.reload();
+    expect(store.board.name).toBe('Renamed');
+    expect(store.lastError).toBeTruthy();
+  });
+
+  it('normalises addresses', () => {
+    expect(normaliseUrl('192.0.2.1:8080')).toBe('http://192.0.2.1:8080');
+    expect(normaliseUrl(' https://x ')).toBe('https://x');
+    expect(() => normaliseUrl('ftp://x')).toThrow();
+    expect(() => normaliseUrl('')).toThrow();
+  });
+});

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HomeLabHome v1 — one tile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body { margin: 0; }
+</style>
+</helmet>
+
+<div style="width: 100%; height: 150px; font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; color: #F8F8F2">
+
+  <!-- day to day: the whole tile is the link to the app, and that is all a click does -->
+  <sc-if value="{{notEditing}}" hint-placeholder-val="{{ true }}">
+    <a href="{{t.url}}" aria-label="{{label}}" style="position: relative; width: 100%; height: 150px; box-sizing: border-box; padding: 12px 10px 10px; background: #21222C; border: 1.5px solid {{ring}}; border-radius: 13px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #F8F8F2; text-decoration: none">
+      <span style="font-size: 13px; font-weight: 600; text-align: center; line-height: 1.25; max-width: 100%">{{t.name}}</span>
+      <!-- the service's own logo, found by name. a tinted monogram only when none is found -->
+      <sc-if value="{{hasLogo}}" hint-placeholder-val="{{ true }}">
+        <img src="{{t.logo}}" alt="" style="width: 66px; height: 66px; flex-shrink: 0; object-fit: contain">
+      </sc-if>
+      <sc-if value="{{noLogo}}" hint-placeholder-val="{{ false }}">
+        <div style="width: 66px; height: 66px; flex-shrink: 0; border-radius: 17px; background: {{t.bg}}; color: {{t.fg}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">{{t.mark}}</div>
+      </sc-if>
+      <div style="flex-grow: 1"></div>
+      <!-- up is the quiet default: a dot. anything else says so in words -->
+      <sc-if value="{{t.up}}" hint-placeholder-val="{{ true }}">
+        <span style="position: absolute; right: 11px; bottom: 11px; width: 8px; height: 8px; border-radius: 50%; background: #50FA7B"></span>
+      </sc-if>
+      <!-- the first check has not come back yet: a faint dot, so it is not mistaken for a tile that is never checked -->
+      <sc-if value="{{t.checking}}" hint-placeholder-val="{{ false }}">
+        <span style="position: absolute; right: 11px; bottom: 11px; width: 8px; height: 8px; border-radius: 50%; background: #6272A4"></span>
+      </sc-if>
+      <sc-if value="{{t.down}}" hint-placeholder-val="{{ false }}">
+        <span style="position: absolute; right: 9px; bottom: 8px; display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 6px; background: #3D2129; color: #FF6E6E; font-size: 11px; font-weight: 500">
+          <span style="width: 6px; height: 6px; border-radius: 50%; background: #FF5555"></span>no reply
+        </span>
+      </sc-if>
+    </a>
+  </sc-if>
+
+  <!-- board edit mode: the tile becomes a handle to drag and a way into its form -->
+  <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+    <a href="V1AddService.dc.html" aria-label="{{editLabel}}" style="position: relative; width: 100%; height: 150px; box-sizing: border-box; padding: 12px 10px 10px; background: #21222C; border: 1.5px dashed #815CD6; border-radius: 13px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #F8F8F2; text-decoration: none; cursor: grab">
+      <span style="font-size: 13px; font-weight: 600; text-align: center; line-height: 1.25; max-width: 100%; opacity: 0.85">{{t.name}}</span>
+      <sc-if value="{{hasLogo}}" hint-placeholder-val="{{ true }}">
+        <img src="{{t.logo}}" alt="" style="width: 66px; height: 66px; flex-shrink: 0; object-fit: contain; opacity: 0.85">
+      </sc-if>
+      <sc-if value="{{noLogo}}" hint-placeholder-val="{{ false }}">
+        <div style="width: 66px; height: 66px; flex-shrink: 0; border-radius: 17px; background: {{t.bg}}; color: {{t.fg}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; opacity: 0.85">{{t.mark}}</div>
+      </sc-if>
+      <span style="position: absolute; left: 8px; bottom: 8px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#8B95C9" aria-hidden="true"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
+      </span>
+      <span style="position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 8px; background: #2F2A45; display: flex; align-items: center; justify-content: center">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#BD93F9" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13.5 6.5l4 4"></path></svg>
+      </span>
+    </a>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tile":{"editor":null},"editing":{"editor":"boolean","default":false},"$preview":{"width":150,"height":150}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.tile ?? {
+      mark: 'JF', name: 'Jellyfin', url: 'http://192.0.2.10:8096', logo: '/_blob/1fcf3885954b14fd811ba7ced290ee78',
+      bg: '#352C4D', fg: '#BD93F9', up: true, down: false, checking: false, off: false
+    };
+    const editing = !!(this.props.editing ?? false);
+    const word = t.up ? 'up' : t.down ? 'no reply' : t.checking ? 'checking' : 'not checked';
+    return {
+      t,
+      hasLogo: !!t.logo,
+      noLogo: !t.logo,
+      editing,
+      notEditing: !editing,
+      ring: t.down ? '#6B2F38' : '#424450',
+      label: 'Open ' + t.name + ', ' + word,
+      editLabel: 'Edit ' + t.name
+    };
+  }
+}
+</script>
+</body>
+</html>

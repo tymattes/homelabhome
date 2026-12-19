@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HomeLabHome v1 — restore from a backup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body { margin: 0; background: #21222C; color: #F8F8F2; font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: #F8F8F2; text-decoration: none; }
+a:hover { color: #FFFFFF; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+</style>
+</helmet>
+
+<div style="width: 1440px; height: 900px; box-sizing: border-box; overflow: hidden; background: #21222C; position: relative">
+
+  <!-- the board behind, dimmed, as for the add window. clicking the scrim does nothing -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: #21222C">
+    <dc-import name="V1Board" editing="{{ false }}" menu="{{ false }}" hint-size="1440px,900px"></dc-import>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgba(14, 15, 20, 0.66)"></div>
+
+  <!-- the window: pick a file, read what it holds, then replace. nothing changes until Replace board -->
+  <div role="dialog" aria-modal="true" aria-labelledby="v1r-heading" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 560px; max-height: 844px; box-sizing: border-box; background: #282A36; border: 1.5px solid #424450; border-radius: 18px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column">
+
+    <div style="display: flex; align-items: center; gap: 12px; padding: 20px 24px 0; flex-shrink: 0">
+      <h2 id="v1r-heading" style="font-size: 21px; flex-grow: 1">Restore from backup</h2>
+      <a href="V1Board.dc.html" aria-label="Close" style="width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #21222C">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C6CBE3" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+      </a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px; padding: 18px 24px 24px; min-height: 0; overflow-y: auto">
+      <p style="font-size: 13.5px; color: #C6CBE3; line-height: 1.5">Pick a file from Download backup. HomeLabHome reads it first and shows you what it holds; nothing changes until you replace the board.</p>
+
+      <!-- 1 · no file yet -->
+      <sc-if value="{{choosing}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 16px; border: 1.5px dashed #424450; border-radius: 12px; text-align: center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B95C9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+          <label for="v1r-file" style="display: flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 10px; background: #2F2A45; color: #D6ACFF; font-size: 13.5px; font-weight: 500; cursor: pointer">Choose a backup file</label>
+          <input id="v1r-file" type="file" accept=".json,application/json" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+          <span class="mono" style="font-size: 12px; color: #8B95C9">homelabhome-backup-YYYY-MM-DD.json</span>
+        </div>
+      </sc-if>
+
+      <!-- 2 · read, and what it holds against what is on the board now -->
+      <sc-if value="{{reviewing}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #21222C; border-radius: 10px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#BD93F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+            <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0">
+              <span class="mono" style="font-size: 13px">{{file.name}}</span>
+              <span style="font-size: 12px; color: #8B95C9">{{file.meta}}</span>
+            </span>
+            <label for="v1r-file2" style="font-size: 12.5px; color: #C6CBE3; cursor: pointer; white-space: nowrap">Choose another</label>
+            <input id="v1r-file2" type="file" accept=".json,application/json" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+          </div>
+
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) 128px 128px; border: 1.5px solid #343746; border-radius: 12px; overflow: hidden">
+            <span style="padding: 9px 12px; font-size: 12px; color: #8B95C9; background: #21222C"></span>
+            <span style="padding: 9px 12px; font-size: 12px; color: #8B95C9; background: #21222C; text-align: right">On the board now</span>
+            <span style="padding: 9px 12px; font-size: 12px; color: #8B95C9; background: #21222C; text-align: right">In the file</span>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+              <span style="padding: 9px 12px; font-size: 13px; color: #C6CBE3; border-top: 1.5px solid #343746">{{r.label}}</span>
+              <span style="padding: 9px 12px; font-size: 14px; font-family: 'Space Grotesk', ui-sans-serif, sans-serif; font-weight: 600; border-top: 1.5px solid #343746; text-align: right">{{r.now}}</span>
+              <span style="padding: 9px 12px; font-size: 14px; font-family: 'Space Grotesk', ui-sans-serif, sans-serif; font-weight: 600; border-top: 1.5px solid #343746; text-align: right; color: {{r.fileColor}}">{{r.file}}</span>
+            </sc-for>
+          </div>
+
+          <!-- what the tolerant reader had to leave out, in words. these do not stop a restore -->
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 13px; background: #3B2E1E; border-radius: 10px">
+            <span style="font-size: 13px; font-weight: 600; color: #FFB86C">1 thing in the file will be left out</span>
+            <span style="font-size: 12.5px; color: #F8F8F2; line-height: 1.45">Navidrome, in Tools, has no address.</span>
+          </div>
+
+          <span style="font-size: 12px; color: #8B95C9; line-height: 1.45">The board as it is now is kept first, in <span class="mono">/data/backups</span>, with the last 10 restores. Logos from dashboard-icons and the apps are found again.</span>
+        </div>
+      </sc-if>
+
+      <!-- 3 · not a backup HomeLabHome can read: said in words, and the board is untouched -->
+      <sc-if value="{{refused}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 13px; background: #3D2129; border-radius: 10px">
+            <span style="font-size: 13px; font-weight: 600; color: #FF6E6E">That file isn't a HomeLabHome backup</span>
+            <span style="font-size: 12.5px; color: #F8F8F2; line-height: 1.45">It has no <span class="mono">"format": "homelabhome-backup"</span>. Nothing on the board was changed.</span>
+          </div>
+          <label for="v1r-file3" style="align-self: flex-start; display: flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 10px; background: #2F2A45; color: #D6ACFF; font-size: 13.5px; font-weight: 500; cursor: pointer">Choose another file</label>
+          <input id="v1r-file3" type="file" accept=".json,application/json" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+        </div>
+      </sc-if>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1.5px solid #343746; flex-shrink: 0">
+      <div style="flex-grow: 1"></div>
+      <a href="V1Board.dc.html" style="display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 10px; color: #C6CBE3; font-size: 13.5px">Cancel</a>
+      <sc-if value="{{reviewing}}" hint-placeholder-val="{{ false }}">
+        <a href="V1Board.dc.html" style="display: flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 10px; background: #BD93F9; color: #21222C; font-size: 13.5px; font-weight: 600">Replace board</a>
+      </sc-if>
+      <sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}">
+        <button type="button" disabled="{{ true }}" style="display: flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 10px; background: #BD93F9; color: #21222C; font-size: 13.5px; font-weight: 600; opacity: 0.45; cursor: default">Replace board</button>
+      </sc-if>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["choose","review","refused"],"default":"review"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const step = this.props.step ?? 'review';
+    // an older backup: Recipe Box was added since, and Navidrome was typed in by hand without an address
+    return {
+      choosing: step === 'choose',
+      reviewing: step === 'review',
+      refused: step === 'refused',
+      notReady: step !== 'review',
+      file: { name: 'homelabhome-backup-2026-11-02.json', meta: 'Exported 2 Nov 2026, 14:08 · Demo Homelab · 41 KB' },
+      rows: [
+        { label: 'Sections', now: '4', file: '4', fileColor: '#F8F8F2' },
+        { label: 'Services', now: '23', file: '22', fileColor: '#FFB86C' },
+        { label: 'Uploaded logos', now: '0', file: '0', fileColor: '#F8F8F2' },
+        { label: 'Connected services', now: '1', file: '1', fileColor: '#F8F8F2' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,402 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { matchIntegration, type IntegrationDefinition, type TestResult } from '../../shared/integration';
+import type { AppState, ResolvedLogo, ServiceInput, ServiceView, Status } from '../../shared/types';
+import { api } from '../api';
+import { BoltIcon, CloseIcon } from './icons';
+import { LogoPicker } from './LogoPicker';
+import { Modal } from './Modal';
+import { Tile } from './Tile';
+
+interface Props {
+  /** The service being edited; absent to add one. */
+  service?: ServiceView;
+  section?: string;
+  sections: string[];
+  integrations: IntegrationDefinition[];
+  status: Status;
+  onClose: () => void;
+  onSaved: (state: AppState) => void;
+}
+
+const NEW_SECTION = '\u0000new';
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
+function hostOf(url: string) {
+  try {
+    return new URL(/^[a-z]+:\/\//i.test(url) ? url : `http://${url}`).host;
+  } catch {
+    return url;
+  }
+}
+
+export function ServiceForm({ service, section, sections, integrations, status, onClose, onSaved }: Props) {
+  const isEdit = !!service;
+  const [name, setName] = useState(service?.name ?? '');
+  const [url, setUrl] = useState(service?.url ?? '');
+  const [icon, setIcon] = useState(service?.icon ?? '');
+  const [iconTouched, setIconTouched] = useState(isEdit);
+  const [logo, setLogo] = useState(service?.logo ?? '');
+  const [check, setCheck] = useState(service?.check ?? true);
+  const [sectionName, setSectionName] = useState(section ?? sections[0] ?? NEW_SECTION);
+  const [newSection, setNewSection] = useState('');
+  const [resolved, setResolved] = useState<ResolvedLogo | null>(service?.resolvedLogo ?? null);
+  const [looking, setLooking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [urlProblem, setUrlProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [removeArmed, setRemoveArmed] = useState(false);
+  const [uploadProblem, setUploadProblem] = useState<string | null>(null);
+
+  // Live data: offered only when an integration matches the name.
+  const matched = matchIntegration(name, integrations);
+  const [type, setType] = useState(service?.integration?.type ?? '');
+  const [typeTouched, setTypeTouched] = useState(!!service?.integration);
+  const [fields, setFields] = useState<Record<string, string>>(service?.integration?.fields ?? {});
+  const [test, setTest] = useState<TestResult | 'testing' | null>(null);
+  const integ = integrations.find((m) => m.id === type);
+  const showLive = !!matched || !!service?.integration;
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => nameRef.current?.focus(), []);
+
+  useEffect(() => {
+    if (!typeTouched) setType(matched?.id ?? '');
+  }, [matched?.id, typeTouched]);
+
+  // The logo name fills itself in from the name until it is typed over.
+  const debouncedName = useDebounced(name, 250);
+  useEffect(() => {
+    if (iconTouched) return;
+    let live = true;
+    api.guessIcon(debouncedName).then((g) => live && setIcon(g ?? ''));
+    return () => {
+      live = false;
+    };
+  }, [debouncedName, iconTouched]);
+
+  // What the preview tile shows. Looking it up here also caches it for the save.
+  const lookup = useDebounced({ name, icon, url }, 400);
+  useEffect(() => {
+    if (logo) return;
+    let live = true;
+    setLooking(true);
+    api
+      .resolveLogo(lookup)
+      .then((r) => live && setResolved(r))
+      .catch(() => live && setResolved({ src: null, source: 'monogram' }))
+      .finally(() => live && setLooking(false));
+    return () => {
+      live = false;
+    };
+  }, [lookup.name, lookup.icon, lookup.url, logo]);
+
+  const shown: ResolvedLogo = logo ? { src: `/logos/${logo}`, source: 'upload' } : (resolved ?? { src: null, source: 'monogram' });
+
+  let logoHint: string;
+  if (logo) logoHint = 'Your uploaded image. Remove it to go back to the logo found for you.';
+  else if (looking && !resolved) logoHint = 'Looking for a logo…';
+  else if (shown.source === 'dashboard-icons' && iconTouched) logoHint = `${shown.icon ?? icon}, from the dashboard-icons set.`;
+  else if (shown.source === 'dashboard-icons') logoHint = `Found for you: ${shown.icon ?? icon} from the dashboard-icons set, matched on the name. Change it only if it picked the wrong one.`;
+  else if (shown.source === 'app') logoHint = `Found for you: the icon ${hostOf(url)} serves itself. Type a dashboard-icons name to use one of those instead.`;
+  else logoHint = 'No logo found yet, so the tile shows its initials. Type a dashboard-icons name, or upload an image.';
+
+  const upload = async (file: File) => {
+    setUploadProblem(null);
+    try {
+      const r = await api.upload(file);
+      setLogo(r.logo);
+    } catch (e) {
+      setUploadProblem((e as Error).message);
+    }
+  };
+
+  const runTest = async () => {
+    if (!integ) return;
+    setTest('testing');
+    try {
+      setTest(await api.testIntegration(integ.id, { url, fields, serviceId: service?.id }));
+    } catch (e) {
+      setTest({ ok: false, error: (e as Error).message });
+    }
+  };
+
+  const input = (): ServiceInput => {
+    const sectionValue = sectionName === NEW_SECTION ? newSection.trim() : sectionName;
+    const out: ServiceInput = { name: name.trim(), url: url.trim(), icon: icon.trim() || undefined, logo: logo || undefined, check, section: sectionValue };
+    // Leaving the fields empty keeps a plain tile.
+    if (integ) {
+      const filled = integ.fields.some((f) => fields[f.id]?.trim() || service?.integration?.saved.includes(f.id));
+      if (filled) out.integration = { type: integ.id, fields };
+    }
+    return out;
+  };
+
+  const save = async (another: boolean) => {
+    setProblem(null);
+    setUrlProblem(null);
+    if (!name.trim()) return setProblem('Give it a name.');
+    if (!url.trim()) return setUrlProblem('An address is needed: it is what the tile opens.');
+    if (sectionName === NEW_SECTION && !newSection.trim()) return setProblem('Name the new section.');
+    setSaving(true);
+    try {
+      const body = input();
+      const state = isEdit ? await api.updateService(service!.id, body) : await api.addService(body);
+      onSaved(state);
+      if (another) {
+        setName('');
+        setUrl('');
+        setIcon('');
+        setIconTouched(false);
+        setLogo('');
+        setCheck(true);
+        setResolved(null);
+        setFields({});
+        setType('');
+        setTypeTouched(false);
+        setTest(null);
+        if (sectionName === NEW_SECTION) setSectionName(body.section);
+        nameRef.current?.focus();
+      } else onClose();
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (/address/i.test(msg)) setUrlProblem(msg);
+      else setProblem(msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!removeArmed) return setRemoveArmed(true);
+    setSaving(true);
+    try {
+      onSaved(await api.removeService(service!.id));
+      onClose();
+    } catch (e) {
+      setProblem((e as Error).message);
+      setSaving(false);
+    }
+  };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void save(false);
+  };
+
+  const previewStatus: Status = !check ? 'off' : isEdit && url === service!.url ? status : 'checking';
+  const shownName = name.trim() || 'This service';
+  const sectionOptions = [...new Set([...sections, ...(section ? [section] : [])])];
+
+  return (
+    <Modal onClose={onClose}>
+      <form className="window" role="dialog" aria-modal="true" aria-labelledby="form-heading" onSubmit={onSubmit}>
+        <div className="window-head">
+          <h2 id="form-heading">{isEdit ? `Edit ${service!.name}` : 'Add a service'}</h2>
+          <button type="button" className="close" aria-label="Close" onClick={onClose}>
+            <CloseIcon />
+          </button>
+        </div>
+
+        <div className="window-body">
+          <div className="fields">
+            <div className="field">
+              <label htmlFor="f-name">Name</label>
+              <input id="f-name" ref={nameRef} className="input" type="text" value={name} placeholder="What you call it" onChange={(e) => setName(e.target.value)} />
+            </div>
+
+            <div className="field">
+              <label htmlFor="f-url">Address</label>
+              <input
+                id="f-url"
+                className="input mono"
+                type="text"
+                inputMode="url"
+                value={url}
+                placeholder="http://192.0.2.10:8096"
+                aria-invalid={!!urlProblem}
+                onChange={(e) => setUrl(e.target.value)}
+              />
+              {urlProblem ? <span className="error">{urlProblem}</span> : <span className="help">Clicking the tile opens this.</span>}
+            </div>
+
+            <div className="field">
+              <label htmlFor="f-icon">Logo</label>
+              <div className="row">
+                <LogoPicker
+                  id="f-icon"
+                  value={icon}
+                  disabled={!!logo}
+                  onChange={(v) => {
+                    setIcon(v);
+                    setIconTouched(true);
+                  }}
+                />
+                {logo ? (
+                  <button type="button" className="btn-quiet" onClick={() => setLogo('')}>
+                    Remove image
+                  </button>
+                ) : (
+                  <button type="button" className="btn-quiet" onClick={() => fileRef.current?.click()}>
+                    Upload image
+                  </button>
+                )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/png,image/svg+xml,image/jpeg,image/webp,image/gif,image/x-icon"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void upload(f);
+                    e.target.value = '';
+                  }}
+                />
+              </div>
+              {uploadProblem ? <span className="error">{uploadProblem}</span> : <span className="help">{logoHint}</span>}
+            </div>
+
+            <div className="field">
+              <label htmlFor="f-section">Section</label>
+              <select id="f-section" className="input" value={sectionName} onChange={(e) => setSectionName(e.target.value)}>
+                {sectionOptions.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+                <option value={NEW_SECTION}>New section…</option>
+              </select>
+              {sectionName === NEW_SECTION && (
+                <input className="input" type="text" aria-label="New section name" value={newSection} placeholder="Media" onChange={(e) => setNewSection(e.target.value)} />
+              )}
+            </div>
+
+            <label className="check">
+              <input type="checkbox" checked={check} onChange={(e) => setCheck(e.target.checked)} />
+              <span>
+                <span className="title">Show whether it's up</span>
+                <span className="help">HomeLabHome requests the address once a minute. Any reply counts as up. Turn it off for things that live off your network.</span>
+              </span>
+            </label>
+
+            {/* Only when an integration matches the name. Its fields come from the module's own definition. */}
+            {showLive && (
+              <div className="live">
+                <div className="live-head">
+                  <BoltIcon />
+                  <span className="title">Live data</span>
+                  <label htmlFor="f-type">Type</label>
+                  <select
+                    id="f-type"
+                    value={type}
+                    onChange={(e) => {
+                      setType(e.target.value);
+                      setTypeTouched(true);
+                      setTest(null);
+                    }}
+                  >
+                    <option value="">Generic, no live data</option>
+                    {integrations.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {integ && (
+                  <>
+                    <p>{integ.pitch}</p>
+                    {integ.fields.map((f) => {
+                      const saved = service?.integration?.type === integ.id && service.integration.saved.includes(f.id);
+                      return (
+                        <div className="field" key={f.id}>
+                          <label htmlFor={`f-int-${f.id}`}>{f.label}</label>
+                          <input
+                            id={`f-int-${f.id}`}
+                            className="input mono"
+                            type={f.kind === 'secret' ? 'password' : f.kind === 'number' ? 'number' : 'text'}
+                            value={fields[f.id] ?? ''}
+                            placeholder={saved ? 'Saved' : (f.placeholder ?? '')}
+                            autoComplete="off"
+                            onChange={(e) => setFields({ ...fields, [f.id]: e.target.value })}
+                          />
+                          <span className="help">{saved ? 'Saved. Leave it empty to keep it.' : f.hint}</span>
+                        </div>
+                      );
+                    })}
+                    <div className="live-actions">
+                      <button type="button" className="btn-test" onClick={runTest} disabled={test === 'testing'}>
+                        {test === 'testing' ? 'Testing…' : 'Test connection'}
+                      </button>
+                      {test && test !== 'testing' && (
+                        <span className={`result ${test.ok ? 'ok' : 'bad'}`}>{test.ok ? `Connected · ${integ.name} ${test.version}` : test.error}</span>
+                      )}
+                      <span className="grow" />
+                      <span className="skip">{service?.integration ? 'Set Type to Generic to disconnect' : 'Leave it empty for a plain tile'}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="aside">
+            <span className="label">On the board</span>
+            <div className="preview">
+              <Tile name={shownName} url={url || '#'} logo={shown} status={previewStatus} />
+            </div>
+            <div className="note">
+              {integ ? (
+                <>
+                  <span className="label">Its tile</span>
+                  <span className="help">
+                    Connected, this becomes the {integ.tile.size} {integ.name} tile: two columns by {integ.tile.size === 'large' ? 'two rows' : 'one row'}. Not connected, it stays
+                    the plain tile above.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="label">Live data</span>
+                  <span className="help">
+                    {matched
+                      ? `Type is Generic, so ${shownName} stays a plain tile.`
+                      : `None yet for ${name.trim() || 'this service'}, so it is a plain tile. When ${name.trim() || 'it'} gets an integration, this form will offer it here.`}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="window-foot">
+          {isEdit && (
+            <button type="button" className="foot-btn foot-remove" onClick={remove} disabled={saving} onBlur={() => setRemoveArmed(false)}>
+              {removeArmed ? 'Click again to remove' : 'Remove from board'}
+            </button>
+          )}
+          {problem && <span className="problem">{problem}</span>}
+          <div className="grow" />
+          <button type="button" className="foot-btn foot-cancel" onClick={onClose}>
+            Cancel
+          </button>
+          {!isEdit && (
+            <button type="button" className="foot-btn foot-another" onClick={() => void save(true)} disabled={saving}>
+              Save and add another
+            </button>
+          )}
+          <button type="submit" className="foot-btn foot-save" disabled={saving}>
+            Save
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

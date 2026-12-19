@@ -1,0 +1,120 @@
+// Shapes shared by the server and the page.
+
+/** What the address check found. `off` is a service whose check is turned off. */
+export type Status = 'up' | 'down' | 'checking' | 'off';
+
+/** The result of an address check, before a service's own `check` setting applies. */
+export type CheckResult = 'up' | 'down';
+
+/** A service's integration settings, as kept in services.yaml. */
+export interface ServiceIntegration {
+  type: string;
+  fields: Record<string, string>;
+}
+
+/** One service, as kept in services.yaml (plus an id the server assigns). */
+export interface Service {
+  /** Assigned on load from the name; not written to the file. */
+  id: string;
+  name: string;
+  url: string;
+  /** A dashboard-icons name. Empty means "find one from the address". */
+  icon?: string;
+  /** An uploaded image, relative to the logo folder (`uploads/<file>`). Overrides `icon`. */
+  logo?: string;
+  /** Whether HomeLabHome requests the address once a minute. */
+  check: boolean;
+  integration?: ServiceIntegration;
+}
+
+export interface Section {
+  name: string;
+  /** How many tiles across the card is. Unset means 2–4, from how many it holds. */
+  columns?: number;
+  /**
+   * Which board column (lane) the card sits in, from 1, once cards have been arranged
+   * by dragging. Unset on every section means the lanes are worked out instead.
+   */
+  lane?: number;
+  services: Service[];
+}
+
+export interface Board {
+  name: string;
+  sections: Section[];
+}
+
+export type LogoSource = 'upload' | 'dashboard-icons' | 'app' | 'monogram';
+
+export interface ResolvedLogo {
+  /** Where the page loads the image from; null for a monogram. */
+  src: string | null;
+  source: LogoSource;
+  /** The dashboard-icons variant used, when that is where it came from. */
+  icon?: string;
+}
+
+/** A service as the page sees it: secrets replaced, logo resolved. */
+export interface ServiceView extends Omit<Service, 'integration'> {
+  resolvedLogo: ResolvedLogo;
+  integration?: {
+    type: string;
+    /** Non-secret values. Secret fields are listed in `saved` instead. */
+    fields: Record<string, string>;
+    saved: string[];
+  };
+}
+
+export interface SectionView extends Omit<Section, 'services'> {
+  services: ServiceView[];
+}
+
+export interface BoardView {
+  name: string;
+  sections: SectionView[];
+}
+
+/** Everything the page draws, pushed over /api/events. */
+export interface AppState {
+  board: BoardView;
+  /** Address check results, keyed by address. An address not in here has not been checked yet. */
+  status: Record<string, CheckResult>;
+  /** Live data fetched by integration modules, keyed by service id. */
+  live: Record<string, LiveData>;
+}
+
+export type LiveData = { ok: true; data: unknown; at: string } | { ok: false; error: string; at: string };
+
+/** What the add/edit form sends. */
+export interface ServiceInput {
+  name: string;
+  url: string;
+  icon?: string;
+  logo?: string;
+  check: boolean;
+  section: string;
+  /** Leave out for a plain tile. A secret left empty keeps the saved value. */
+  integration?: ServiceIntegration;
+}
+
+export interface LayoutInput {
+  sections: { name: string; ids: string[]; lane?: number }[];
+}
+
+/** What a board holds, as the restore window compares it. */
+export interface BoardCounts {
+  sections: number;
+  services: number;
+  /** Services with an uploaded logo. */
+  uploads: number;
+  /** Services connected to an integration. */
+  connected: number;
+}
+
+/** What POST /api/restore?dryRun=1 answers: the file read, nothing changed yet. */
+export interface RestoreSummary {
+  now: BoardCounts;
+  file: BoardCounts & { name: string; exportedAt: string | null };
+  /** What the file holds that the restore leaves out, in words. These do not stop it. */
+  problems: string[];
+}

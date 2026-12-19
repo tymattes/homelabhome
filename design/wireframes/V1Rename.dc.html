@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HomeLabHome v1 — rename the board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body { margin: 0; background: #21222C; color: #F8F8F2; font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: #F8F8F2; text-decoration: none; }
+a:hover { color: #FFFFFF; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input { font: inherit; color: inherit; }
+.mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+</style>
+</helmet>
+
+<div style="width: 1440px; height: 900px; box-sizing: border-box; overflow: hidden; background: #21222C; position: relative">
+
+  <!-- the board behind, dimmed, as for the add and restore windows. clicking the scrim does nothing -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: #21222C">
+    <dc-import name="V1Board" editing="{{ false }}" menu="{{ false }}" hint-size="1440px,900px"></dc-import>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgba(14, 15, 20, 0.66)"></div>
+
+  <!-- the window: one field. Save writes name: in services.yaml; the top bar and the browser tab follow -->
+  <div role="dialog" aria-modal="true" aria-labelledby="v1n-heading" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 480px; box-sizing: border-box; background: #282A36; border: 1.5px solid #424450; border-radius: 18px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column">
+
+    <div style="display: flex; align-items: center; gap: 12px; padding: 20px 24px 0">
+      <h2 id="v1n-heading" style="font-size: 21px; flex-grow: 1">Rename the board</h2>
+      <a href="V1Board.dc.html" aria-label="Close" style="width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #21222C">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C6CBE3" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+      </a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 7px; padding: 20px 24px 24px">
+      <label for="v1n-name" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Name</label>
+      <input id="v1n-name" type="text" value="{{name}}" maxlength="60" aria-invalid="{{blank}}" aria-describedby="v1n-help" style="height: 42px; box-sizing: border-box; padding: 0 13px; background: #21222C; border: 1.5px solid {{inputBorder}}; border-radius: 10px; outline: none; font-size: 15px">
+      <sc-if value="{{notBlank}}" hint-placeholder-val="{{ true }}">
+        <span id="v1n-help" style="font-size: 12px; color: #8B95C9; line-height: 1.4">Shown in the top bar and the browser tab. It is the <span class="mono">name:</span> line in services.yaml.</span>
+      </sc-if>
+      <sc-if value="{{blank}}" hint-placeholder-val="{{ false }}">
+        <span id="v1n-help" style="font-size: 12px; color: #FF6E6E">A name is needed.</span>
+      </sc-if>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1.5px solid #343746">
+      <div style="flex-grow: 1"></div>
+      <a href="V1Board.dc.html" style="display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 10px; color: #C6CBE3; font-size: 13.5px">Cancel</a>
+      <sc-if value="{{notBlank}}" hint-placeholder-val="{{ true }}">
+        <a href="V1Board.dc.html" style="display: flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 10px; background: #BD93F9; color: #21222C; font-size: 13.5px; font-weight: 600">Save</a>
+      </sc-if>
+      <sc-if value="{{blank}}" hint-placeholder-val="{{ false }}">
+        <button type="button" disabled="{{ true }}" style="display: flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 10px; background: #BD93F9; color: #21222C; font-size: 13.5px; font-weight: 600; opacity: 0.45; cursor: default">Save</button>
+      </sc-if>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"blank":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // the blank tweak: the field emptied, so Save waits for a name
+    const blank = !!(this.props.blank ?? false);
+    return {
+      blank,
+      notBlank: !blank,
+      name: blank ? '' : 'Demo Homelab',
+      inputBorder: blank ? '#6B2F38' : '#BD93F9'
+    };
+  }
+}
+</script>
+</body>
+</html>

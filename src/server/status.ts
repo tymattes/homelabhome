@@ -1,0 +1,95 @@
+import { EventEmitter } from 'node:events';
+import { Agent, request } from 'undici';
+import type { CheckResult } from '../shared/types.js';
+
+/** Accepts self-signed certificates: plenty of homelab apps serve one. */
+export const insecureAgent = new Agent({ connect: { rejectUnauthorized: false } });
+
+/**
+ * One request to the address. Any HTTP reply counts as up, 401 and 500 included, and
+ * redirects are not followed (a redirect is a reply). A timeout, a refused connection
+ * or an unknown host is "no reply".
+ */
+export async function checkAddress(url: string, timeoutMs = 10_000): Promise<CheckResult> {
+  try {
+    const res = await request(url, {
+      method: 'GET',
+      dispatcher: insecureAgent,
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { 'user-agent': 'HomeLabHome', accept: '*/*' },
+      headersTimeout: timeoutMs,
+    });
+    res.body.destroy();
+    return 'up';
+  } catch {
+    return 'down';
+  }
+}
+
+/**
+ * Checks every address it is given once a minute. Emits 'change' when any result
+ * changes. An address with no result yet is "checking" to the page.
+ */
+export class StatusMonitor extends EventEmitter {
+  readonly results = new Map<string, CheckResult>();
+  private urls = new Set<string>();
+  private timer: NodeJS.Timeout | null = null;
+  private inFlight = new Set<string>();
+
+  constructor(
+    private intervalMs = 60_000,
+    private check: (url: string) => Promise<CheckResult> = checkAddress,
+  ) {
+    super();
+  }
+
+  /** The addresses to check. New ones are checked straight away; dropped ones are forgotten. */
+  setUrls(urls: Iterable<string>) {
+    const next = new Set(urls);
+    let changed = false;
+    for (const u of this.results.keys()) {
+      if (!next.has(u)) {
+        this.results.delete(u);
+        changed = true;
+      }
+    }
+    const added = [...next].filter((u) => !this.urls.has(u));
+    this.urls = next;
+    if (changed) this.emit('change');
+    if (this.timer) added.forEach((u) => void this.checkOne(u));
+  }
+
+  start() {
+    if (this.timer) return;
+    this.timer = setInterval(() => void this.checkAll(), this.intervalMs);
+    void this.checkAll();
+  }
+
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  async checkAll() {
+    await Promise.all([...this.urls].map((u) => this.checkOne(u)));
+  }
+
+  private async checkOne(url: string) {
+    if (this.inFlight.has(url)) return;
+    this.inFlight.add(url);
+    try {
+      const result = await this.check(url);
+      if (!this.urls.has(url)) return;
+      if (this.results.get(url) !== result) {
+        this.results.set(url, result);
+        this.emit('change');
+      }
+    } finally {
+      this.inFlight.delete(url);
+    }
+  }
+
+  snapshot(): Record<string, CheckResult> {
+    return Object.fromEntries(this.results);
+  }
+}

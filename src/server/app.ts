@@ -1,0 +1,281 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { Hono } from 'hono';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { bodyLimit } from 'hono/body-limit';
+import { streamSSE } from 'hono/streaming';
+import type { AppState, Board, BoardView, LayoutInput, ServiceInput } from '../shared/types.js';
+import { matchIntegration } from '../shared/integration.js';
+import { applyRestore, backupFilename, makeBackup, MAX_BACKUP_BYTES, planRestore } from './backup.js';
+import type { IntegrationModule } from './integrations/types.js';
+import { definitionOf } from './integrations/types.js';
+import { contextFor, LiveRunner } from './live.js';
+import { fetchImage, LogoResolver } from './logos.js';
+import { StatusMonitor } from './status.js';
+import { BoardError, normaliseUrl, Store } from './store.js';
+
+export interface AppDeps {
+  store: Store;
+  monitor: StatusMonitor;
+  logos: LogoResolver;
+  live: LiveRunner;
+  modules: IntegrationModule[];
+  clientDir?: string;
+}
+
+/** The board as the page sees it: logos from the cache, secrets left out. */
+export function viewOf(board: Board, logos: LogoResolver, modules: IntegrationModule[]): BoardView {
+  return {
+    name: board.name,
+    sections: board.sections
+      .filter((s) => s.services.length > 0)
+      .map((s) => ({
+        ...s,
+        services: s.services.map(({ integration, ...svc }) => {
+          const view = { ...svc, resolvedLogo: logos.peek(svc) };
+          if (!integration) return view;
+          const mod = modules.find((m) => m.id === integration.type);
+          const fields: Record<string, string> = {};
+          const saved: string[] = [];
+          for (const [k, v] of Object.entries(integration.fields)) {
+            // A field the module does not declare could be anything, so it is treated as a secret.
+            const kind = mod?.fields.find((f) => f.id === k)?.kind ?? 'secret';
+            if (kind === 'secret') saved.push(k);
+            else fields[k] = v;
+          }
+          return { ...view, integration: { type: integration.type, fields, saved } };
+        }),
+      })),
+  };
+}
+
+export function createApp({ store, monitor, logos, live, modules, clientDir }: AppDeps) {
+  const app = new Hono();
+
+  const state = (): AppState => ({
+    board: viewOf(store.board, logos, modules),
+    status: monitor.snapshot(),
+    live: live.snapshot(),
+  });
+
+  // ------------------------------------------------------------ keeping everything in step
+
+  const subscribers = new Set<() => void>();
+  let pendingBroadcast: NodeJS.Timeout | null = null;
+  const broadcast = () => {
+    // Coalesce bursts (a whole round of checks finishing together) into one push.
+    if (pendingBroadcast) return;
+    pendingBroadcast = setTimeout(() => {
+      pendingBroadcast = null;
+      subscribers.forEach((fn) => fn());
+    }, 50);
+  };
+
+  const onBoard = (board: Board) => {
+    const services = board.sections.flatMap((s) => s.services);
+    monitor.setUrls(services.filter((s) => s.check).map((s) => s.url));
+    live.sync(board);
+    // Logos are found when a service arrives, by the form or by hand, and cached.
+    for (const s of services) void logos.resolve(s).catch(() => {});
+    broadcast();
+  };
+  store.on('change', onBoard);
+  monitor.on('change', broadcast);
+  logos.on('change', broadcast);
+  live.on('change', broadcast);
+  onBoard(store.board);
+
+  // ------------------------------------------------------------ the API
+
+  app.onError((err, c) => {
+    if (err instanceof BoardError) return c.json({ error: err.message }, 400);
+    console.error(err);
+    return c.json({ error: 'Something went wrong on the server.' }, 500);
+  });
+
+  app.get('/api/state', (c) => c.json(state()));
+
+  app.get('/api/events', (c) =>
+    streamSSE(c, async (stream) => {
+      let open = true;
+      const send = () => {
+        if (open) void stream.writeSSE({ event: 'state', data: JSON.stringify(state()) });
+      };
+      subscribers.add(send);
+      stream.onAbort(() => {
+        open = false;
+        subscribers.delete(send);
+      });
+      send();
+      while (open) {
+        await stream.sleep(25_000);
+        if (open) await stream.writeSSE({ event: 'ping', data: '' });
+      }
+    }),
+  );
+
+  app.post('/api/services', async (c) => {
+    const input = await c.req.json<ServiceInput>();
+    const svc = store.add(input);
+    await logos.resolve(svc).catch(() => {});
+    return c.json(state(), 201);
+  });
+
+  app.put('/api/services/:id', async (c) => {
+    const input = await c.req.json<ServiceInput>();
+    const svc = store.update(c.req.param('id'), input);
+    await logos.resolve(svc).catch(() => {});
+    return c.json(state());
+  });
+
+  app.delete('/api/services/:id', (c) => {
+    store.remove(c.req.param('id'));
+    return c.json(state());
+  });
+
+  app.put('/api/board', async (c) => {
+    store.rename((await c.req.json<{ name?: unknown }>()).name);
+    return c.json(state());
+  });
+
+  app.put('/api/layout', async (c) => {
+    store.layout(await c.req.json<LayoutInput>());
+    return c.json(state());
+  });
+
+  /** The whole board as one file: services, integration keys and uploaded logos. */
+  app.get('/api/backup', (c) => {
+    const backup = makeBackup(store.board, logos.dir);
+    return c.body(JSON.stringify(backup, null, 2), 200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${backupFilename(backup.exportedAt)}"`,
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  /**
+   * Restore from a backup. With ?dryRun=1 it only reads the file and says what it holds;
+   * without, it replaces the board, keeping a copy of the old services.yaml first.
+   */
+  app.post(
+    '/api/restore',
+    bodyLimit({
+      maxSize: MAX_BACKUP_BYTES,
+      onError: (c) => c.json({ error: `That file is over ${MAX_BACKUP_BYTES / 1024 / 1024} MB, which is more than a backup can be.` }, 413),
+    }),
+    async (c) => {
+      const plan = planRestore(await c.req.text(), store.board, logos.dir);
+      const dry = c.req.query('dryRun');
+      if (dry !== undefined && dry !== '0' && dry !== 'false') return c.json(plan.summary);
+      applyRestore(plan, store, logos);
+      return c.json({ summary: plan.summary, state: state() });
+    },
+  );
+
+  /** Every dashboard-icons name, for the form's logo list. */
+  app.get('/api/logos/icons', async (c) => {
+    await logos.icons.load();
+    c.header('Cache-Control', 'public, max-age=3600');
+    return c.json(logos.icons.list());
+  });
+
+  /** A thumbnail for the logo list, fetched through the container so the page stays on the LAN. */
+  app.get('/api/logos/thumb/:name', async (c) => {
+    await logos.icons.load();
+    const url = logos.icons.thumbUrl(c.req.param('name'));
+    const img = url ? await fetchImage(url) : null;
+    if (!img) return c.body(null, 404);
+    const type: Record<string, string> = { webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml' };
+    return c.body(new Uint8Array(img.body), 200, {
+      'Content-Type': type[img.ext] ?? 'application/octet-stream',
+      'Cache-Control': 'public, max-age=604800',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      'X-Content-Type-Options': 'nosniff',
+    });
+  });
+
+  /** The dashboard-icons name the form fills in as a name is typed. */
+  app.get('/api/logos/guess', async (c) => {
+    await logos.icons.load();
+    return c.json({ icon: logos.icons.guess(c.req.query('name') ?? '') ?? null });
+  });
+
+  /** What the form's preview tile shows. Finding it here also caches it for the save. */
+  app.get('/api/logos/resolve', async (c) => {
+    const url = c.req.query('url') ?? '';
+    const name = c.req.query('name') ?? '';
+    const icon = c.req.query('icon') || undefined;
+    let address = '';
+    try {
+      address = url ? normaliseUrl(url) : '';
+    } catch {
+      /* not an address yet: only dashboard-icons can answer */
+    }
+    if (!address) {
+      await logos.icons.load();
+      const iconName = logos.iconFor({ name, icon, url: '' });
+      if (!iconName) return c.json({ src: null, source: 'monogram' });
+      const r = await logos.resolve({ name, icon, url: 'http://invalid.' });
+      return c.json(r.source === 'dashboard-icons' ? r : { src: null, source: 'monogram' });
+    }
+    return c.json(await logos.resolve({ name, icon, url: address }));
+  });
+
+  app.post('/api/uploads', async (c) => {
+    const body = await c.req.parseBody();
+    const file = body.file;
+    if (!(file instanceof File)) return c.json({ error: 'No image was sent.' }, 400);
+    try {
+      const logo = logos.saveUpload(Buffer.from(await file.arrayBuffer()));
+      return c.json({ logo, src: `/logos/${logo}` });
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 400);
+    }
+  });
+
+  app.get('/api/integrations', (c) => c.json(modules.map(definitionOf)));
+
+  app.get('/api/integrations/match', (c) => {
+    const m = matchIntegration(c.req.query('name') ?? '', modules);
+    return c.json(m ? definitionOf(m) : null);
+  });
+
+  /** Test connection. A secret left empty is read from the saved service. */
+  app.post('/api/integrations/:id/test', async (c) => {
+    const mod = modules.find((m) => m.id === c.req.param('id'));
+    if (!mod) return c.json({ ok: false, error: 'No such integration.' }, 404);
+    const { url, fields = {}, serviceId } = await c.req.json<{ url: string; fields?: Record<string, string>; serviceId?: string }>();
+    const saved = serviceId ? store.find(serviceId)?.service.integration : undefined;
+    const merged: Record<string, string> = {};
+    for (const f of mod.fields) {
+      const v = fields[f.id]?.trim() || (saved?.type === mod.id ? saved.fields[f.id] : '') || '';
+      if (v) merged[f.id] = v;
+    }
+    try {
+      return c.json(await mod.test(contextFor(url, merged)));
+    } catch (e) {
+      return c.json({ ok: false, error: (e as Error).message });
+    }
+  });
+
+  // ------------------------------------------------------------ files
+
+  // Logos come from third parties and uploads: never let one run as a page on this origin.
+  app.use('/logos/*', async (c, next) => {
+    await next();
+    c.header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Cache-Control', 'public, max-age=86400');
+  });
+  app.use('/logos/*', serveStatic({ root: logos.dir, rewriteRequestPath: (p) => p.replace(/^\/logos/, '') }));
+
+  if (clientDir && existsSync(join(clientDir, 'index.html'))) {
+    const root = resolve(clientDir);
+    app.use('/assets/*', serveStatic({ root }));
+    app.use('/favicon.svg', serveStatic({ root }));
+    const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
+    app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.notFound() : c.html(indexHtml)));
+  }
+
+  return app;
+}

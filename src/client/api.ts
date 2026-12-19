@@ -1,0 +1,49 @@
+import type { IntegrationDefinition, TestResult } from '../shared/integration';
+import type { AppState, LayoutInput, ResolvedLogo, RestoreSummary, ServiceInput } from '../shared/types';
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? `HomeLabHome answered ${res.status}.`);
+  return data as T;
+}
+
+/** POST a file's text as it is: a backup is JSON already. */
+async function send<T>(path: string, text: string): Promise<T> {
+  const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: text });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? `HomeLabHome answered ${res.status}.`);
+  return data as T;
+}
+
+export const api = {
+  state: () => call<AppState>('GET', '/api/state'),
+  addService: (s: ServiceInput) => call<AppState>('POST', '/api/services', s),
+  updateService: (id: string, s: ServiceInput) => call<AppState>('PUT', `/api/services/${encodeURIComponent(id)}`, s),
+  removeService: (id: string) => call<AppState>('DELETE', `/api/services/${encodeURIComponent(id)}`),
+  layout: (l: LayoutInput) => call<AppState>('PUT', '/api/layout', l),
+  rename: (name: string) => call<AppState>('PUT', '/api/board', { name }),
+  integrations: () => call<IntegrationDefinition[]>('GET', '/api/integrations'),
+  testIntegration: (id: string, body: { url: string; fields: Record<string, string>; serviceId?: string }) =>
+    call<TestResult>('POST', `/api/integrations/${encodeURIComponent(id)}/test`, body),
+  icons: () => call<string[]>('GET', '/api/logos/icons'),
+  guessIcon: async (name: string) => (name.trim() ? (await call<{ icon: string | null }>('GET', `/api/logos/guess?name=${encodeURIComponent(name)}`)).icon : null),
+  resolveLogo: (q: { name: string; icon: string; url: string }) =>
+    call<ResolvedLogo>('GET', `/api/logos/resolve?${new URLSearchParams({ name: q.name, icon: q.icon, url: q.url })}`),
+  /** Read a backup file and say what it holds, changing nothing. */
+  checkBackup: (text: string) => send<RestoreSummary>('/api/restore?dryRun=1', text),
+  /** Replace the board with a backup's. */
+  restore: (text: string) => send<{ summary: RestoreSummary; state: AppState }>('/api/restore', text),
+  upload: async (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/uploads', { method: 'POST', body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? 'The upload failed.');
+    return data as { logo: string; src: string };
+  },
+};

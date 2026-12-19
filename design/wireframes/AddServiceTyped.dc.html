@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HomeLabHome — Adding a service, type chosen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body { margin: 0; background: #21222C; color: #F8F8F2; font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif; margin: 0; font-weight: 600; letter-spacing: -0.015em; }
+p { margin: 0; }
+a { color: #8BE9FD; text-decoration: none; }
+a:hover { color: #C4F3FF; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input, select { font: inherit; color: inherit; }
+select { appearance: none; -webkit-appearance: none; }
+.cat:checked + span { background: #2F2A45; border-color: #BD93F9; color: #F8F8F2; }
+.mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+</style>
+</helmet>
+
+<div style="width: 1440px; height: 1024px; box-sizing: border-box; display: flex; background: #21222C; overflow: hidden; position: relative">
+
+  <!-- the board, dimmed behind -->
+  <div style="position: absolute; inset: 0; display: flex; opacity: 0.4">
+    <div style="width: 220px; height: 1024px; box-sizing: border-box; flex-shrink: 0; background: #191A21; padding: 20px 14px; display: flex; flex-direction: column; gap: 26px">
+      <div style="display: flex; align-items: center; gap: 11px; padding: 0 6px">
+        <div style="width: 32px; height: 32px; border-radius: 10px; background: #BD93F9; flex-shrink: 0"></div>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">homelabhome</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <sc-for list="{{navGhost}}" as="g" hint-placeholder-count="5">
+          <div style="height: 42px; border-radius: 11px; background: #21222C"></div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="flex-grow: 1; display: flex; flex-direction: column; min-width: 0">
+      <div style="height: 64px; flex-shrink: 0; box-sizing: border-box; background: #191A21; padding: 0 28px; display: flex; align-items: center">
+        <h1 style="font-size: 20px">Demo Homelab</h1>
+      </div>
+      <div style="flex-grow: 1; box-sizing: border-box; padding: 28px; display: flex; gap: 20px">
+        <div style="flex-grow: 1; background: #282A36; border-radius: 18px"></div>
+        <div style="width: 280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 20px">
+          <div style="flex-grow: 1; background: #282A36; border-radius: 18px"></div>
+          <div style="height: 300px; background: #282A36; border-radius: 18px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; inset: 0; background: #0D0E14; opacity: 0.68"></div>
+
+  <!-- the panel -->
+  <div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 840px; box-sizing: border-box; padding: 24px 28px; background: #282A36; border: 1.5px solid #3A3C4E; border-radius: 20px; display: flex; flex-direction: column; gap: 18px">
+
+    <div style="display: flex; align-items: center; gap: 13px; flex-shrink: 0">
+      <div style="width: 38px; height: 38px; border-radius: 12px; background: #352C4D; color: #BD93F9; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700">JF</div>
+      <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0">
+        <h2 style="font-size: 19px">Add a service</h2>
+        <span style="font-size: 12.5px; color: #8B95C9">Jellyfin — connect it and the tile shows what is playing.</span>
+      </div>
+      <a href="Empty.dc.html" aria-label="Close" style="width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; background: #21222C; display: flex; align-items: center; justify-content: center">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C6CBE3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+      </a>
+    </div>
+
+    <div style="display: flex; gap: 24px; flex-shrink: 0">
+
+      <!-- the basics, collapsed to a summary once the type is doing the work -->
+      <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+
+        <div style="display: flex; gap: 11px">
+          <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px">
+            <label for="svc-name" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Name</label>
+            <div style="box-sizing: border-box; height: 44px; padding: 0 14px; background: #21222C; border: 1.5px solid #33354A; border-radius: 12px; display: flex; align-items: center">
+              <input id="svc-name" type="text" value="Jellyfin" style="flex-grow: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 15px">
+            </div>
+          </div>
+          <div style="width: 210px; flex-shrink: 0; display: flex; flex-direction: column; gap: 7px">
+            <label for="svc-addr" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Address</label>
+            <div style="box-sizing: border-box; height: 44px; padding: 0 14px; background: #21222C; border: 1.5px solid #33354A; border-radius: 12px; display: flex; align-items: center">
+              <input id="svc-addr" class="mono" type="text" value="192.0.2.10:8096" style="flex-grow: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 13px">
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 9px">
+          <span style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Category</span>
+          <div style="display: flex; gap: 7px; flex-wrap: wrap">
+            <sc-for list="{{cats}}" as="c" hint-placeholder-count="4">
+              <label style="display: flex; align-items: center; cursor: pointer">
+                <input class="cat" type="radio" name="category" checked="{{c.checked}}" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">
+                <span style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px; border-radius: 10px; background: #21222C; border: 1.5px solid #33354A; color: #C6CBE3; font-size: 13px">
+                  <span style="width: 8px; height: 8px; border-radius: 3px; background: {{c.dot}}; flex-shrink: 0"></span>
+                  {{c.name}}
+                </span>
+              </label>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+
+      <!-- preview, now an enriched tile -->
+      <div style="width: 266px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 12px; color: #8B95C9">How it lands on the board</span>
+
+        <div style="box-sizing: border-box; height: 88px; padding: 12px 13px; background: #21222C; border: 1.5px solid #3A3C4E; border-radius: 13px; display: flex; flex-direction: column; gap: 7px">
+          <div style="display: flex; align-items: center; gap: 9px">
+            <div style="width: 26px; height: 26px; flex-shrink: 0; border-radius: 9px; background: #352C4D; color: #BD93F9; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 10.5px; font-weight: 700">JF</div>
+            <span style="font-size: 12px; font-weight: 500; flex-grow: 1">Jellyfin</span>
+            <span style="font-size: 10px; color: #8B95C9">2 watching</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; align-items: baseline; gap: 7px">
+              <span style="font-size: 11.5px; flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">The Bear — S3E4</span>
+              <span class="mono" style="font-size: 9.5px; color: #8B95C9">22m</span>
+            </div>
+            <div style="height: 5px; border-radius: 3px; background: #3A3C4E; overflow: hidden"><div style="height: 5px; width: 48%; background: #BD93F9; border-radius: 3px"></div></div>
+          </div>
+        </div>
+
+        <!-- the distinction that matters -->
+        <div style="box-sizing: border-box; padding: 11px 12px; background: #21222C; border-radius: 11px; display: flex; gap: 10px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8B95C9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 7.6h.01"></path></svg>
+          <span style="font-size: 11.5px; color: #8B95C9; line-height: 1.45">Connecting Jellyfin fills the tile. Whether it is <em>up</em> is a separate question, and still needs <a href="ConnectKuma.dc.html">Uptime Kuma</a>.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- what it is — expanded, asking for this type's details -->
+    <div style="flex-shrink: 0; box-sizing: border-box; padding: 16px 17px; background: #21222C; border: 1.5px solid #BD93F9; border-radius: 14px; display: flex; flex-direction: column; gap: 14px">
+
+      <div style="display: flex; align-items: center; gap: 13px">
+        <div style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; min-width: 0">
+          <label for="svc-type" style="font-size: 13px; font-weight: 600; color: #F8F8F2">What is it?</label>
+          <span style="font-size: 12px; color: #8B95C9">Jellyfin needs an API key. Every type asks for its own.</span>
+        </div>
+        <div style="width: 290px; flex-shrink: 0; box-sizing: border-box; height: 44px; padding: 0 14px; background: #282A36; border: 1.5px solid #BD93F9; border-radius: 12px; display: flex; align-items: center; gap: 10px">
+          <select id="svc-type" style="flex-grow: 1; min-width: 0; height: 42px; background: none; border: 0; outline: none; font-size: 14px">
+            <sc-for list="{{types}}" as="t" hint-placeholder-count="8">
+              <option selected="{{t.selected}}">{{t.name}}</option>
+            </sc-for>
+          </select>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#BD93F9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0" aria-hidden="true"><path d="M6 9.5l6 6 6-6"></path></svg>
+        </div>
+      </div>
+
+      <div style="height: 1px; background: #33354A"></div>
+
+      <!-- the type's own fields -->
+      <div style="display: flex; gap: 11px">
+        <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px">
+          <label for="jf-url" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Server URL</label>
+          <div style="box-sizing: border-box; height: 44px; padding: 0 14px; background: #282A36; border: 1.5px solid #3A3C4E; border-radius: 12px; display: flex; align-items: center">
+            <input id="jf-url" class="mono" type="url" value="http://192.0.2.10:8096" style="flex-grow: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 13px; color: #C6CBE3">
+          </div>
+          <span style="font-size: 11.5px; color: #8B95C9">Taken from the address above.</span>
+        </div>
+        <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px">
+          <label for="jf-key" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">API key</label>
+          <div style="box-sizing: border-box; height: 44px; padding: 0 14px; background: #282A36; border: 1.5px solid #3A3C4E; border-radius: 12px; display: flex; align-items: center; gap: 10px">
+            <input id="jf-key" class="mono" type="password" value="a1b2c3d4e5f6a7b8c9d0e1f2" style="flex-grow: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 13px">
+            <button type="button" aria-label="Show the API key" style="flex-shrink: 0; display: flex; align-items: center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B95C9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+          <span style="font-size: 11.5px; color: #8B95C9">Jellyfin &rsaquo; Dashboard &rsaquo; API Keys</span>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px">
+        <button type="button" style="flex-shrink: 0; height: 38px; padding: 0 16px; border-radius: 11px; background: #282A36; border: 1.5px solid #3A3C4E; color: #C6CBE3; font-size: 13px; display: flex; align-items: center; gap: 8px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C6CBE3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-1.8 6"></path><path d="M20 4.5V11h-6.5"></path></svg>
+          Test connection
+        </button>
+        <div style="flex-grow: 1; min-width: 0; box-sizing: border-box; height: 38px; padding: 0 13px; background: #24402C; border-radius: 11px; display: flex; align-items: center; gap: 9px">
+          <span style="width: 7px; height: 7px; border-radius: 50%; background: #50FA7B; flex-shrink: 0"></span>
+          <span style="font-size: 12.5px; color: #8FF5AC; font-weight: 500">connected</span>
+          <span class="mono" style="font-size: 11px; color: #A7E8BC; flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Jellyfin 10.11.5 · 4 libraries · 2 sessions</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- footer -->
+    <div style="display: flex; align-items: center; gap: 11px; flex-shrink: 0; border-top: 1px solid #33354A; padding-top: 16px">
+      <a href="Empty.dc.html" style="height: 44px; padding: 0 18px; border-radius: 12px; background: #21222C; color: #C6CBE3; font-size: 14px; display: flex; align-items: center">Cancel</a>
+      <div style="flex-grow: 1"></div>
+      <a href="AddService.dc.html" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 12px; background: #21222C; border: 1.5px solid #3A3C4E; color: #C6CBE3; font-size: 14px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C6CBE3" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+        Save and add another
+      </a>
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 22px; border-radius: 12px; background: #BD93F9; color: #21222C; font-size: 14.5px; font-weight: 600">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#21222C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+        Add service
+      </a>
+    </div>
+  </div>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1024}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      navGhost: [{}, {}, {}, {}, {}],
+      cats: [
+        { name: 'Networking', dot: '#F1FA8C', checked: false },
+        { name: 'Home Automation', dot: '#8BE9FD', checked: false },
+        { name: 'Hosting / NAS', dot: '#50FA7B', checked: false },
+        { name: 'Tools', dot: '#FF79C6', checked: true }
+      ],
+      types: [
+        { name: 'Generic — a link and a dot', selected: false },
+        { name: 'Home Assistant', selected: false },
+        { name: 'Jellyfin', selected: true },
+        { name: 'Pi-hole', selected: false },
+        { name: 'Portainer', selected: false },
+        { name: 'Vaultwarden', selected: false },
+        { name: 'TrueNAS', selected: false },
+        { name: 'Uptime Kuma', selected: false }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

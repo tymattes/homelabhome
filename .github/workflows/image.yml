@@ -1,0 +1,82 @@
+# Builds the HomeLabHome image for linux/amd64 and linux/arm64 and publishes it to
+# ghcr.io/<owner>/<repo>, named after the repository this runs in, tagged latest and
+# with the short commit SHA.
+#
+# - push to main: build and publish.
+# - pull request: build both platforms, publish nothing (checks the Dockerfile still builds).
+# - manual run (Actions › image › Run workflow): build, and publish unless "push" is unticked.
+#
+# Nothing here calls into the LAN. The server pulls the image itself; see README.md,
+# "Deploy with Portainer". The image's only board is the demo one (src/server/seed.ts);
+# a real board lives on the server's volume.
+
+name: image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      push:
+        description: Publish the image to ghcr.io
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-qemu-action@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - id: publish
+        run: echo "push=${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.push) }}" >> "$GITHUB_OUTPUT"
+
+      - if: steps.publish.outputs.push == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=,format=short
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.publish.outputs.push == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - if: steps.publish.outputs.push == 'true'
+        run: |
+          {
+            echo "### Published"
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -21,11 +21,23 @@ piece at a time, only when it is missed.
 - **One tile, one size.** A tile shows the service's name, its logo and its status, and
   opens its address. That is all a click does.
 - **HomeLabHome checks each address itself**, with an HTTP request once a minute. Any
-  reply counts as up. A service can turn the check off (Tailscale's admin page, say),
-  and then it shows no dot. Until a service's first check comes back it shows a faint
-  grey dot, so "not checked yet" never looks like "never checked". The board draws
-  Speedtest Tracker in that state. Uptime Kuma is not needed; it can come back later as an
+  reply counts as up. Until a service's first check comes back it shows a faint grey
+  dot, so "not checked yet" never looks like "never checked". The board draws Speedtest
+  Tracker in that state. Uptime Kuma is not needed; it can come back later as an
   optional, better source.
+- **A service is one of three kinds, and only one is checked.** *Tracked* is the
+  default: checked once a minute, a green dot or "no reply". *Shut down* is on the
+  network but off on purpose; it is never requested (live data included), and the tile
+  says "shut down" on a grey pill, its logo greyed and its name in muted text, so it
+  reads as off rather than broken, and never as up. *External* lives off the network (a
+  cloud admin page, a website, Tailscale's admin page); it is never requested, and the
+  tile says "external" on a cyan pill rather than showing nothing. Both pills sit where
+  "no reply" does and are quieter than it: neither is a problem. This replaces v1's
+  on/off check, whose "off" showed no dot at all. In `services.yaml` a tracked service
+  needs nothing; the others are `kind: shut-down` or `kind: external`, written beside
+  `check: false` so an older HomeLabHome still leaves them unchecked. A file or backup
+  from before kinds, with only `check: false`, reads as external, which is what the old
+  checkbox told you to turn it off for.
 - **Up is a quiet green dot. Anything else says so in words** ("no reply"), with a red
   ring on the tile. This loosens the "status is never colour alone" rule for the one
   state you see 20 times over, and keeps it for the state that matters.
@@ -45,8 +57,8 @@ piece at a time, only when it is missed.
 - **Sections are cards**, laid out in columns: Network and Home Automation
   side by side over Hosting / NAS, with Tools beside them. They are data: a service
   picks its section, and a new section name makes a new card.
-- **Add and edit are one small form**: name, address, logo, section, and whether to
-  check it. Edit on the board turns each tile into a handle you drag to reorder and
+- **Add and edit are one small form**: name, address, logo, section, and what it is
+  (tracked, shut down or external). Edit on the board turns each tile into a handle you drag to reorder and
   click to edit. There is no settings page and no first-run wizard; an empty board
   shows Add service.
 - **Sections move by their header, into the column you put them in.** Until a card
@@ -284,6 +296,8 @@ Moved to spec values in v1.2 (2026-12-18).
 | Accents 2 and 3 | `#FF79C6`, `#F1FA8C` | Pink, Yellow |
 | Tints: primary `#2F2A45` (monogram `#352C4D`), good `#24402C`, warning `#3B2E1E`, bad `#3D2129`, info `#1E3B44`, pink `#3E2438`, yellow `#3A3A22` | | *not in the spec*: it has no tinted surfaces. Each is its accent mixed into the background, dark enough for its light text to pass |
 | A down tile's ring | `#6B2F38`, hover `#8A3A46` | *not in the spec*: Red mixed into the background. Red itself, or Functional Red, would outshout the words "no reply", which are what carry the state |
+| A shut-down tile's pill; its name | `#C6CBE3` on `#343746`; `#8B95C9` | Secondary text on Background Light, the neutral surface; muted text for the name, with the logo greyscale at 45%. Neutral, so it reads as off rather than as a problem |
+| An external tile's pill | `#8BE9FD` on `#1E3B44` | Info on the info tint: a fact about the service, not a state to act on |
 | The live-data section's border | `#4A3F6B` | *not in the spec*: Purple mixed into Background Dark, so the section belongs to the primary colour without the weight of an interactive border |
 
 Every text and background pair is at least 4.5:1. The pairs v1.2 changed:
@@ -301,11 +315,13 @@ Every text and background pair is at least 4.5:1. The pairs v1.2 changed:
 | Text, secondary text on a floating surface | on `#282A36` 13.4:1, 8.9:1 | on `#343746` 11.1:1, 7.3:1 |
 | Help text and headings in the settings menu | `#8B95C9` on `#282A36` 4.9:1 | `#C6CBE3` on `#343746` 7.3:1 |
 | The grey monogram | `#C6CBE3` on `#2C2E3E` | on `#343746` 7.3:1 |
+| "shut down", "external" (new) | | `#C6CBE3` on `#343746` 7.3:1; `#8BE9FD` on `#1E3B44` 8.6:1 |
+| A shut-down tile's name (new) | | `#8B95C9` on `#21222C` 5.4:1 |
 
 Non-text marks, against 3:1: the edit border `#815CD6` is 3.3:1 on a tile and 3.0:1
 on a card; the checking dot `#6272A4` is 3.4:1 (it was 2.5:1). Borders and dividers are
 decoration, under 3:1 on purpose. Status is never colour alone: every state carries a
-word ("stopped", "restarting", "no reply").
+word ("stopped", "restarting", "no reply", "shut down", "external").
 
 Type: **Space Grotesk** 500/600/700 for headings and numbers, **IBM Plex Sans** 400/500/600
 for body, **JetBrains Mono** 400/500 for hosts, ports and endpoints.

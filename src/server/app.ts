@@ -73,7 +73,8 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
 
   const onBoard = (board: Board) => {
     const services = board.sections.flatMap((s) => s.services);
-    monitor.setUrls(services.filter((s) => s.check).map((s) => s.url));
+    // Only tracked services are requested; shut-down and external ones never are.
+    monitor.setUrls(services.filter((s) => s.kind === 'tracked').map((s) => s.url));
     live.sync(board);
     // Logos are found when a service arrives, by the form or by hand, and cached.
     for (const s of services) void logos.resolve(s).catch(() => {});

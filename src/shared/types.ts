@@ -1,9 +1,18 @@
 // Shapes shared by the server and the page.
 
-/** What the address check found. `off` is a service whose check is turned off. */
-export type Status = 'up' | 'down' | 'checking' | 'off';
+/**
+ * What a service is. Only a tracked one is checked; the other two say why not.
+ * - tracked: requested once a minute, and shown up or "no reply".
+ * - shut-down: on the network but deliberately off. Never requested.
+ * - external: lives off the network (a cloud service, a website). Never requested.
+ */
+export type ServiceKind = 'tracked' | 'shut-down' | 'external';
+export const SERVICE_KINDS: readonly ServiceKind[] = ['tracked', 'shut-down', 'external'];
 
-/** The result of an address check, before a service's own `check` setting applies. */
+/** What a tile shows: an address check's result for a tracked service, or the service's kind. */
+export type Status = 'up' | 'down' | 'checking' | 'shut-down' | 'external';
+
+/** The result of an address check, for a tracked service. */
 export type CheckResult = 'up' | 'down';
 
 /** A service's integration settings, as kept in services.yaml. */
@@ -22,8 +31,8 @@ export interface Service {
   icon?: string;
   /** An uploaded image, relative to the logo folder (`uploads/<file>`). Overrides `icon`. */
   logo?: string;
-  /** Whether HomeLabHome requests the address once a minute. */
-  check: boolean;
+  /** Whether HomeLabHome requests the address once a minute (tracked), and if not, why. */
+  kind: ServiceKind;
   integration?: ServiceIntegration;
 }
 
@@ -91,7 +100,8 @@ export interface ServiceInput {
   url: string;
   icon?: string;
   logo?: string;
-  check: boolean;
+  /** Left out, it is tracked. */
+  kind?: ServiceKind;
   section: string;
   /** Leave out for a plain tile. A secret left empty keeps the saved value. */
   integration?: ServiceIntegration;

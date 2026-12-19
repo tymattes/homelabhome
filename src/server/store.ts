@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import { dirname, join } from 'node:path';
 import YAML from 'yaml';
 import { slugify } from '../shared/integration.js';
-import type { Board, LayoutInput, Section, Service, ServiceInput } from '../shared/types.js';
+import { SERVICE_KINDS, type Board, type LayoutInput, type Section, type Service, type ServiceInput, type ServiceKind } from '../shared/types.js';
 import { SEED_YAML } from './seed.js';
 
 export class BoardError extends Error {}
@@ -24,6 +24,18 @@ export function normaliseUrl(raw: string): string {
 }
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() || undefined : undefined);
+
+const isKind = (v: unknown): v is ServiceKind => SERVICE_KINDS.includes(v as ServiceKind);
+
+/**
+ * A service's kind as the file says it. `kind:` wins when it is one HomeLabHome knows.
+ * Otherwise a file from before kinds existed had only `check: false`, which the form
+ * offered for things off the network, so that reads as external.
+ */
+export function kindOf(raw: { kind?: unknown; check?: unknown }): ServiceKind {
+  if (isKind(raw.kind)) return raw.kind;
+  return raw.check === false ? 'external' : 'tracked';
+}
 
 /** Turn the parsed file into a Board, tolerating the things people write by hand. */
 export function parseBoard(text: string): Board {
@@ -52,7 +64,7 @@ export function parseBoard(text: string): Board {
       const sname = str(s.name);
       const url = str(s.url);
       if (!sname || !url) continue;
-      const svc: Service = { id: idFor(sname), name: sname, url, check: s.check !== false };
+      const svc: Service = { id: idFor(sname), name: sname, url, kind: kindOf(s) };
       const icon = str(s.icon);
       if (icon) svc.icon = icon;
       const logo = str(s.logo);
@@ -93,7 +105,9 @@ export function boardDoc(board: Board) {
           url: v.url,
           ...(v.icon ? { icon: v.icon } : {}),
           ...(v.logo ? { logo: v.logo } : {}),
-          ...(v.check ? {} : { check: false }),
+          // `check: false` stays beside `kind:` so a HomeLabHome from before kinds still
+          // leaves the service unchecked when it reads this file or a backup of it.
+          ...(v.kind === 'tracked' ? {} : { check: false, kind: v.kind }),
           ...(v.integration ? { integration: { type: v.integration.type, ...v.integration.fields } } : {}),
         })),
       })),
@@ -219,7 +233,9 @@ export class Store extends EventEmitter {
   private build(input: ServiceInput, prev?: Service): Service {
     const name = input.name?.trim();
     if (!name) throw new BoardError('A name is needed.');
-    const svc: Service = { id: prev?.id ?? '', name, url: normaliseUrl(input.url ?? ''), check: input.check !== false };
+    const legacy = input as ServiceInput & { check?: unknown };
+    if (input.kind !== undefined && !isKind(input.kind)) throw new BoardError(`"${String(input.kind)}" is not a kind of service: it is tracked, shut-down or external.`);
+    const svc: Service = { id: prev?.id ?? '', name, url: normaliseUrl(input.url ?? ''), kind: input.kind ?? kindOf(legacy) };
     if (input.icon?.trim()) svc.icon = input.icon.trim();
     if (input.logo?.trim()) svc.logo = input.logo.trim();
     if (input.integration?.type) {

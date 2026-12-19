@@ -29,6 +29,8 @@ export class LiveRunner extends EventEmitter {
     for (const s of board.sections.flatMap((x) => x.services)) {
       const mod = s.integration && this.modules.find((m) => m.id === s.integration!.type);
       if (!mod || !s.integration) continue;
+      // A shut-down service is never requested, live data included.
+      if (s.kind === 'shut-down') continue;
       const missing = mod.fields.some((f) => f.required && !s.integration!.fields[f.id]);
       if (missing) continue;
       wanted.set(s.id, { mod, url: s.url, fields: s.integration.fields, key: JSON.stringify([mod.id, s.url, s.integration.fields]) });

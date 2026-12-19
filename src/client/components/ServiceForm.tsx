@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { matchIntegration, type IntegrationDefinition, type TestResult } from '../../shared/integration';
-import type { AppState, ResolvedLogo, ServiceInput, ServiceView, Status } from '../../shared/types';
+import type { AppState, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { api } from '../api';
 import { BoltIcon, CloseIcon } from './icons';
 import { LogoPicker } from './LogoPicker';
@@ -19,6 +19,22 @@ interface Props {
 }
 
 const NEW_SECTION = '\u0000new';
+
+/** The form's choice of what a service is, in the order it offers them. */
+export const KIND_CHOICES: { kind: ServiceKind; title: string; help: string }[] = [
+  { kind: 'tracked', title: 'Tracked', help: 'HomeLabHome requests the address once a minute. Any reply counts as up.' },
+  { kind: 'shut-down', title: 'Shut down', help: "On your network but off on purpose. It isn't checked, and the tile says it is shut down." },
+  { kind: 'external', title: 'External', help: "Lives off your network: a cloud service or a website. It isn't checked, and the tile says it is external." },
+];
+
+/**
+ * What the form's tile preview shows. A tracked service being edited keeps its own result
+ * while its address is unchanged; a new or re-addressed one is still to be checked.
+ */
+export function previewStatusFor(kind: ServiceKind, saved: { url: string } | undefined, url: string, status: Status): Status {
+  if (kind !== 'tracked') return kind;
+  return saved && url === saved.url ? status : 'checking';
+}
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -44,7 +60,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
   const [icon, setIcon] = useState(service?.icon ?? '');
   const [iconTouched, setIconTouched] = useState(isEdit);
   const [logo, setLogo] = useState(service?.logo ?? '');
-  const [check, setCheck] = useState(service?.check ?? true);
+  const [kind, setKind] = useState<ServiceKind>(service?.kind ?? 'tracked');
   const [sectionName, setSectionName] = useState(section ?? sections[0] ?? NEW_SECTION);
   const [newSection, setNewSection] = useState('');
   const [resolved, setResolved] = useState<ResolvedLogo | null>(service?.resolvedLogo ?? null);
@@ -131,7 +147,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
 
   const input = (): ServiceInput => {
     const sectionValue = sectionName === NEW_SECTION ? newSection.trim() : sectionName;
-    const out: ServiceInput = { name: name.trim(), url: url.trim(), icon: icon.trim() || undefined, logo: logo || undefined, check, section: sectionValue };
+    const out: ServiceInput = { name: name.trim(), url: url.trim(), icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue };
     // Leaving the fields empty keeps a plain tile.
     if (integ) {
       const filled = integ.fields.some((f) => fields[f.id]?.trim() || service?.integration?.saved.includes(f.id));
@@ -157,7 +173,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
         setIcon('');
         setIconTouched(false);
         setLogo('');
-        setCheck(true);
+        setKind('tracked');
         setResolved(null);
         setFields({});
         setType('');
@@ -192,7 +208,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
     void save(false);
   };
 
-  const previewStatus: Status = !check ? 'off' : isEdit && url === service!.url ? status : 'checking';
+  const previewStatus = previewStatusFor(kind, service, url, status);
   const shownName = name.trim() || 'This service';
   const sectionOptions = [...new Set([...sections, ...(section ? [section] : [])])];
 
@@ -279,13 +295,18 @@ export function ServiceForm({ service, section, sections, integrations, status, 
               )}
             </div>
 
-            <label className="check">
-              <input type="checkbox" checked={check} onChange={(e) => setCheck(e.target.checked)} />
-              <span>
-                <span className="title">Show whether it's up</span>
-                <span className="help">HomeLabHome requests the address once a minute. Any reply counts as up. Turn it off for things that live off your network.</span>
-              </span>
-            </label>
+            <fieldset className="kinds">
+              <legend>What it is</legend>
+              {KIND_CHOICES.map((c) => (
+                <label key={c.kind} className={`check${kind === c.kind ? ' chosen' : ''}`}>
+                  <input type="radio" name="kind" value={c.kind} checked={kind === c.kind} onChange={() => setKind(c.kind)} />
+                  <span>
+                    <span className="title">{c.title}</span>
+                    <span className="help">{c.help}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
 
             {/* Only when an integration matches the name. Its fields come from the module's own definition. */}
             {showLive && (

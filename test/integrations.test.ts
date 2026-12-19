@@ -51,7 +51,7 @@ describe('the integration contract', () => {
     store.update('jellyfin', {
       name: 'Jellyfin',
       url: 'http://192.0.2.10:8096',
-      check: true,
+      kind: 'tracked',
       section: 'Tools',
       integration: { type: 'jellyfin', fields: { apiKey: 'good', user: 'alex' } },
     });

@@ -18,7 +18,7 @@ describe('services.yaml', () => {
       ['Tools', 11],
     ]);
     const tailscale = board.sections[0].services[1];
-    expect(tailscale).toMatchObject({ name: 'Tailscale', check: false, icon: 'tailscale' });
+    expect(tailscale).toMatchObject({ name: 'Tailscale', kind: 'external', icon: 'tailscale' });
     expect(board.sections[0].services.map((s) => s.id)).toEqual(['unifi-os', 'tailscale', 'pi-hole', 'adguard-home']);
   });
 
@@ -37,24 +37,24 @@ describe('services.yaml', () => {
 `);
     expect(b.name).toBe('HomeLabHome');
     expect(b.sections).toHaveLength(1);
-    expect(b.sections[0].services.map((s) => [s.id, s.check])).toEqual([
-      ['x', true],
-      ['x-2', true],
-      ['z', false],
+    expect(b.sections[0].services.map((s) => [s.id, s.kind])).toEqual([
+      ['x', 'tracked'],
+      ['x-2', 'tracked'],
+      ['z', 'external'],
     ]);
   });
 
   it('writes the form’s changes, keeping the comment header', () => {
     const store = fresh();
-    store.add({ name: 'Glances', url: '192.0.2.99:61208', check: true, section: 'Monitoring' });
+    store.add({ name: 'Glances', url: '192.0.2.99:61208', section: 'Monitoring' });
     const text = readFileSync(store.path, 'utf8');
     expect(text.startsWith('# HomeLabHome services.')).toBe(true);
     expect(text).toContain('- name: Glances\n        url: http://192.0.2.99:61208');
     expect(store.board.sections.at(-1)!.name).toBe('Monitoring');
 
-    store.update('glances', { name: 'Glances', url: 'http://192.0.2.99:61208', check: false, section: 'Tools' });
+    store.update('glances', { name: 'Glances', url: 'http://192.0.2.99:61208', kind: 'shut-down', section: 'Tools' });
     expect(store.board.sections.find((s) => s.name === 'Monitoring')).toBeUndefined();
-    expect(store.board.sections.find((s) => s.name === 'Tools')!.services.at(-1)).toMatchObject({ name: 'Glances', check: false });
+    expect(store.board.sections.find((s) => s.name === 'Tools')!.services.at(-1)).toMatchObject({ name: 'Glances', kind: 'shut-down' });
 
     store.remove('glances');
     expect(readFileSync(store.path, 'utf8')).not.toContain('Glances');
@@ -97,7 +97,7 @@ describe('services.yaml', () => {
     expect(back.sections.map((s) => s.name)).toEqual(['Tools', 'Network', 'Hosting / NAS', 'Home Automation']);
     for (const s of back.sections) expect(s.services.map((v) => v.id)).toEqual(before[s.name]);
     expect(back.sections[1].columns).toBe(2);
-    expect(back.sections[1].services[1]).toMatchObject({ name: 'Tailscale', check: false });
+    expect(back.sections[1].services[1]).toMatchObject({ name: 'Tailscale', kind: 'external' });
   });
 
   it('saves each section’s lane, and clears it when the page sends none', () => {
@@ -139,10 +139,10 @@ describe('services.yaml', () => {
 
   it('keeps a saved secret when the form sends it empty', () => {
     const store = fresh();
-    store.add({ name: 'Jelly', url: 'http://j', check: true, section: 'Tools', integration: { type: 'jellyfin', fields: { apiKey: 'k1' } } });
-    store.update('jelly', { name: 'Jelly', url: 'http://j', check: true, section: 'Tools', integration: { type: 'jellyfin', fields: { apiKey: '' } } });
+    store.add({ name: 'Jelly', url: 'http://j', kind: 'tracked', section: 'Tools', integration: { type: 'jellyfin', fields: { apiKey: 'k1' } } });
+    store.update('jelly', { name: 'Jelly', url: 'http://j', kind: 'tracked', section: 'Tools', integration: { type: 'jellyfin', fields: { apiKey: '' } } });
     expect(store.find('jelly')!.service.integration).toEqual({ type: 'jellyfin', fields: { apiKey: 'k1' } });
-    store.update('jelly', { name: 'Jelly', url: 'http://j', check: true, section: 'Tools' });
+    store.update('jelly', { name: 'Jelly', url: 'http://j', kind: 'tracked', section: 'Tools' });
     expect(store.find('jelly')!.service.integration).toBeUndefined();
   });
 

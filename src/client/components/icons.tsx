@@ -94,7 +94,7 @@ export function FileIcon({ color = '#8B95C9', size = 16 }: { color?: string; siz
 }
 
 
-/** Shut down: the power symbol, beside the words on a shut-down tile. */
+/** Stopped: the power symbol, beside the word on a stopped tile (kind shut-down). */
 export function PowerIcon() {
   return (
     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">

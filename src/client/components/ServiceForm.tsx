@@ -23,7 +23,7 @@ const NEW_SECTION = '\u0000new';
 /** The form's choice of what a service is, in the order it offers them. */
 export const KIND_CHOICES: { kind: ServiceKind; title: string; help: string }[] = [
   { kind: 'tracked', title: 'Tracked', help: 'HomeLabHome requests the address once a minute. Any reply counts as up.' },
-  { kind: 'shut-down', title: 'Shut down', help: "On your network but off on purpose. It isn't checked, and the tile says it is shut down." },
+  { kind: 'shut-down', title: 'Stopped', help: "On your network but off on purpose. It isn't checked, and the tile says it is stopped." },
   { kind: 'external', title: 'External', help: "Lives off your network: a cloud service or a website. It isn't checked, and the tile says it is external." },
 ];
 

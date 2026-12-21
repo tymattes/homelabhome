@@ -1,4 +1,4 @@
-// What a service is: tracked, shut down or external. Old files, which had only
+// What a service is: tracked, stopped (kind shut-down) or external. Old files, which had only
 // `check: false`, load into it; each kind saves and reads back; only tracked ones are
 // requested; and the form and the tile offer and show each one.
 
@@ -180,11 +180,11 @@ sections:
 describe('the tile', () => {
   const tile = (status: Status) => renderToStaticMarkup(createElement(Tile, { name: 'NAS', url: 'http://192.0.2.20', logo: { src: null, source: 'monogram' }, status }));
 
-  it('says shut down in words, and is dimmed', () => {
+  it('says stopped in words, and is dimmed', () => {
     const html = tile('shut-down');
     expect(html).toContain('class="tile shut-down"');
-    expect(html).toMatch(/class="kind-pill shut-down">.*shut down<\/span>/);
-    expect(html).toContain('aria-label="Open NAS, shut down"');
+    expect(html).toMatch(/class="kind-pill shut-down">.*stopped<\/span>/);
+    expect(html).toContain('aria-label="Open NAS, stopped"');
     expect(html).not.toMatch(/dot|no-reply/);
   });
 
@@ -219,7 +219,7 @@ describe('the form', () => {
   const radios = (html: string) => [...html.matchAll(/<input type="radio" name="kind"[^>]*>/g)].map((m) => ({ value: /value="([^"]+)"/.exec(m[0])![1], checked: m[0].includes('checked=""') }));
   const chosen = (html: string) => radios(html).filter((r) => r.checked).map((r) => r.value);
 
-  it('offers tracked, shut down and external in place of the checkbox, tracked for a new service', () => {
+  it('offers tracked, stopped and external in place of the checkbox, tracked for a new service', () => {
     const html = form();
     expect(html).toContain('<legend>What it is</legend>');
     expect(radios(html).map((r) => r.value)).toEqual(['tracked', 'shut-down', 'external']);

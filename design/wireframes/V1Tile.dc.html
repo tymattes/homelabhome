@@ -42,10 +42,10 @@ body { margin: 0; }
           <span style="width: 6px; height: 6px; border-radius: 50%; background: #FF5555"></span>no reply
         </span>
       </sc-if>
-      <!-- not checked, and says why: shut down on purpose, or off the network. neutral pills, quieter than no reply: neither is a problem -->
+      <!-- not checked, and says why: stopped on purpose, or off the network. neutral pills, quieter than no reply: neither is a problem -->
       <sc-if value="{{t.shutDown}}" hint-placeholder-val="{{ false }}">
         <span style="position: absolute; right: {{pillRight}}; bottom: {{pillBottom}}; display: flex; align-items: center; gap: 4px; height: {{pillH}}; padding: 0 7px; border-radius: 6px; background: #343746; color: #C6CBE3; font-size: 11px; font-weight: 500">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"></path><path d="M6.3 6.8a8 8 0 1 0 11.4 0"></path></svg>shut down
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"></path><path d="M6.3 6.8a8 8 0 1 0 11.4 0"></path></svg>stopped
         </span>
       </sc-if>
       <sc-if value="{{t.external}}" hint-placeholder-val="{{ false }}">
@@ -93,7 +93,7 @@ class Component extends DCLogic {
     const size = compact
       ? { h: '109px', pad: '8px 7px 7px', radius: '12px', gap: '5px', nameSize: '12px', nameLH: '1.2', logo: '40px', logoRadius: '11px', markSize: '15px', dotInset: '9px', pillRight: '6px', pillBottom: '6px', pillH: '18px' }
       : { h: '150px', pad: '12px 10px 10px', radius: '13px', gap: '10px', nameSize: '13px', nameLH: '1.25', logo: '66px', logoRadius: '17px', markSize: '22px', dotInset: '11px', pillRight: '9px', pillBottom: '8px', pillH: '20px' };
-    const word = t.up ? 'up' : t.down ? 'no reply' : t.checking ? 'checking' : t.shutDown ? 'shut down' : 'external';
+    const word = t.up ? 'up' : t.down ? 'no reply' : t.checking ? 'checking' : t.shutDown ? 'stopped' : 'external';
     return {
       ...size,
       t,

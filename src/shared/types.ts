@@ -3,7 +3,7 @@
 /**
  * What a service is. Only a tracked one is checked; the other two say why not.
  * - tracked: requested once a minute, and shown up or "no reply".
- * - shut-down: on the network but deliberately off. Never requested.
+ * - shut-down: on the network but deliberately off; the tile says "stopped". Never requested.
  * - external: lives off the network (a cloud service, a website). Never requested.
  */
 export type ServiceKind = 'tracked' | 'shut-down' | 'external';

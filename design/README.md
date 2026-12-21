@@ -13,10 +13,10 @@ piece at a time, only when it is missed.
 | File | Board |
 |---|---|
 | `V1Board.dc.html` | The board: sections as cards, every service a 1×1 logo tile. Its Edit button (and the `editing` tweak) shows edit mode, and the `moving` tweak draws the cards arranged into two columns, with Hosting / NAS dragged by its header, about to land above Tools; the gear beside it (and the `menu` tweak) opens the settings menu, which for now holds Board (Rename board) and Backup (Download backup, Restore from backup) |
-| `V1AddService.dc.html` | Add, connect or edit a service, as a window over the dimmed board (`mode` tweak: add — no integration matches; connect — Jellyfin matches and asks for its key; edit — Jellyfin, already connected; `logoList` tweak: the Logo field's list, open; `kind` tweak: tracked, shut down or external, and the preview tile with it) |
+| `V1AddService.dc.html` | Add, connect or edit a service, as a window over the dimmed board (`mode` tweak: add — no integration matches; connect — Jellyfin matches and asks for its key; edit — Jellyfin, already connected; `logoList` tweak: the Logo field's list, open; `kind` tweak: tracked, stopped or external, and the preview tile with it) |
 | `V1Restore.dc.html` | Restore from a backup, in the same window (`step` tweak: choose — no file yet; review — what the file holds against the board now, and what it leaves out; refused — not a backup, board untouched) |
 | `V1Rename.dc.html` | Rename the board, in a small window over the dimmed board (`blank` tweak: the name cleared, so Save waits) |
-| `V1Tile.dc.html` | One tile, imported by the boards (`state` tweak, on its own: up, checking, no reply, shut down, external; `compact` tweak: the phone size). On the board, Tailscale is external |
+| `V1Tile.dc.html` | One tile, imported by the boards (`state` tweak, on its own: up, checking, no reply, stopped, external; `compact` tweak: the phone size). On the board, Tailscale is external |
 | `V1Mobile.dc.html` | The board on a phone, 390×844: one column of cards, tiles three across, Add and the gear in a compact top bar (`menu` tweak: the settings menu, open) |
 | `V1MobileAdd.dc.html` | Add, connect or edit a service on a phone: the window as a sheet that fills the screen (`mode` and `kind` tweaks, as on the wide window) |
 
@@ -28,15 +28,15 @@ piece at a time, only when it is missed.
   Tracker in that state. Uptime Kuma is not needed; it can come back later as an
   optional, better source.
 - **A service is one of three kinds, and only one is checked.** *Tracked* is the
-  default: checked once a minute, a green dot or "no reply". *Shut down* is on the
+  default: checked once a minute, a green dot or "no reply". *Stopped* is on the
   network but off on purpose; it is never requested (live data included), and the tile
-  says "shut down" on a grey pill, its logo greyed and its name in muted text, so it
+  says "stopped" on a grey pill, its logo greyed and its name in muted text, so it
   reads as off rather than broken, and never as up. *External* lives off the network (a
   cloud admin page, a website, Tailscale's admin page); it is never requested, and the
   tile says "external" on a cyan pill rather than showing nothing. Both pills sit where
   "no reply" does and are quieter than it: neither is a problem. This replaces v1's
   on/off check, whose "off" showed no dot at all. In `services.yaml` a tracked service
-  needs nothing; the others are `kind: shut-down` or `kind: external`, written beside
+  needs nothing; the others are `kind: shut-down` (shown as stopped) or `kind: external`, written beside
   `check: false` so an older HomeLabHome still leaves them unchecked. A file or backup
   from before kinds, with only `check: false`, reads as external, which is what the old
   checkbox told you to turn it off for.
@@ -60,7 +60,7 @@ piece at a time, only when it is missed.
   side by side over Hosting / NAS, with Tools beside them. They are data: a service
   picks its section, and a new section name makes a new card.
 - **Add and edit are one small form**: name, address, logo, section, and what it is
-  (tracked, shut down or external). Edit on the board turns each tile into a handle you drag to reorder and
+  (tracked, stopped or external). Edit on the board turns each tile into a handle you drag to reorder and
   click to edit. There is no settings page and no first-run wizard; an empty board
   shows Add service.
 - **Sections move by their header, into the column you put them in.** Until a card
@@ -312,7 +312,7 @@ Moved to spec values in v1.2 (2026-12-18).
 | Accents 2 and 3 | `#FF79C6`, `#F1FA8C` | Pink, Yellow |
 | Tints: primary `#2F2A45` (monogram `#352C4D`), good `#24402C`, warning `#3B2E1E`, bad `#3D2129`, info `#1E3B44`, pink `#3E2438`, yellow `#3A3A22` | | *not in the spec*: it has no tinted surfaces. Each is its accent mixed into the background, dark enough for its light text to pass |
 | A down tile's ring | `#6B2F38`, hover `#8A3A46` | *not in the spec*: Red mixed into the background. Red itself, or Functional Red, would outshout the words "no reply", which are what carry the state |
-| A shut-down tile's pill; its name | `#C6CBE3` on `#343746`; `#8B95C9` | Secondary text on Background Light, the neutral surface; muted text for the name, with the logo greyscale at 45%. Neutral, so it reads as off rather than as a problem |
+| A stopped tile's pill; its name | `#C6CBE3` on `#343746`; `#8B95C9` | Secondary text on Background Light, the neutral surface; muted text for the name, with the logo greyscale at 45%. Neutral, so it reads as off rather than as a problem |
 | An external tile's pill | `#8BE9FD` on `#1E3B44` | Info on the info tint: a fact about the service, not a state to act on |
 | The live-data section's border | `#4A3F6B` | *not in the spec*: Purple mixed into Background Dark, so the section belongs to the primary colour without the weight of an interactive border |
 
@@ -331,13 +331,13 @@ Every text and background pair is at least 4.5:1. The pairs v1.2 changed:
 | Text, secondary text on a floating surface | on `#282A36` 13.4:1, 8.9:1 | on `#343746` 11.1:1, 7.3:1 |
 | Help text and headings in the settings menu | `#8B95C9` on `#282A36` 4.9:1 | `#C6CBE3` on `#343746` 7.3:1 |
 | The grey monogram | `#C6CBE3` on `#2C2E3E` | on `#343746` 7.3:1 |
-| "shut down", "external" (new) | | `#C6CBE3` on `#343746` 7.3:1; `#8BE9FD` on `#1E3B44` 8.6:1 |
-| A shut-down tile's name (new) | | `#8B95C9` on `#21222C` 5.4:1 |
+| "stopped", "external" (new) | | `#C6CBE3` on `#343746` 7.3:1; `#8BE9FD` on `#1E3B44` 8.6:1 |
+| A stopped tile's name (new) | | `#8B95C9` on `#21222C` 5.4:1 |
 
 Non-text marks, against 3:1: the edit border `#815CD6` is 3.3:1 on a tile and 3.0:1
 on a card; the checking dot `#6272A4` is 3.4:1 (it was 2.5:1). Borders and dividers are
 decoration, under 3:1 on purpose. Status is never colour alone: every state carries a
-word ("stopped", "restarting", "no reply", "shut down", "external").
+word ("stopped", "restarting", "no reply", "external").
 
 Type: **Space Grotesk** 500/600/700 for headings and numbers, **IBM Plex Sans** 400/500/600
 for body, **JetBrains Mono** 400/500 for hosts, ports and endpoints.

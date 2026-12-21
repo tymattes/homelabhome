@@ -217,7 +217,7 @@ class Component extends DCLogic {
       svc,
       kinds: [
         { id: 'tracked', title: 'Tracked', help: 'HomeLabHome requests the address once a minute. Any reply counts as up.' },
-        { id: 'shut-down', title: 'Shut down', help: "On your network but off on purpose. It isn't checked, and the tile says it is shut down." },
+        { id: 'shut-down', title: 'Stopped', help: "On your network but off on purpose. It isn't checked, and the tile says it is stopped." },
         { id: 'external', title: 'External', help: "Lives off your network: a cloud service or a website. It isn't checked, and the tile says it is external." }
       ].map((k) => ({ ...k, chosen: k.id === kind, border: k.id === kind ? '#815CD6' : 'transparent', pick: () => this.setState({ kind: k.id }) })),
       preview: { mark: svc.mark, name: svc.name, url: svc.url, logo: svc.logo, bg: svc.bg, fg: svc.fg, up: kind === 'tracked', down: false, checking: false, shutDown: kind === 'shut-down', external: kind === 'external' },

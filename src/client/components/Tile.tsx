@@ -22,7 +22,7 @@ export interface TileProps {
   onDragOver?: (e: DragEvent) => void;
 }
 
-export const WORD: Record<Status, string> = { up: 'up', down: 'no reply', checking: 'checking', 'shut-down': 'shut down', external: 'external' };
+export const WORD: Record<Status, string> = { up: 'up', down: 'no reply', checking: 'checking', 'shut-down': 'stopped', external: 'external' };
 
 function Logo({ name, logo }: { name: string; logo: ResolvedLogo }) {
   if (logo.src) return <img className="tile-logo" src={logo.src} alt="" draggable={false} />;
@@ -35,7 +35,7 @@ function Logo({ name, logo }: { name: string; logo: ResolvedLogo }) {
 }
 
 /**
- * Up is the quiet default: a dot. Anything else says so in words. Shut down and
+ * Up is the quiet default: a dot. Anything else says so in words. Stopped and
  * external are not checked, so they get neutral pills rather than a dot: neither may
  * read as up, nor as broken.
  */
@@ -47,7 +47,7 @@ function StatusMark({ status }: { status: Status }) {
     return (
       <span className="kind-pill shut-down">
         <PowerIcon />
-        shut down
+        stopped
       </span>
     );
   return (

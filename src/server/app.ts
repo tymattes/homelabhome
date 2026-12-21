@@ -253,9 +253,32 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
       if (v) merged[f.id] = v;
     }
     try {
-      return c.json(await mod.test(contextFor(url, merged)));
+      return c.json(await mod.test(contextFor(url, merged, mod)));
     } catch (e) {
       return c.json({ ok: false, error: (e as Error).message });
+    }
+  });
+
+  /**
+   * An image a connected tile shows (a poster, a thumbnail). The server fetches it with
+   * the service's saved key, so the browser never calls the service. The module checks
+   * `ref`, which it put in its own data.
+   */
+  app.get('/api/live/:serviceId/image/:ref', async (c) => {
+    const svc = store.find(c.req.param('serviceId'))?.service;
+    const mod = svc?.integration && modules.find((m) => m.id === svc.integration!.type);
+    if (!svc?.integration || !mod?.image || svc.kind === 'shut-down') return c.body(null, 404);
+    try {
+      const img = await mod.image(contextFor(svc.url, svc.integration.fields, mod), c.req.param('ref'));
+      if (!img.type.startsWith('image/')) return c.body(null, 404);
+      return c.body(img.body, 200, {
+        'content-type': img.type,
+        'cache-control': 'private, max-age=3600',
+        'content-security-policy': "default-src 'none'; sandbox",
+        'x-content-type-options': 'nosniff',
+      });
+    } catch {
+      return c.body(null, 404);
     }
   });
 

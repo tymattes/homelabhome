@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { ago, count, moreLabel, timeLeft } from '../src/client/integrations/format';
+import { defaultApiBase } from '../src/server/integrations/http';
+import { contextFor } from '../src/server/live';
+import { fakeService, type FakeService } from './helpers/fake-service';
+
+let svc: FakeService | undefined;
+afterEach(async () => {
+  await svc?.close();
+  svc = undefined;
+});
+
+describe("a module's requests", () => {
+  it('are relative to the address, without its query or fragment', async () => {
+    expect(defaultApiBase('http://192.0.2.10:8080/admin/?x=1#/home')).toBe('http://192.0.2.10:8080/admin');
+    svc = await fakeService({ 'GET /admin/api/stats': { ok: 1 } });
+    expect(await contextFor(`${svc.url}/admin/#/`, {}).json('/api/stats')).toEqual({ ok: 1 });
+  });
+
+  it('fail in words a tile can show', async () => {
+    svc = await fakeService({
+      'GET /locked': { status: 403 },
+      'GET /broken': { status: 502 },
+      'GET /html': { status: 200, body: Buffer.from('<html>'), type: 'text/html' },
+      'GET /slow': () => new Promise((r) => setTimeout(() => r({}), 500)),
+    });
+    const ctx = contextFor(svc.url, {});
+    await expect(ctx.json('/locked')).rejects.toThrow('key refused');
+    await expect(ctx.json('/missing?x=1')).rejects.toThrow('not found: /missing');
+    await expect(ctx.json('/broken')).rejects.toThrow('answered 502 to /broken');
+    await expect(ctx.json('/html')).rejects.toThrow('not with JSON');
+    await expect(ctx.json('/slow', { timeoutMs: 50 })).rejects.toThrow('no reply');
+    const port = new URL(svc.url).port;
+    await svc.close();
+    svc = undefined;
+    await expect(contextFor(`http://127.0.0.1:${port}`, {}).json('/x')).rejects.toThrow('connection refused');
+  });
+
+  it('can keep a slow part between runs, and retry one that failed', async () => {
+    const cache = new Map();
+    let calls = 0;
+    const ctx = contextFor('http://192.0.2.1', {}, undefined, cache);
+    const value = () => ctx.every('k', 60, async () => ++calls);
+    expect(await value()).toBe(1);
+    expect(await value()).toBe(1);
+    const failing = contextFor('http://192.0.2.1', {}, undefined, cache);
+    await expect(failing.every('bad', 60, async () => Promise.reject(new Error('x')))).rejects.toThrow();
+    expect(cache.has('bad')).toBe(false);
+  });
+});
+
+describe('the formatters views share', () => {
+  it('reads time left, age, counts and what was cut', () => {
+    expect(timeLeft(20)).toBe('<1m');
+    expect(timeLeft(1320)).toBe('22m');
+    expect(timeLeft(3900)).toBe('1h 5m');
+    expect(timeLeft(7200)).toBe('2h');
+    expect(timeLeft(null)).toBe('');
+    const now = Date.parse('2026-12-20T12:00:00Z');
+    expect(ago('2026-12-20T08:00:00Z', now)).toBe('today');
+    expect(ago('2026-12-19T08:00:00Z', now)).toBe('yesterday');
+    expect(ago('2026-12-17T08:00:00Z', now)).toBe('3 days ago');
+    expect(ago('2026-11-20T08:00:00Z', now)).toBe('4 weeks ago');
+    expect(ago('nonsense', now)).toBe('');
+    expect(count(1284)).toBe('1,284');
+    expect(moreLabel(5, 2)).toBe('+3 more');
+    expect(moreLabel(2, 2)).toBeNull();
+  });
+});

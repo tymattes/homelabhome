@@ -209,6 +209,7 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
             return (
               <Tile
                 key={svc.id}
+                serviceId={svc.id}
                 name={svc.name}
                 url={svc.url}
                 logo={svc.resolvedLogo}

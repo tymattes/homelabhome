@@ -1,0 +1,132 @@
+# Adding an integration
+
+An integration turns a plain tile into one that shows live data: Jellyfin's tile shows
+who is watching what. Each one is a module of four small files, and adding one never
+changes the form, the board or `services.yaml`. Jellyfin is the worked example; copy it.
+
+The rules behind this are in `design/README.md` ("The integration contract" and
+"Tiles"). The short version:
+
+- **The address is shared.** A module never asks for it again.
+- **Secrets stay on the server.** The browser never calls the service; the server does,
+  and hands the page only what the tile draws. Images go through the server too.
+- **Live data never decides the dot.** The dot is still the address check. A failed
+  fetch shows on the tile in words, and the tile falls back to its plain self.
+- **One size per integration**, `small` (2×1) unless the data really needs `large`
+  (2×2). The tile never grows: what doesn't fit is counted ("+3 more") and opens in the
+  expand panel over the board.
+
+## The four files
+
+For an app with id `<id>` (lower case, as in `pihole`, `uptime-kuma`):
+
+| File | What it holds |
+|---|---|
+| `src/shared/integrations/<id>.ts` | The data type the server hands the tile. Only what the tile draws. |
+| `src/server/integrations/<id>.ts` | The module: identity, fields, tile size, `test`, `fetch`, optionally `image` and `apiBase`. Listed in `src/server/integrations/index.ts`. |
+| `src/client/integrations/<id>.tsx` | The view: `summary`, `Body`, and optionally `more` and `Expanded`. Listed in `src/client/integrations/index.ts` under the same id. |
+| `test/<id>.test.ts` | The module against a fake of the app (`test/helpers/fake-service.ts`), and the view's small functions. |
+
+`test/integrations.test.ts` fails if a module has no view, a view has no module, or a
+field has no hint.
+
+## 1. The data
+
+Decide the question the tile answers ("who is watching what, and how far along") and
+put only that in the type. Keep words the tile shows in the data where the server knows
+them better (Jellyfin turns `AudioCodecNotSupported` into "audio codec not
+supported").
+
+## 2. The server module
+
+```ts
+export const myapp = defineModule<MyAppData>({
+  id: 'myapp',
+  name: 'My App',
+  logo: 'myapp',                // a dashboard-icons name
+  matches: ['myapp', 'my-app'], // service-name slugs it is offered for
+  pitch: 'My App: connect it and the tile shows …',
+  fields: [{ id: 'apiKey', label: 'API key', kind: 'secret', required: true, hint: 'In My App: Settings › API, then Create.' }],
+  tile: { size: 'small' },
+  async test(ctx) {
+    const info = await ctx.json<{ version: string }>('/api/version', { headers: { 'X-Api-Key': ctx.fields.apiKey } });
+    return { ok: true, version: info.version };
+  },
+  fetch: {
+    intervalSeconds: 30,
+    async run(ctx) { … return data; },
+  },
+});
+```
+
+What `ctx` gives a module:
+
+- `ctx.json(path, options)` and `ctx.bytes(path, options)`: a request relative to the
+  API base, accepting self-signed certificates, with an 8 s timeout. Every failure is
+  thrown already in words ("key refused", "no reply", "not found: /api/x",
+  "answered 500 to /api/x"), and the tile shows it as "can't read My App: key refused".
+  Throw `IntegrationError` for your own.
+- `ctx.every(key, seconds, fn)`: run `fn` at most every `seconds` for this service and
+  reuse the last answer in between. Use it for what changes slowly (counts, versions,
+  recently added) so the fast part of the fetch stays cheap.
+- `ctx.fields`: the saved field values, secrets included. Nothing else ever sees them.
+
+Optional parts:
+
+- `apiBase(address)`: where the API lives, when the tile opens somewhere else (Jellyfin
+  opens `…/web/`; its API is the part before). The default is the address without its
+  query or fragment.
+- `image(ctx, ref)`: an image the tile shows. Put a `ref` (an item id) in the data; the
+  page loads `/api/live/<service>/image/<ref>`, and the server calls `image`. Check
+  `ref` strictly and refuse anything else.
+
+Make the parts of a fetch the tile can live without non-fatal (`.catch(() => null)`),
+so one failing endpoint doesn't blank the tile.
+
+Check endpoint and field names against the app's own API document if it has one
+(Jellyfin serves `/api-docs/openapi.json`), and against a real instance before the PR.
+
+## 3. The view
+
+```tsx
+export const myappView = defineView<MyAppData>({
+  summary: (d) => `${d.items.length} queued`,                 // the header's few words
+  more: (d) => moreLabel(d.items.length, 2),                  // "+3 more", or null
+  Body: ({ data }) => …,                                      // what fits in the tile
+  Expanded: ({ data, image }) => …,                           // the panel
+});
+```
+
+The shared shell (`src/client/components/LiveTile.tsx`) draws everything else: the
+whole tile as the link to the app, the logo and name, the dot, the expand button when
+`more` gives a label, and the panel (anchored over the board, a sheet on a phone).
+
+- A small tile's body has about 90 px of height under the header (about 60 on a phone).
+  Two rows of a line and a bar is the most that fits.
+- Show the exceptions and count the rest. Sort what matters first (Jellyfin lists
+  transcodes first).
+- Colours come from the theme: purple for the ordinary, orange (`#ffb86c`) for "worth
+  a look", cyan (`var(--info)`) for news, red only for broken. Every state also says so
+  in words.
+- `src/client/integrations/format.ts` has `timeLeft`, `ago`, `count` and `moreLabel`.
+  Add to it rather than writing another.
+- Class names are prefixed with the id (`jf-` for Jellyfin), in `styles.css` under
+  "an enriched tile".
+
+## 4. The test
+
+```ts
+const svc = await fakeService({ 'GET /api/version': { version: '2.1' }, 'GET /api/queue': [...] });
+const data = await myapp.fetch.run(contextFor(svc.url, { apiKey: 'k' }, myapp));
+expect(svc.requests[0].headers['x-api-key']).toBe('k');
+```
+
+Cover: the test connection and the key header; "key refused" on a 401; the data shape
+from a realistic answer; what `every` keeps; that the tile still draws when the extras
+fail; `image` refusing a bad ref; the view's `summary` and `more`.
+
+## 5. The design
+
+Draw the tile's states and its panel on the design canvas, sync `design/wireframes/`,
+and note in `design/README.md` what it shows and why. Then try it against the real app
+(`npm run dev` with your board in `data/`) and open a PR.

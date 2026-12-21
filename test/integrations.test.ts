@@ -10,6 +10,7 @@ import { LogoResolver } from '../src/server/logos';
 import { StatusMonitor } from '../src/server/status';
 import { Store } from '../src/server/store';
 import { modules as shipped } from '../src/server/integrations';
+import { liveViews } from '../src/client/integrations';
 
 // A module like the first one will be, to show that one drops in without touching anything else.
 const fake: IntegrationModule = {
@@ -36,8 +37,19 @@ function setup() {
 }
 
 describe('the integration contract', () => {
-  it('v1 ships no integrations', () => {
-    expect(shipped).toEqual([]);
+  it('every shipped module has a view under the same id, and the other way round', () => {
+    const ids = shipped.map((m) => m.id).sort();
+    expect(Object.keys(liveViews).sort()).toEqual(ids);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('every shipped module declares what the form and the board need', () => {
+    for (const m of shipped) {
+      expect(m.matches.length, m.id).toBeGreaterThan(0);
+      expect(['small', 'large'], m.id).toContain(m.tile.size);
+      expect(m.fetch.intervalSeconds, m.id).toBeGreaterThanOrEqual(5);
+      for (const f of m.fields) expect(f.hint, `${m.id}.${f.id} needs a hint saying where to find it`).not.toBe('');
+    }
   });
 
   it('matches on the service name', () => {

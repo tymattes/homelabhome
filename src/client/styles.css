@@ -150,6 +150,75 @@ input, select { font: inherit; color: inherit; }
 .tile .pen { position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 8px; background: var(--primary-tint); display: flex; align-items: center; justify-content: center; }
 .live-error { position: absolute; left: 10px; right: 10px; bottom: 32px; font-size: 11px; color: var(--muted); }
 
+/* ---------------------------------------------------------------- an enriched tile (LiveTile, and docs/integrations.md) */
+
+/* Two columns wide: one row (small) or two (large). On a phone it takes the whole row. */
+.lt-cell { grid-column: span 2; min-width: 0; }
+.lt-cell.large { grid-row: span 2; }
+.lt { position: relative; height: 100%; padding: 11px 12px 10px; background: var(--page); border: 1.5px solid var(--border); border-radius: 13px; display: flex; flex-direction: column; gap: 10px; color: var(--text); overflow: hidden; }
+.lt.down { border-color: #6b2f38; }
+/* The whole tile opens the app; only the expand button sits above the link. */
+.lt-link { position: absolute; inset: 0; z-index: 0; border-radius: 12px; }
+.lt-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.lt-head, .lt-body { position: relative; z-index: 1; pointer-events: none; min-width: 0; }
+.lt-head { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.lt-body { flex-grow: 1; min-height: 0; display: flex; flex-direction: column; }
+.lt-logo { width: 28px; height: 28px; flex-shrink: 0; object-fit: contain; }
+.monogram.lt-logo { border-radius: 9px; font-size: 11px; }
+.lt-name { font-size: 13px; font-weight: 600; flex-shrink: 0; white-space: nowrap; }
+.lt-summary { font-size: 11px; color: var(--muted); flex-grow: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-more { pointer-events: auto; flex-shrink: 0; height: 26px; padding: 0 8px 0 9px; border-radius: 8px; background: var(--primary-tint); color: var(--primary-text); font-size: 11.5px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+.lt-more:hover { background: #3a3356; }
+.lt-more:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.lt .grow { flex-grow: 1; }
+
+/* What a tile left out, over the dimmed board (ExpandPanel). Nothing on the board moves. */
+.expand-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(14, 15, 20, 0.55); }
+.expand-panel { position: fixed; z-index: 41; padding: 14px; background: var(--float); border: 1.5px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; outline: none; color: var(--text); }
+.expand-panel.sheet { left: 0; right: 0; bottom: 0; max-height: 80vh; border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: 22px; }
+.expand-panel .lt-head { pointer-events: auto; }
+.expand-panel .lt-summary { text-align: left; color: var(--text-2); font-size: 11.5px; }
+.panel-close { width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px; background: var(--float-active); display: flex; align-items: center; justify-content: center; }
+.panel-body { display: flex; flex-direction: column; min-width: 0; }
+.panel-open { align-self: flex-end; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--primary-text); text-decoration: none; }
+.panel-open:hover { text-decoration: underline; }
+
+/* Jellyfin (src/client/integrations/jellyfin.tsx) */
+.jf-rows { display: flex; flex-direction: column; gap: 10px; }
+.jf-row { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.jf-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.jf-title { font-size: 12px; font-weight: 500; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jf-who { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+.jf-left { font-size: 10px; color: var(--muted); flex-shrink: 0; padding-right: 2px; }
+.jf-left.transcode { color: #ffb86c; }
+.jf-left.info { color: var(--info); }
+.jf-bar { height: 4px; border-radius: 2px; background: var(--divider); overflow: hidden; flex-shrink: 0; }
+.jf-bar > div { height: 4px; border-radius: 2px; background: var(--primary); }
+.jf-bar > div.transcode { background: #ffb86c; }
+.jf-bar > div.info { background: var(--info); }
+.jf-idle { flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.jf-counts { display: flex; gap: 18px; }
+.jf-count { display: flex; flex-direction: column; }
+.jf-count span:first-child { font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1.15; }
+.jf-count span:last-child, .jf-foot { font-size: 11px; color: var(--muted); }
+.jf-foot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 18px; }
+.jf-expanded { display: flex; flex-direction: column; gap: 12px; }
+.jf-expanded .jf-bar { background: var(--card); }
+.jf-expanded .jf-title { font-size: 12.5px; }
+.jf-expanded .jf-left, .jf-expanded .jf-sub, .jf-expanded .jf-foot, .jf-expanded .jf-count span:last-child { color: var(--text-2); }
+.jf-stream { display: flex; gap: 11px; align-items: flex-start; min-width: 0; }
+.jf-stream-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex-grow: 1; }
+.jf-sub { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jf-why { font-size: 11px; color: #ffb86c; }
+.jf-poster { width: 30px; aspect-ratio: 2 / 3; flex-shrink: 0; border-radius: 4px; background: var(--primary-tint); overflow: hidden; }
+.jf-poster.big { width: 100%; border-radius: 5px; }
+.jf-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jf-latest { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.jf-latest h3 { font-family: var(--sans); font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.jf-latest-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.jf-latest-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.jf-latest-title { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---------------------------------------------------------------- a window over the dimmed board (V1AddService, V1Restore) */
 
 /* The board stays in sight behind it. Clicking here does nothing; the page under it does not scroll (Modal.tsx). */
@@ -303,6 +372,16 @@ select.input { padding: 0 10px; font-size: 14px; }
   .board .monogram { border-radius: 11px; font-size: 15px; }
   .board .dot { right: 9px; bottom: 9px; }
   .board .no-reply, .board .kind-pill { right: 6px; bottom: 6px; height: 18px; padding: 0 6px; }
+
+  /* an enriched tile takes the whole row; its body has about 60px under the header */
+  .board .lt-cell { grid-column: 1 / -1; }
+  .board .lt-cell.large { grid-row: span 2; }
+  .board .lt { padding: 8px 10px 7px; gap: 6px; border-radius: 12px; }
+  .board .lt-logo, .board .monogram.lt-logo { width: 24px; height: 24px; border-radius: 7px; font-size: 10px; }
+  .board .jf-rows { gap: 6px; }
+  .board .jf-row { gap: 3px; }
+  .board .jf-count span:first-child { font-size: 17px; }
+  .lt-more { height: 32px; }
 
   /* a window becomes a sheet that fills the screen; its body scrolls, its buttons stay at the bottom */
   .scrim { padding: 0; align-items: stretch; }

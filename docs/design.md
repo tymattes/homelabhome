@@ -1,8 +1,7 @@
-# HomeLabHome — design reference
+# HomeLabHome — design notes
 
-Wireframes and the decisions behind them, captured 2026-09-29 for later implementation.
-
-Live canvas: <https://claude.ai/artifact/CqBrydcoYR3BEFFXUBdRAQ>
+What HomeLabHome does, why it does it that way, and what was tried and dropped. When a
+decision changes, change it here in the same pull request.
 
 ## v1 — a logo, a link and a dot
 
@@ -10,26 +9,11 @@ v1 is the whole product for now: a launcher for the homelab and nothing more. It
 one Docker container. Everything else in this document is **Later**, and comes back one
 piece at a time, only when it is missed.
 
-| File | Board |
-|---|---|
-| `V1Board.dc.html` | The board: sections as cards, every service a 1×1 logo tile. Edit board in the gear's menu (and the `editing` tweak) shows edit mode, and the `moving` tweak draws the cards arranged into two columns, with Hosting / NAS dragged by its header, about to land above Tools; the gear (and the `menu` tweak) opens the menu, which holds Add service, Edit board, Board (Rename board, Hosts, Addresses on tiles) and Backup (Download backup, Restore from backup) |
-| `V1AddService.dc.html` | Add, connect or edit a service, as a window over the dimmed board (`mode` tweak: add — no integration matches; connect — Jellyfin matches and asks for its key; edit — Jellyfin, already connected; `logoList` tweak: the Logo field's list, open; `kind` tweak: tracked, stopped or external, and the preview tile with it) |
-| `V1Restore.dc.html` | Restore from a backup, in the same window (`step` tweak: choose — no file yet; review — what the file holds against the board now, and what it leaves out; refused — not a backup, board untouched) |
-| `V1Rename.dc.html` | Rename the board, in a small window over the dimmed board (`blank` tweak: the name cleared, so Save waits) |
-| `V1Tile.dc.html` | One tile, imported by the boards (`state` tweak, on its own: up, via IP, checking, no reply, stopped, external; `addresses` tweak: both written out; `compact` tweak: the phone size). On the board, Tailscale is external |
-| `V1Mobile.dc.html` | The board on a phone, 390×844: one column of cards, tiles three across, the gear in a compact top bar and the view switch as the page's first row (`menu` tweak: the settings menu, open) |
-| `V1MobileAdd.dc.html` | Add, connect or edit a service on a phone: the window as a sheet that fills the screen (`mode` and `kind` tweaks, as on the wide window) |
-| `HostsBoard.dc.html` | The board by machine: the same tiles, in a card per host, with boxes inside boxes |
-| `HostsWindow.dc.html` | The Hosts window over the dimmed board: the list, and a host's form with What runs here |
-| `HostsForm.dc.html` | The service form with Runs on beside Section |
-| `HostsMobile.dc.html` | The board by machine on a phone |
-
 - **One tile, one size.** A tile shows the service's name, its logo and its status, and
   opens its address. That is all a click does.
 - **HomeLabHome checks each address itself**, with an HTTP request once a minute. Any
   reply counts as up. Until a service's first check comes back it shows a faint grey
-  dot, so "not checked yet" never looks like "never checked". The board draws Speedtest
-  Tracker in that state. Uptime Kuma is not needed; it can come back later as an
+  dot, so "not checked yet" never looks like "never checked". Uptime Kuma is not needed; it can come back later as an
   optional, better source.
 - **A service is one of three kinds, and only one is checked.** *Tracked* is the
   default: checked once a minute, a green dot or "no reply". *Stopped* is on the
@@ -55,7 +39,7 @@ piece at a time, only when it is missed.
   for the name only leads to the proxy. Live data reads the direct address.
 - **One cause is said once.** When two or more services, and at least half of those that
   could tell, answer only at their direct address, an amber line under the top bar says
-  the reverse proxy or DNS looks down and how many tiles are affected (`proxyDown` tweak).
+  the reverse proxy or DNS looks down and how many tiles are affected.
   It names both, since from here they look the same.
 - **Tiles can write their addresses out**, off by default: none, the name, the IP or both,
   for the whole board, under Board in the gear's menu (`addresses:`). Each is a link of its
@@ -74,7 +58,7 @@ piece at a time, only when it is missed.
   that reads on a dark tile. A name that isn't in the list still works, and falls through
   to the app's own icon. Uploading an image stays as an override. Where an icon comes in
   light and dark variants, take the one that reads on a dark tile: Portainer's white P,
-  not its black one. On the board, 21 of the 23 come from dashboard-icons. Garage door and
+  not its black one. On the demo board, 21 of the 23 come from dashboard-icons. Garage door and
   Recipe Box have none in the set and no address that answers, so they show the
   monogram, the way the fallback would.
 - **Sections are cards**, laid out in columns: Network and Home Automation
@@ -125,7 +109,7 @@ piece at a time, only when it is missed.
 - **Settings live behind the gear: for now Board and Backup.** It
   opens a small menu, not a page, so "no settings page" still holds for v1. Under Add
   service and Edit board, its sections are Board and Backup. Later settings join the menu as sections of their own, or the gear
-  opens the Settings page drawn below, where Backup is already one of the sections.
+  opens a Settings page of its own.
   A ⋯ was tried first and dropped, because it didn't say where restore was.
 - **The board's name changes from the menu.** Board › *Rename board…* opens a small
   window with one field, filled with the name now and selected, so typing replaces it.
@@ -157,8 +141,7 @@ piece at a time, only when it is missed.
   stacked, and the buttons pinned to the bottom. Touch targets are at least 44px, fields
   use 16px text so the phone does not zoom in, nothing sticks in its hover look after a
   tap, and the bars keep clear of the notch and the home indicator. A tablet (768px and
-  up) keeps the wide board, with tighter padding. The pre-v1 `Mobile.dc.html` is
-  superseded.
+  up) keeps the wide board, with tighter padding.
 - **Services are data, kept in one file** on the container's volume. The form writes
   that file and hand-editing it works too.
 - **Live data grows one integration at a time, and is offered, never chosen.** There
@@ -170,9 +153,9 @@ piece at a time, only when it is missed.
   side note says so. A small **Type** select in the section corrects a wrong match;
   Generic is the default and stays first-class.
 
-The day-to-day boards, the first-run wizard, the Kuma connect window, notifications,
-off-site, search and the enriched tile catalogue below all remain as the
-**Later** rows on the canvas. Where a decision below conflicts with v1, v1 wins for now.
+The first-run wizard, connecting Uptime Kuma, notifications, off-site services, search
+and most live tiles are **Later**. Where a decision about them below conflicts with v1,
+v1 wins for now.
 
 ## Hosts — the same board, by machine
 
@@ -192,8 +175,7 @@ it run on", which is the question when a machine is down.
   of its own, so what runs in it is ticked in the Hosts window or picked under Runs on.
 - **Only hosts with something on them are drawn.** The same goes for Off network and
   Unplaced. A machine whose boxes hold services stays, even with none of its own.
-- **The columns are worked out from the window.** The canvas shows one example, at 1440px.
-  Cards keep the hosts' order down each column, no column is squeezed below the width its
+- **The columns are worked out from the window.** Cards keep the hosts' order down each column, no column is squeezed below the width its
   widest card wants (that turned small hosts into towers one tile wide), and of what is
   left the shortest board wins. There is no `lane:` for hosts: their order is the control.
 - **Tiles are dragged only in Categories.** In Hosts, edit mode opens forms: a tile's, or a
@@ -248,47 +230,10 @@ Rules that hold for every module:
   (AdGuard Home, UniFi), and an OAuth client (Tailscale). Zigbee2MQTT, with no REST
   API, is the case that may need a module to own a connection (MQTT) rather than poll.
 
-## What's in `wireframes/` (Later)
+## Later: decisions already made
 
-Each `.dc.html` is one artboard from the design canvas. `canvas.json` is the index —
-board positions, sizes and the sticky notes.
-
-**First run — install to a board with something on it**
-
-| File | Board |
-|---|---|
-| `Setup1.dc.html` | 1 · Name your stack |
-| `Setup2.dc.html` | 2 · Categories — these become the board's sections |
-| `Setup3.dc.html` | 3 · Panels — which of the three panes you want |
-| `Empty.dc.html` | 4 · The board with nothing on it, leading with connecting Kuma |
-| `ConnectKuma.dc.html` | 5 · Connecting Uptime Kuma, and which monitor lights which tile |
-| `AddService.dc.html` | 6 · Adding a service, type left generic |
-| `AddServiceTyped.dc.html` | 7 · Picking a type, which asks for that app's connection details |
-
-**The board, day to day**
-
-| File | Board |
-|---|---|
-| `Main.dc.html` | Home — all 23 services, live tiles mixed in with plain ones |
-| `Search.dc.html` | Searching: the same board, minus every tile that does not match |
-| `Notifications.dc.html` | The notifications panel expanded out of the rail, over the board's right side |
-| `Category.dc.html` | One category selected: the same board, minus every other category's tiles |
-
-**Settings, and the rest**
-
-| File | Board |
-|---|---|
-| `Offsite.dc.html` | Settings → Off-site, which works differently to the rest |
-| `EditMode.dc.html` | Settings → Board layout: move tiles, add a service |
-| `Mobile.dc.html` | 390×844 phone layout, from before v1. Superseded by `V1Mobile.dc.html`; its search, tabs and outage banner are Later |
-| `Tiles.dc.html` | **Tile catalogue — start here when building tiles** |
-
-> These files are authored for the canvas editor's runtime. They reference
-> `./support.js`, which isn't in this folder, so they won't render standalone in a
-> browser. Read them as design source: the markup, inline styles and data shapes are
-> all real and directly portable. Open the canvas link to see them rendered.
-
-## Decisions worth keeping
+These were worked out in the fuller design from before v1, which had a sidebar of
+categories and a rail for notifications and off-site services. None of it is built.
 
 **Two layers, not one.** Every service gets an up/down dot; only some earn a live tile.
 *Superseded for v1:* this used to say the dot layer comes from **Uptime Kuma and only
@@ -305,7 +250,7 @@ API key, read-only against `/metrics`. A service then takes the monitor watching
 same host and port, with no per-service setup. The connect window only asks about the
 ones that rule cannot settle (a ping monitor with no port, a monitor on a hostname
 rather than the IP) and counts the rest. On an empty board there is nothing to match,
-so it lists what Kuma found instead; the board has a tweak for the populated state.
+so it lists what Kuma found instead.
 Kuma can also be placed on the board as a tile of its own from the same window.
 
 **Enrich a tile when its data answers a question you'd otherwise open the app for.**
@@ -430,7 +375,7 @@ Radii: cards 18px, tiles 13px, buttons/chips 9–11px, pills 20px.
 
 ## Tiles — one tile, one size
 
-See `Tiles.dc.html` for the drawn versions. The earliest catalogue keyed a shape to each
+The earliest catalogue keyed a shape to each
 *kind of data* (big state, proportion, two-way flow, …). The next offered every
 integration in two sizes for the user to pick from. Both were replaced: a service is
 **generic or enriched**, and an enriched tile comes in **exactly one size, whichever its
@@ -448,7 +393,7 @@ was drawn large and is built small, its posters and devices moved to the panel.
 Two principles hold either way: **draw the thing, not a bar about the thing**, and
 **when a list is too long, show the exceptions and count the rest**.
 
-| Kind | Size | Examples on the board |
+| Kind | Size | Examples |
 |---|---|---|
 | Generic | 1×1 | Its address, its Kuma dot and a launch button — what every service is until a type is picked |
 | Enriched, small | 2×1 | Jellyfin (built): two streams with a bar each, transcodes first in orange; a library scan, or the counts and last added, when nothing plays. Immich: a block per phone, and which one is still uploading |
@@ -459,8 +404,8 @@ if the extra room answers a question you'd otherwise open the app for. With one 
 a larger tile would be padding.
 
 Grid: 6 columns, 88px rows, 12px gap. Enriched tiles span 2 columns, at 2×1 or 2×2.
-Generic tiles are 1×1. Use `grid-auto-flow: dense` — the wireframe's packing is hand-tuned
-and will go ragged the moment a service is added. Selecting a category does not
+Generic tiles are 1×1. Use `grid-auto-flow: dense`, or the packing
+goes ragged the moment a service is added. Selecting a category does not
 change the grid or the tile sizes.
 
 ## Integrations, by build order
@@ -508,15 +453,9 @@ home-made app like Recipe Box (expose what you like).
   more likely a VLAN or firewall boundary than an outage — worth confirming before the
   board calls them down.
 
-## Not real
+## The demo board
 
-Every status, metric, event and notification in the wireframes is invented, and so is
-the board: HomeLabHome's demo board of 23 common self-hosted apps in four sections, the
-same one `src/server/seed.ts` writes to an empty volume. Its addresses are
-documentation addresses (192.0.2.0/24, RFC 5737) and `example.lan` names, so none of
-them belongs to a real network.
-
-On the v1 board, the three services shown as "no reply" (Pi-hole, AdGuard Home and Home
-Assistant) are the ones the illustrative probe above could not reach; the rest are
-drawn as up. The logos are real dashboard-icons, copied onto the canvas because it
-can't load remote images.
+HomeLabHome's demo board is made up: 23 common self-hosted apps in four sections, which
+`src/server/seed.ts` writes to an empty volume. Its addresses are documentation addresses
+(192.0.2.0/24, RFC 5737) and `example.lan` names, so none of them belongs to a real
+network. The same goes for every example here.

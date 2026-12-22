@@ -1,6 +1,6 @@
 // How the board arranges its section cards.
 //
-// The canvas draws Network and Home Automation side by side over Hosting / NAS, with
+// At 1440px the demo board has Network and Home Automation side by side over Hosting / NAS, with
 // Tools beside them. Sections are data, so that arrangement is
 // worked out rather than fixed: sections keep their order and read down, then across.
 // They are split into lanes (board columns); within a lane, consecutive cards that

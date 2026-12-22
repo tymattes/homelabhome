@@ -94,7 +94,7 @@ describe('the cards of the Hosts view', () => {
     expect(names(groupByHost(odd, services)).sort()).toEqual(services.map((s) => s.name).sort());
   });
 
-  it('places the demo board as the canvas draws it', () => {
+  it('places the demo board as designed', () => {
     const board = parseBoard(SEED_YAML);
     const at = Object.fromEntries(board.sections.flatMap((s) => s.services).map((s) => [s.name, placeName(placeOf(s, board.hosts!))]));
     expect(at).toMatchObject({ TrueNAS: 'NAS', 'Uptime Kuma': 'NAS', Jellyfin: 'TrueNAS apps', Gitea: 'Portainer', Grafana: 'Mini PC', 'Pi-hole': 'DNS Pi 1', 'UniFi OS': 'Router', 'Node-RED': 'Home Pi', 'Garage door': 'Devices', Tailscale: 'Off network' });

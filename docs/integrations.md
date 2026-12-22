@@ -4,7 +4,7 @@ An integration turns a plain tile into one that shows live data: Jellyfin's tile
 who is watching what. Each one is a module of four small files, and adding one never
 changes the form, the board or `services.yaml`. Jellyfin is the worked example; copy it.
 
-The rules behind this are in `design/README.md` ("The integration contract" and
+The rules behind this are in [`design.md`](design.md) ("The integration contract" and
 "Tiles"). The short version:
 
 - **The address is shared.** A module never asks for it again. When the service has a
@@ -128,6 +128,5 @@ fail; `image` refusing a bad ref; the view's `summary` and `more`.
 
 ## 5. The design
 
-Draw the tile's states and its panel on the design canvas, sync `design/wireframes/`,
-and note in `design/README.md` what it shows and why. Then try it against the real app
+Note in [`design.md`](design.md) what the tile and its panel show, and why. Then try it against the real app
 (`npm run dev` with your board in `data/`) and open a PR.

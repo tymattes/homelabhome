@@ -4,7 +4,7 @@ import { parseBoard } from '../src/server/store';
 import { SEED_YAML } from '../src/server/seed';
 
 const board = () => parseBoard(SEED_YAML).sections;
-// The canvas arrangement at 1440: Network, Home Automation and Hosting / NAS in the first lane, Tools in the second.
+// The designed arrangement at 1440: Network, Home Automation and Hosting / NAS in the first lane, Tools in the second.
 const drawn = () => [['Network', 'Home Automation', 'Hosting / NAS'], ['Tools']];
 
 describe('arranging sections into columns', () => {

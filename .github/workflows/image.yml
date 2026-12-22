@@ -1,13 +1,14 @@
 # Builds the HomeLabHome image for linux/amd64 and linux/arm64 and publishes it to
-# ghcr.io/<owner>/<repo>, named after the repository this runs in, tagged latest and
-# with the short commit SHA.
+# ghcr.io/<owner>/<repo>, named after the repository this runs in.
 #
-# - push to main: build and publish.
+# - push to main: build and publish as latest and the short commit SHA.
+# - push of a version tag (v1.2.3): build and publish as v1.2.3 and the short commit SHA.
+#   latest stays the newest main, so tagging an older commit never moves it back.
 # - pull request: build both platforms, publish nothing (checks the Dockerfile still builds).
 # - manual run (Actions › image › Run workflow): build, and publish unless "push" is unticked.
 #
 # Nothing here calls into the LAN. The server pulls the image itself; see README.md,
-# "Deploy with Portainer". The image's only board is the demo one (src/server/seed.ts);
+# "Install". The image's only board is the demo one (src/server/seed.ts);
 # a real board lives on the server's volume.
 
 name: image
@@ -15,6 +16,7 @@ name: image
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -58,8 +60,10 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}
+          flavor: latest=false
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern=v{{version}}
             type=sha,prefix=,format=short
 
       - uses: docker/build-push-action@v7

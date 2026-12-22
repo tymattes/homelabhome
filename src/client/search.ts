@@ -49,7 +49,7 @@ export function markWords(text: string, query: string): { text: string; hit: boo
   const lower = text.toLowerCase();
   // Lower case can change a string's length (İ); the places found would then be wrong.
   if (lower.length !== text.length) return [{ text, hit: false }];
-  const hit = new Array<boolean>(text.length).fill(false);
+  const hit = Array.from(text, () => false);
   for (const w of wordsOf(query)) for (let at = lower.indexOf(w); at >= 0; at = lower.indexOf(w, at + 1)) hit.fill(true, at, at + w.length);
   const pieces: { text: string; hit: boolean }[] = [];
   for (let i = 0; i < text.length; i++) {

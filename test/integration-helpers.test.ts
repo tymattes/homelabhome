@@ -44,7 +44,7 @@ describe("a module's requests", () => {
     expect(await value()).toBe(1);
     expect(await value()).toBe(1);
     const failing = contextFor('http://192.0.2.1', {}, undefined, cache);
-    await expect(failing.every('bad', 60, async () => Promise.reject(new Error('x')))).rejects.toThrow();
+    await expect(failing.every('bad', 60, async () => Promise.reject(new Error('x')))).rejects.toThrow('x');
     expect(cache.has('bad')).toBe(false);
   });
 

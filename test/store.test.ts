@@ -195,7 +195,7 @@ describe('services.yaml', () => {
   it('normalises addresses', () => {
     expect(normaliseUrl('192.0.2.1:8080')).toBe('http://192.0.2.1:8080');
     expect(normaliseUrl(' https://x ')).toBe('https://x');
-    expect(() => normaliseUrl('ftp://x')).toThrow();
-    expect(() => normaliseUrl('')).toThrow();
+    expect(() => normaliseUrl('ftp://x')).toThrow('http:// or https://');
+    expect(() => normaliseUrl('')).toThrow('An address is needed.');
   });
 });

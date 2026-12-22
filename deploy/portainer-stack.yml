@@ -1,16 +1,14 @@
 # HomeLabHome for Portainer: paste into Stacks › Add stack › Web editor.
 #
-# The same container as docker-compose.yml, but pulling a published image instead of
-# building it. Set HOMELABHOME_IMAGE under the stack's Environment variables, e.g.
-# ghcr.io/<owner>/<repo>:latest (the image .github/workflows/image.yml publishes) or a
-# :<sha> tag to pin a build. A private package also needs a ghcr.io registry in
-# Portainer with a read:packages token (README.md, "Deploy with Portainer").
+# The same container as compose.yml beside it. To pin a version, or run an image of your
+# own, set HOMELABHOME_IMAGE under the stack's Environment variables, e.g.
+# ghcr.io/tymattes/homelabhome:<tag>.
 #
 # To update: Stacks › homelabhome › Editor › Update the stack, with "Re-pull image" on.
 # The board lives in the homelabhome-data volume and survives updates.
 services:
   homelabhome:
-    image: ${HOMELABHOME_IMAGE:?set HOMELABHOME_IMAGE to the image to run, e.g. ghcr.io/<owner>/<repo>:latest}
+    image: ${HOMELABHOME_IMAGE:-ghcr.io/tymattes/homelabhome:latest}
     container_name: homelabhome
     ports:
       - "7171:7171"

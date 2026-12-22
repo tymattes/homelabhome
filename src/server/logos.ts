@@ -316,7 +316,7 @@ export async function findAppIcon(address: string): Promise<{ body: Buffer; ext:
     return null; // no reply: nothing to read an icon from
   }
   candidates.push(`${origin}/apple-touch-icon.png`, `${origin}/favicon.ico`);
-  for (const c of [...new Set(candidates)]) {
+  for (const c of new Set(candidates)) {
     const img = await fetchImage(c);
     if (img) return img;
   }

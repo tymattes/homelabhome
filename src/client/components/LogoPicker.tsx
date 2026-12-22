@@ -143,11 +143,11 @@ export function LogoPicker({ id, value, disabled, onChange }: Props) {
             </li>
           ))}
           {shown.length === 0 && (
-            <li className="picker-empty" aria-disabled="true">
+            <li className="picker-empty" role="option" aria-selected="false" aria-disabled="true">
               {all.length ? 'No logo by that name. The app’s own icon will be used instead.' : 'The logo list could not be loaded.'}
             </li>
           )}
-          {shown.length === MAX_SHOWN && <li className="picker-empty" aria-disabled="true">Type to narrow the list.</li>}
+          {shown.length === MAX_SHOWN && <li className="picker-empty" role="option" aria-selected="false" aria-disabled="true">Type to narrow the list.</li>}
         </ul>
       )}
     </div>

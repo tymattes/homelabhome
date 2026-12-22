@@ -126,20 +126,21 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   }, [debouncedName, iconTouched]);
 
   // What the preview tile shows. Looking it up here also caches it for the save.
-  const lookup = useDebounced({ name, icon, url }, 400);
+  // As text, so that it only changes when what is typed does.
+  const lookup = useDebounced(JSON.stringify({ name, icon, url }), 400);
   useEffect(() => {
     if (logo) return;
     let live = true;
     setLooking(true);
     api
-      .resolveLogo(lookup)
+      .resolveLogo(JSON.parse(lookup))
       .then((r) => live && setResolved(r))
       .catch(() => live && setResolved({ src: null, source: 'monogram' }))
       .finally(() => live && setLooking(false));
     return () => {
       live = false;
     };
-  }, [lookup.name, lookup.icon, lookup.url, logo]);
+  }, [lookup, logo]);
 
   const shown: ResolvedLogo = logo ? { src: `/logos/${logo}`, source: 'upload' } : (resolved ?? { src: null, source: 'monogram' });
 
@@ -212,7 +213,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
       } else onClose();
     } catch (e) {
       const msg = (e as Error).message;
-      if (/^Not saved\./.test(msg)) setProblem(msg);
+      if (msg.startsWith('Not saved.')) setProblem(msg);
       else if (/secondary address/i.test(msg)) setDirectProblem(msg);
       else if (/address/i.test(msg)) setUrlProblem(msg);
       else setProblem(msg);

@@ -137,17 +137,17 @@ off-site, search and the enriched tile catalogue below all remain as the
 ## The integration contract
 
 An integration is one self-contained module. Adding one means adding a module: the
-form, the board and the stored services never change. v1 can ship with none; the
-contract exists so the first one (likely Jellyfin) has a place to land.
+form, the board and the stored services never change. Jellyfin was the first
+(2026-12-20); `docs/integrations.md` is the how-to for the next.
 
 Each module declares four things:
 
 | Part | What it declares | Jellyfin, for example |
 |---|---|---|
 | **Identity** | `id`, display name, logo name, and the service names it matches on | `jellyfin`; matches `jellyfin` |
-| **Fields** | What it needs beyond the address: each with an id, label, kind (`text`, `secret`, `url`, `number`), whether it is required, and a hint saying where to find it | `apiKey`, secret, required, "In Jellyfin: Dashboard, API keys, then +" |
-| **Tile** | Its one size (`small` 2×1 or `large` 2×2, see *Tiles* below) and how it draws the data it fetched | large; a progress bar per stream |
-| **Fetch** | How to get the data from the address and fields, how often, and how to test a connection (returning the app's version on success) | `/Sessions` with the key, every 10 s; test reads `/System/Info` |
+| **Fields** | What it needs beyond the address: each with an id, label, kind (`text`, `secret`, `url`, `number`), whether it is required, and a hint saying where to find it | `apiKey`, secret, required, "In Jellyfin: Dashboard › API Keys, then +" |
+| **Tile** | Its one size (`small` 2×1 or `large` 2×2, see *Tiles* below), how it draws the data it fetched, and, when it cuts a list, what the expand panel shows | small; two streams with a bar each, the rest in the panel |
+| **Fetch** | How to get the data from the address and fields, how often (slow parts less often), and how to test a connection (returning the app's version on success) | `/Sessions` and `/ScheduledTasks` every 10 s, counts and recently added every 5 min; test reads `/System/Info` |
 
 Rules that hold for every module:
 
@@ -160,6 +160,8 @@ Rules that hold for every module:
   fetch shows on the tile in words ("can't read Jellyfin: key refused") while the dot
   can still be green.
 - **A tile without its data falls back to its plain self**, never to an empty box.
+- **Images go through the server** too (`/api/live/<service>/image/<ref>`), so a poster
+  never needs the browser to reach the service or know its key.
 - **The auth kinds in the tiers below** are what the field kinds must cover: an API
   key (as a query value or an `X-Api-Key` header), a bearer token, an app password,
   none at all (a garage-door controller), a login that returns a session or a JWT
@@ -352,14 +354,23 @@ integration in two sizes for the user to pick from. Both were replaced: a servic
 **generic or enriched**, and an enriched tile comes in **exactly one size, whichever its
 data fills**. Nobody picks a size, so there is nothing to resize on the board.
 
+**The expand panel** (2026-12-20, with Jellyfin) is how a tile shows more without
+growing. When a tile cuts its list, its header's count becomes a button ("+3 more"); it
+opens the full view in a panel grown from the tile's corner, over the dimmed board, so
+nothing on the board moves (a sheet from the bottom on a phone). Escape, a click outside
+or its close button put it away. Growing the tile itself was turned down: with data
+every 10 s, the board would reflow under the pointer. The panel is one shared component;
+an integration only supplies what goes in it. Because of it, prefer **small**: Jellyfin
+was drawn large and is built small, its posters and devices moved to the panel.
+
 Two principles hold either way: **draw the thing, not a bar about the thing**, and
 **when a list is too long, show the exceptions and count the rest**.
 
 | Kind | Size | Examples on the board |
 |---|---|---|
 | Generic | 1×1 | Its address, its Kuma dot and a launch button — what every service is until a type is picked |
-| Enriched, small | 2×1 | Immich: a block per phone, and which one is still uploading |
-| Enriched, large | 2×2 | TrueNAS (all three meters and uptime), Portainer (the misbehaving containers named, the rest counted), Jellyfin (a progress bar per stream), Uptime Kuma (the strip, with the failures named) |
+| Enriched, small | 2×1 | Jellyfin (built): two streams with a bar each, transcodes first in orange; a library scan, or the counts and last added, when nothing plays. Immich: a block per phone, and which one is still uploading |
+| Enriched, large | 2×2 | TrueNAS (all three meters and uptime), Portainer (the misbehaving containers named, the rest counted), Uptime Kuma (the strip, with the failures named) |
 
 An integration earns the large size the same way it earns an enriched tile at all: only
 if the extra room answers a question you'd otherwise open the app for. With one answer,

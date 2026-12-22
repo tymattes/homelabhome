@@ -9,8 +9,10 @@ smaller launcher alongside them.
 
 ## Status
 
-**v1 is built**: one board of logo tiles, each checked by HomeLabHome itself. Everything
-the design marks *Later* is still design only.
+**v1 is built**: one board of logo tiles, each checked by HomeLabHome itself. Live tiles
+have started: **Jellyfin** is the first integration (what is playing, who is watching and
+why a stream is transcoding). The rest of what the design marks *Later* is still design
+only.
 
 ## Running it
 
@@ -83,7 +85,7 @@ examples use `192.0.2.x` and `*.example.lan`, and real boards stay in `local/`.
 | `src/server` | Hono: `services.yaml` (`store.ts`), the address check (`status.ts`), logos (`logos.ts`), backup and restore (`backup.ts`), the API (`app.ts`) |
 | `src/client` | React: the board, its tiles, the add/edit window and the restore window |
 | `src/shared` | Types both sides use, and the integration contract |
-| `src/server/integrations`, `src/client/integrations` | Where integration modules go. v1 ships none |
+| `src/server/integrations`, `src/client/integrations`, `src/shared/integrations` | Integration modules, one per app: Jellyfin so far. [docs/integrations.md](docs/integrations.md) says how to add one |
 
 ## Deploy with Portainer
 
@@ -173,8 +175,10 @@ directly portable. The canvas link in `design/README.md` shows them rendered.
 
 **Later**, one piece at a time:
 
-- **Live tiles.** Picking a service's type asks for its API key, and its tile grows to
-  show live data. Enrich a tile only when its data answers a question you'd otherwise
-  open the app for. Adding a service of an existing type never requires code.
+- **More live tiles.** Picking a service's type asks for its API key, and its tile
+  becomes a 2×1 (or 2×2) tile of live data; what doesn't fit opens in a panel over the
+  board. Enrich a tile only when its data answers a question you'd otherwise open the
+  app for. Adding a service of an existing type never requires code; adding a type is
+  one module ([docs/integrations.md](docs/integrations.md)). Jellyfin is done.
 - **Uptime Kuma** as an optional, better source of status.
 - Notifications, off-site services and search, when they are missed.

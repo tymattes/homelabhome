@@ -458,7 +458,8 @@ problems first, then the latest changes in whatever is left, so it is never blan
 
 **TrueNAS** (2026-12-22) is small. The question is *is my storage healthy, and how much room is
 left*. On an ordinary day each pool has its free space and a bar; with three or more the bars go and
-the fullest are shown, and with one its last scrub takes the second row. Problems take the rows
+the fullest are shown, and with one its last scrub takes the second row. On a low
+tile the bars stay while they fit, which one pool's nearly always does. Problems take the rows
 first, the broken before the worrying.
 
 - *A problem has its reason*: "degraded" with "sdd faulted, 14 read errors", "91% full", or an

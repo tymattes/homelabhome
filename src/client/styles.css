@@ -590,11 +590,20 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .tn-low { display: none; }
 /* too low for three rows, or for bars: two, and the button counts the rest */
 @container truenas (max-height: 74px) {
-  .tn-rows > :nth-child(n + 3), .tn-bar, .tn-high { display: none; }
+  .tn-rows > :nth-child(n + 3), .tn-high { display: none; }
   .tn-low { display: inline; }
   .tn-row, .tn-why { line-height: 16px; }
+  /* a pill in the corner would cover the end of the second bar */
+  .lt:is(.pill, .via) .tn-rows:has(> .tn-pool + .tn-pool) .tn-bar { display: none; }
 }
 /* the pill leaves no room for a whole uptime */
+/* The bars stay while they fit: two down to 66px, and one pool's down to 60px. */
+@container truenas (max-height: 65px) {
+  .tn-rows:has(> .tn-pool + .tn-pool) .tn-bar { display: none; }
+}
+@container truenas (max-height: 59px) {
+  .tn-rows .tn-bar { display: none; }
+}
 @container truenas (max-width: 300px) {
   .lt.pill .tn-up { display: none; }
 }

@@ -72,7 +72,7 @@ body { margin: 0; }
 
   <!-- board edit mode: the tile becomes a handle to drag and a way into its form -->
   <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
-    <a href="V1AddService.dc.html" aria-label="{{editLabel}}" style="position: relative; width: 100%; height: 150px; box-sizing: border-box; padding: 12px 10px 10px; background: #21222C; border: 1.5px dashed #815CD6; border-radius: 13px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #F8F8F2; text-decoration: none; cursor: grab">
+    <a href="V1AddService.dc.html" aria-label="{{editLabel}}" style="position: relative; width: 100%; height: 150px; box-sizing: border-box; padding: 12px 10px 10px; background: #21222C; border: 1.5px dashed #815CD6; border-radius: 13px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #F8F8F2; text-decoration: none; cursor: {{editCursor}}">
       <span style="font-size: 13px; font-weight: 600; text-align: center; line-height: 1.25; max-width: 100%; opacity: 0.85">{{t.name}}</span>
       <sc-if value="{{hasLogo}}" hint-placeholder-val="{{ true }}">
         <img src="{{t.logo}}" alt="" style="width: 66px; height: 66px; flex-shrink: 0; object-fit: contain; opacity: 0.85">
@@ -80,9 +80,12 @@ body { margin: 0; }
       <sc-if value="{{noLogo}}" hint-placeholder-val="{{ false }}">
         <div style="width: 66px; height: 66px; flex-shrink: 0; border-radius: 17px; background: {{t.bg}}; color: {{t.fg}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; opacity: 0.85">{{t.mark}}</div>
       </sc-if>
+      <!-- the Hosts view edits tiles but does not move them, so it has no grip -->
+      <sc-if value="{{movable}}" hint-placeholder-val="{{ true }}">
       <span style="position: absolute; left: 8px; bottom: 8px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="#8B95C9" aria-hidden="true"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
       </span>
+      </sc-if>
       <span style="position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 8px; background: #2F2A45; display: flex; align-items: center; justify-content: center">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#BD93F9" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13.5 6.5l4 4"></path></svg>
       </span>
@@ -91,7 +94,7 @@ body { margin: 0; }
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"tile":{"editor":null},"state":{"editor":"enum","options":["up","via","checking","down","shut-down","external"],"default":"up"},"addresses":{"editor":"boolean","default":false},"editing":{"editor":"boolean","default":false},"compact":{"editor":"boolean","default":false},"$preview":{"width":150,"height":150}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tile":{"editor":null},"movable":{"editor":null},"state":{"editor":"enum","options":["up","via","checking","down","shut-down","external"],"default":"up"},"addresses":{"editor":"boolean","default":false},"editing":{"editor":"boolean","default":false},"compact":{"editor":"boolean","default":false},"$preview":{"width":150,"height":150}}'>
 class Component extends DCLogic {
   renderVals() {
     // on its own, the state tweak picks which state the tile shows; on the board, each tile carries its own
@@ -118,6 +121,8 @@ class Component extends DCLogic {
       showAddresses: addresses.length > 0,
       hasLogo: !!t.logo,
       noLogo: !t.logo,
+      movable: this.props.movable ?? true,
+      editCursor: (this.props.movable ?? true) ? 'grab' : 'pointer',
       editing,
       notEditing: !editing,
       ring: t.down ? '#6B2F38' : '#424450',

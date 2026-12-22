@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
-import type { AppState, Board, BoardView, LayoutInput, ServiceInput } from '../shared/types.js';
+import type { AppState, Board, BoardView, HostInput, LayoutInput, ServiceInput } from '../shared/types.js';
 import { matchIntegration } from '../shared/integration.js';
 import { applyRestore, backupFilename, makeBackup, MAX_BACKUP_BYTES, planRestore } from './backup.js';
 import type { IntegrationModule } from './integrations/types.js';
@@ -28,6 +28,7 @@ export function viewOf(board: Board, logos: LogoResolver, modules: IntegrationMo
   return {
     name: board.name,
     ...(board.addresses ? { addresses: board.addresses } : {}),
+    ...(board.hosts ? { hosts: board.hosts } : {}),
     sections: board.sections
       .filter((s) => s.services.length > 0)
       .map((s) => ({
@@ -144,6 +145,27 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
 
   app.put('/api/layout', async (c) => {
     store.layout(await c.req.json<LayoutInput>());
+    return c.json(state());
+  });
+
+  // A host is named in the query, not the path: its name is whatever was typed, slashes and dots included.
+  app.post('/api/hosts', async (c) => {
+    store.addHost(await c.req.json<HostInput>());
+    return c.json(state(), 201);
+  });
+
+  app.put('/api/hosts', async (c) => {
+    store.updateHost(c.req.query('name') ?? '', await c.req.json<HostInput>());
+    return c.json(state());
+  });
+
+  app.delete('/api/hosts', (c) => {
+    store.removeHost(c.req.query('name') ?? '');
+    return c.json(state());
+  });
+
+  app.put('/api/hosts/order', async (c) => {
+    store.orderHosts((await c.req.json<{ names?: unknown }>()).names);
     return c.json(state());
   });
 

@@ -21,13 +21,15 @@ docker compose up -d --build
 ```
 
 Then open <http://localhost:7171>. The first start writes `services.yaml` to the `/data`
-volume; edit it there or from the board's Add service and Edit. Logos are cached next
-to it in `/data/logos`. Unless you give it your own board (below), that first
+volume; edit it there, or from the board with Add service and Edit board in the gear's menu.
+Logos are cached next to it in `/data/logos`. Unless you give it your own board (below), that first
 `services.yaml` is a demo board: 23 common self-hosted apps at documentation addresses
 (`192.0.2.x`, `*.example.lan`), so none of them answer and most dots read "no reply".
 
-The gear beside Edit opens Settings: rename the board, choose which addresses the tiles
-write out (none, the name, the IP or both), and Backup, which downloads the whole board as one JSON file (services, integration
+The gear at the right of the top bar holds everything occasional: add a service, edit the
+board (drag tiles and sections, click a tile to change it), rename the board, manage its
+hosts, choose which addresses the tiles write out (none, the name, the IP or both), and
+Backup, which downloads the whole board as one JSON file (services, hosts, integration
 keys and uploaded logos, so keep it somewhere safe) and restores one. A restore shows what
 the file holds before it changes anything, and copies the current `services.yaml` to
 `/data/backups/` first, keeping the last 10.
@@ -49,6 +51,52 @@ says "via IP" and opens the direct address; when that happens to several at once
 under the top bar says the proxy or DNS looks down. HomeLabHome itself is best opened by
 its IP, so that it is there when the proxy isn't.
 
+### Hosts: the board by machine
+
+The switch in the top bar flips between **Categories**, your sections, and **Hosts**, the
+same tiles grouped by the machine they run on. Each browser remembers its choice. List
+the machines from the gear (Hosts…) or in `services.yaml`:
+
+```yaml
+hosts:
+  - name: NAS
+    address: 192.0.2.10
+    detail: TrueNAS, 4-bay
+  - name: TrueNAS apps
+    in: NAS
+  - name: Mini PC
+    address: 192.0.2.11
+
+sections:
+  - name: Tools
+    services:
+      - name: Jellyfin
+        url: https://jellyfin.example.lan
+        direct: http://192.0.2.10:8096
+        host: TrueNAS apps
+```
+
+| Key | |
+|---|---|
+| `name` | What you call it. Needed, and used once |
+| `address` | Its IP or hostname. Services at that address go there by themselves |
+| `detail` | Shown beside the address |
+| `in` | The host it sits inside, drawn as a box within it |
+
+A service goes to the first of these that fits:
+
+1. its own `host:`, if there is a host of that name (**Runs on** in its form, or a tick
+   under **What runs here** in the host's);
+2. **Off network**, if it is external;
+3. the host whose `address` is the one in its `direct:`, or in its `url:` when it has no
+   `direct:`;
+4. **Unplaced**.
+
+Addresses are compared as written and names are never looked up: behind a reverse proxy
+they would all lead to the proxy. So a service opened by a proxied name needs a `direct:`
+or a `host:` to be placed. Hosts with nothing on them are not drawn. A `host:` or `in:`
+that names no host is ignored and kept in the file, and `hosts:` is optional altogether.
+
 | Setting | Default | |
 |---|---|---|
 | `PORT` | `7171` | |
@@ -62,8 +110,8 @@ its IP, so that it is there when the proxy isn't.
 When `DATA_DIR` has no `services.yaml`, the first start writes one from, in order:
 
 1. **`SEED_BACKUP`**, if set: a backup file, the JSON that gear › Backup (or
-   `GET /api/backup`) downloads. The services, their sections, integration keys and
-   uploaded logos all come across.
+   `GET /api/backup`) downloads. The services, their sections and hosts, integration keys
+   and uploaded logos all come across.
 2. **`SEED_FILE`**, if set: a `services.yaml`, copied as it is.
 3. Otherwise the demo board.
 
@@ -101,8 +149,8 @@ examples use `192.0.2.x` and `*.example.lan`, and real boards stay in `local/`.
 | Path | What it is |
 |---|---|
 | `src/server` | Hono: `services.yaml` (`store.ts`), the address check (`status.ts`), logos (`logos.ts`), backup and restore (`backup.ts`), the API (`app.ts`) |
-| `src/client` | React: the board, its tiles, the add/edit window and the restore window |
-| `src/shared` | Types both sides use, and the integration contract |
+| `src/client` | React: the board by category and by host, its tiles, and the add/edit, hosts and restore windows |
+| `src/shared` | Types both sides use, which host a service belongs to (`hosts.ts`), and the integration contract |
 | `src/server/integrations`, `src/client/integrations`, `src/shared/integrations` | Integration modules, one per app: Jellyfin so far. [docs/integrations.md](docs/integrations.md) says how to add one |
 
 ## Deploy with Portainer
@@ -173,7 +221,7 @@ wireframes themselves are in `design/wireframes/`.
 | Path | What it is |
 |---|---|
 | `design/README.md` | Theme tokens, tile catalogue, integration tiers, the decisions and why |
-| `design/wireframes/` | The v1 board, tile and add/edit form, wide and on a phone, plus the Later artboards: first run, the board with live tiles, settings, the pre-v1 phone layout and the tile catalogue. `design/README.md` has the tables |
+| `design/wireframes/` | The v1 board, tile and add/edit form, and the Hosts view, wide and on a phone, plus the Later artboards: first run, the board with live tiles, settings, the pre-v1 phone layout and the tile catalogue. `design/README.md` has the tables |
 | `design/wireframes/canvas.json` | Board positions, sizes and the sticky notes, which carry the open questions |
 
 The `.dc.html` files are authored for the design canvas runtime and reference a
@@ -188,6 +236,7 @@ directly portable. The canvas link in `design/README.md` shows them rendered.
 - **One board** of sections, every service a 1×1 tile: its name, its logo and a status
   dot. A click opens its address, and that is all a click does.
 - **HomeLabHome checks each address itself** once a minute. No Uptime Kuma is needed.
+- **Two ways to look at it**: by category, or by the machine each service runs on.
 - **Services are data**, kept in one file and edited from one small form.
 - **No account, anywhere.** It runs on the LAN: no sign-in, no avatar, no user menu.
 

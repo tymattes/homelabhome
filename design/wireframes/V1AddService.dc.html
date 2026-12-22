@@ -93,13 +93,27 @@ input, select { font: inherit; color: inherit; }
           <span style="font-size: 12px; color: #8B95C9">{{logoHint}}</span>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 7px">
+        <div style="display: flex; gap: 14px">
+        <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 7px">
           <label for="v1-cat" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Section</label>
           <select id="v1-cat" style="height: 42px; box-sizing: border-box; padding: 0 10px; background: #21222C; border: 1.5px solid #424450; border-radius: 10px; outline: none; font-size: 14px">
             <sc-for list="{{sections}}" as="c" hint-placeholder-count="4">
               <option selected="{{c.selected}}">{{c.name}}</option>
             </sc-for>
           </select>
+        </div>
+          <!-- where it runs, for the Hosts view -->
+          <sc-if value="{{runsOn}}" hint-placeholder-val="{{ false }}">
+            <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 7px">
+              <label for="v1-host" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Runs on</label>
+              <select id="v1-host" style="height: 42px; box-sizing: border-box; padding: 0 10px; background: #21222C; border: 1.5px solid #424450; border-radius: 10px; outline: none; font-size: 14px">
+                <sc-for list="{{hosts}}" as="o" hint-placeholder-count="4">
+                  <option selected="{{o.selected}}">{{o.name}}</option>
+                </sc-for>
+              </select>
+              <span style="font-size: 12px; color: #8B95C9; line-height: 1.4">Automatic goes by its IP address.</span>
+            </div>
+          </sc-if>
         </div>
 
         <!-- what the service is. only tracked is checked; the other two say why not, on the tile -->
@@ -178,7 +192,7 @@ input, select { font: inherit; color: inherit; }
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;add&quot;,&quot;connect&quot;,&quot;edit&quot;],&quot;default&quot;:&quot;add&quot;},&quot;logoList&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false},&quot;kind&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;tracked&quot;,&quot;shut-down&quot;,&quot;external&quot;],&quot;default&quot;:&quot;tracked&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;runsOn&quot;:{&quot;editor&quot;:null},&quot;mode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;add&quot;,&quot;connect&quot;,&quot;edit&quot;],&quot;default&quot;:&quot;add&quot;},&quot;logoList&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false},&quot;kind&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;tracked&quot;,&quot;shut-down&quot;,&quot;external&quot;],&quot;default&quot;:&quot;tracked&quot;},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
 class Component extends DCLogic {
   renderVals() {
     const mode = this.props.mode ?? 'add';
@@ -210,6 +224,8 @@ class Component extends DCLogic {
       return { name, active, logo, noLogo: !logo, bg: active ? '#44475A' : 'transparent', fg: active ? '#D6ACFF' : '#F8F8F2' };
     });
     return {
+      runsOn: !!(this.props.runsOn ?? true),
+      hosts: ['Automatic: NAS', 'NAS', 'NAS › TrueNAS apps', 'NAS › TrueNAS apps › Portainer', 'Mini PC', 'DNS Pi 1', 'DNS Pi 2', 'Router', 'Home Pi', 'Devices'].map((name) => ({ name, selected: name === 'NAS › TrueNAS apps' })),
       logoOpen,
       logoQuery: logoOpen ? query : svc.icon,
       logoBorder: logoOpen ? '#BD93F9' : '#424450',

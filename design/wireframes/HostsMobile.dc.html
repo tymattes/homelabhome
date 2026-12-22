@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HomeLabHome — hosts on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body { margin: 0; background: #21222C; color: #F8F8F2; font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: #F8F8F2; text-decoration: none; }
+a:hover { color: #FFFFFF; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input, select { font: inherit; color: inherit; }
+.mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+</style>
+</helmet>
+
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #21222C">
+  <div style="height: 60px; flex-shrink: 0; box-sizing: border-box; background: #191A21; padding: 0 8px 0 14px; display: flex; align-items: center; gap: 10px">
+    <div style="width: 30px; height: 30px; border-radius: 9px; background: #BD93F9; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#21222C" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><path d="M14 17.5h7"></path><path d="M17.5 14v7"></path></svg></div>
+    <h1 style="font-size: 18px; flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Demo Homelab</h1>
+    <div style="position: relative; flex-shrink: 0">
+      <button type="button" onClick="{{toggleMenu}}" aria-label="Settings" aria-haspopup="menu" aria-expanded="{{menuOpen}}" style="width: 44px; height: 44px; border-radius: 11px; background: #282A36; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6CBE3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+      <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+        <!-- the same settings menu as on the v1 board, with Hosts added under Board. Addresses on tiles applies to this view too -->
+        <div role="menu" aria-label="Settings" style="position: absolute; z-index: 30; top: 50px; right: 0; width: 264px; box-sizing: border-box; padding: 6px; background: #343746; border: 1.5px solid #424450; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; gap: 2px">
+          <a href="V1MobileAdd.dc.html" role="menuitem" style="display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 48px; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; text-align: left"><span style="font-size: 13.5px; font-weight: 500">Add service</span><span style="font-size: 12px; color: #C6CBE3; line-height: 1.4">A name and an address are enough</span></a><div role="separator" style="height: 1.5px; margin: 4px 6px; background: #424450"></div>
+          <sc-for list="{{menuItems}}" as="i" hint-placeholder-count="5"><a href="{{i.href}}" role="menuitem" style="display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 8px; background: {{i.bg}}"><span style="font-size: 13.5px; font-weight: 500">{{i.label}}</span><span style="font-size: 12px; color: #C6CBE3; line-height: 1.4">{{i.help}}</span></a></sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+  <div style="flex-grow: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 12px">
+    <!-- the switch is the first thing on the page and scrolls away with it, so the bar stays as short as it was -->
+    <div style="flex-shrink: 0"><div role="group" aria-label="Group services by" style="display: flex; gap: 2px; padding: 4px; background: #282A36; border-radius: 11px"><button type="button" aria-pressed="{{segCat.on}}" onClick="{{toCat}}" style="flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 12px; border-radius: 8px; background: {{segCat.bg}}; color: {{segCat.fg}}; font-size: 13px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Categories</button><button type="button" aria-pressed="{{segHosts.on}}" onClick="{{toHosts}}" style="flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 12px; border-radius: 8px; background: {{segHosts.bg}}; color: {{segHosts.fg}}; font-size: 13px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg>Hosts</button></div></div>
+    <sc-if value="{{isHosts}}" hint-placeholder-val="{{ true }}">
+      <!-- boxes stay nested, with tighter padding. tiles are three across at every depth, so they get a little narrower -->
+      <section aria-label="NAS" style="flex-shrink: 0; box-sizing: border-box; padding: 10px; background: #282A36; border: 1.5px solid #424450; border-radius: 15px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 4px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8B95C9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg><div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><h2 style="font-size: 14px; line-height: 18px">{{nas.name}}</h2><span class="mono" style="font-size: 11px; line-height: 14px; color: #A0A9D6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{nas.sub}}</span></div></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 109px; gap: 8px"><sc-for list="{{nas.tiles}}" as="t" hint-placeholder-count="3"><dc-import name="V1Tile" tile="{{t}}" editing="{{ false }}" compact="{{ true }}" hint-size="100%,109px"></dc-import></sc-for></div>
+        <div style="box-sizing: border-box; padding: 8px; background: #2F313F; border: 1.5px solid #4B4E60; border-radius: 15px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; gap: 10px; height: 18px; padding: 0 2px"><h3 style="font-size: 13px; color: #C6CBE3; flex-grow: 1">{{apps.name}}</h3><span class="mono" style="font-size: 11px; color: #C6CBE3">{{apps.count}}</span></div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 109px; gap: 8px"><sc-for list="{{apps.tiles}}" as="t" hint-placeholder-count="3"><dc-import name="V1Tile" tile="{{t}}" editing="{{ false }}" compact="{{ true }}" hint-size="100%,109px"></dc-import></sc-for></div>
+          <div style="box-sizing: border-box; padding: 8px; background: #373A4A; border: 1.5px solid #5A5E74; border-radius: 15px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center; gap: 10px; height: 18px; padding: 0 2px"><h3 style="font-size: 13px; color: #C6CBE3; flex-grow: 1">{{stacks.name}}</h3><span class="mono" style="font-size: 11px; color: #C6CBE3">{{stacks.count}}</span></div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 109px; gap: 8px"><sc-for list="{{stacks.tiles}}" as="t" hint-placeholder-count="3"><dc-import name="V1Tile" tile="{{t}}" editing="{{ false }}" compact="{{ true }}" hint-size="100%,109px"></dc-import></sc-for></div>
+          </div>
+        </div>
+      </section>
+      <sc-for list="{{rest}}" as="h" hint-placeholder-count="7"><section aria-label="{{h.name}}" style="flex-shrink: 0; box-sizing: border-box; padding: 10px; background: #282A36; border: 1.5px solid #424450; border-radius: 15px; display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 4px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8B95C9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg><div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><h2 style="font-size: 14px; line-height: 18px">{{h.name}}</h2><span class="mono" style="font-size: 11px; line-height: 14px; color: #A0A9D6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{h.sub}}</span></div></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 109px; gap: 8px"><sc-for list="{{h.tiles}}" as="t" hint-placeholder-count="3"><dc-import name="V1Tile" tile="{{t}}" editing="{{ false }}" compact="{{ true }}" hint-size="100%,109px"></dc-import></sc-for></div></section></sc-for>
+    </sc-if>
+    <sc-if value="{{isCat}}" hint-placeholder-val="{{ false }}">
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="4"><section aria-label="{{c.name}}" style="flex-shrink: 0; box-sizing: border-box; padding: 10px; background: #282A36; border: 1.5px solid #424450; border-radius: 15px; display: flex; flex-direction: column; gap: 10px"><div style="display: flex; align-items: center; gap: 10px; height: 18px; padding: 0 2px"><h3 style="font-size: 13px; color: #C6CBE3; flex-grow: 1">{{c.name}}</h3><span class="mono" style="font-size: 11px; color: #C6CBE3">{{c.count}}</span></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 109px; gap: 8px"><sc-for list="{{c.tiles}}" as="t" hint-placeholder-count="3"><dc-import name="V1Tile" tile="{{t}}" editing="{{ false }}" compact="{{ true }}" hint-size="100%,109px"></dc-import></sc-for></div></section></sc-for>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tint = {
+      cyan:   { bg: '#1E3B44', fg: '#8BE9FD' },
+      purple: { bg: '#352C4D', fg: '#BD93F9' },
+      green:  { bg: '#24402C', fg: '#50FA7B' },
+      orange: { bg: '#3B2E1E', fg: '#FFB86C' },
+      yellow: { bg: '#3A3A22', fg: '#F1FA8C' },
+      red:    { bg: '#3D2129', fg: '#FF6E6E' },
+      pink:   { bg: '#3E2438', fg: '#FF79C6' },
+      grey:   { bg: '#343746', fg: '#C6CBE3' }
+    };
+    const logos = { 'unifi': '/_blob/5a23f3cac0d9e2ac516f27acb6486cc5', 'tailscale': '/_blob/026bcb6d8c75619167ae60043352e6f6', 'pi-hole': '/_blob/79bc6e0684be586e068f42cc4635a4c7', 'adguard-home': '/_blob/54ff2280741dfb5bd93f51b761aaa588', 'home-assistant': '/_blob/ef2ecad3972497929b50d1f860877a14', 'node-red': '/_blob/80a2f18c6d2835d6c274b4ab31357fe8', 'zigbee2mqtt': '/_blob/71bb61c523c07d1453265ba2788f6f19', 'uptime-kuma': '/_blob/587c4d76d1a6385d2423ac47d1312018', 'truenas': '/_blob/948f889b946339333ba61b9b059add82', 'portainer': '/_blob/b16ace619d61b3ca7c11a81d00965cae', 'syncthing': '/_blob/766390d94e019f7291f3eba159ae15fb', 'jellyfin': '/_blob/1fcf3885954b14fd811ba7ced290ee78', 'immich': '/_blob/8c43deb1f1e73cef86cedf35ddece452', 'paperless-ngx': '/_blob/ddd5386afc551c1d6a9b79bcf9ed7f73', 'gitea': '/_blob/59cd6cec83a48decb68d5e90b70f2f7d', 'grafana': '/_blob/0e93764a291f3aaec9df2af0a2135350', 'audiobookshelf': '/_blob/afa175a8bb92a6712f4164b402a87362', 'freshrss': '/_blob/07b21485288128ef401659cf394675e5', 'vaultwarden': '/_blob/d5a40becfece0b7b4bc890ceda0580fd', 'speedtest-tracker': '/_blob/954f88d015d3ac29c3bfe47a1cebeb46', 'it-tools': '/_blob/b287536859b26365e2586015a4d4539d' };
+    const t = (mark, name, icon, hue, state, cat, host) => ({
+      mark, name, cat, host, url: '#', logo: logos[icon] || '', bg: tint[hue].bg, fg: tint[hue].fg, addresses: [],
+      up: state === 'up', down: state === 'down', checking: state === 'checking', shutDown: false, external: state === 'external', via: false
+    });
+    // the same 23 services as the v1 board. host is where each one runs
+    const all = [
+      t('TN', 'TrueNAS', 'truenas', 'cyan', 'up', 'Hosting / NAS', 'NAS'),
+      t('UK', 'Uptime Kuma', 'uptime-kuma', 'green', 'up', 'Hosting / NAS', 'NAS'),
+      t('P', 'Portainer', 'portainer', 'pink', 'up', 'Hosting / NAS', 'TrueNAS apps'),
+      t('SY', 'Syncthing', 'syncthing', 'cyan', 'up', 'Hosting / NAS', 'TrueNAS apps'),
+      t('JF', 'Jellyfin', 'jellyfin', 'purple', 'up', 'Tools', 'TrueNAS apps'),
+      t('IM', 'Immich', 'immich', 'green', 'up', 'Tools', 'TrueNAS apps'),
+      t('AB', 'Audiobookshelf', 'audiobookshelf', 'orange', 'up', 'Tools', 'TrueNAS apps'),
+      t('PL', 'Paperless-ngx', 'paperless-ngx', 'red', 'up', 'Tools', 'Portainer'),
+      t('GT', 'Gitea', 'gitea', 'red', 'up', 'Tools', 'Portainer'),
+      t('FR', 'FreshRSS', 'freshrss', 'orange', 'up', 'Tools', 'Portainer'),
+      t('VW', 'Vaultwarden', 'vaultwarden', 'yellow', 'up', 'Tools', 'Portainer'),
+      t('RB', 'Recipe Box', '', 'green', 'up', 'Tools', 'Portainer'),
+      t('GR', 'Grafana', 'grafana', 'orange', 'up', 'Tools', 'Mini PC'),
+      t('ST', 'Speedtest Tracker', 'speedtest-tracker', 'cyan', 'checking', 'Tools', 'Mini PC'),
+      t('IT', 'IT Tools', 'it-tools', 'green', 'up', 'Tools', 'Mini PC'),
+      t('PH', 'Pi-hole', 'pi-hole', 'red', 'down', 'Network', 'DNS Pi 1'),
+      t('AG', 'AdGuard Home', 'adguard-home', 'red', 'down', 'Network', 'DNS Pi 2'),
+      t('U', 'UniFi OS', 'unifi', 'cyan', 'up', 'Network', 'Router'),
+      t('HA', 'Home Assistant', 'home-assistant', 'cyan', 'down', 'Home Automation', 'Home Pi'),
+      t('NR', 'Node-RED', 'node-red', 'purple', 'up', 'Home Automation', 'Home Pi'),
+      t('ZM', 'Zigbee2MQTT', 'zigbee2mqtt', 'purple', 'up', 'Home Automation', 'Devices'),
+      t('GD', 'Garage door', '', 'grey', 'up', 'Home Automation', 'Devices'),
+      t('TS', 'Tailscale', 'tailscale', 'grey', 'external', 'Network', 'Off network')
+    ];
+    const on = (host) => all.filter((s) => s.host === host);
+    const host = (name, sub, cols, grow) => { const tiles = on(name); return { name, sub, cols: String(cols), grow: String(grow || 0), tiles, count: String(tiles.length), editLabel: 'Edit host ' + name, editable: name !== 'Off network' }; };
+    const segOf = (on) => ({ on, bg: on ? '#44475A' : 'transparent', fg: on ? '#F8F8F2' : '#C6CBE3' });
+    const view = (this.state && this.state.view) || 'hosts';
+    const menuOpen = !!(this.state && this.state.menu);
+    return {
+      menuOpen, toggleMenu: () => this.setState({ menu: !menuOpen }),
+      menuItems: [
+        { label: 'Rename board…', help: 'The name in the top bar and the tab', href: 'V1Rename.dc.html', bg: 'transparent' },
+        { label: 'Hosts…', help: 'The machines your services run on', href: 'HostsWindow.dc.html', bg: '#44475A' },
+        { label: 'Download backup', help: 'The board, its keys and uploaded logos, as one file', href: '#', bg: 'transparent' },
+        { label: 'Restore from backup…', help: "Replaces the board with a file's", href: 'V1Restore.dc.html', bg: 'transparent' }
+      ],
+      isHosts: view === 'hosts', isCat: view !== 'hosts', segCat: segOf(view !== 'hosts'), segHosts: segOf(view === 'hosts'),
+      toCat: () => this.setState({ view: 'categories' }), toHosts: () => this.setState({ view: 'hosts' }),
+      nas: host('NAS', '192.0.2.10 · TrueNAS, 4-bay'), apps: host('TrueNAS apps', ''), stacks: host('Portainer', ''),
+      rest: [host('Mini PC', '192.0.2.11 · Debian, Docker'), host('DNS Pi 1', '192.0.2.53 · Pi 2B'), host('DNS Pi 2', '192.0.2.54 · Pi 3B'), host('Router', '192.0.2.1 · UniFi'), host('Home Pi', '192.0.2.20 · Pi 4B'), host('Devices', 'Things with an address of their own'), host('Off network', 'External services')],
+      cats: ['Network', 'Home Automation', 'Hosting / NAS', 'Tools'].map((name) => { const tiles = all.filter((s) => s.cat === name); return { name, tiles, count: String(tiles.length) }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -91,7 +91,7 @@ describe('services.yaml', () => {
 
     const text = readFileSync(store.path, 'utf8');
     expect(text.startsWith('# my homelab, edited by hand\n# keep this note\n# HomeLabHome services.')).toBe(true);
-    expect([...text.matchAll(/^  - name: (.+)$/gm)].map((m) => m[1])).toEqual(['Tools', 'Network', 'Hosting / NAS', 'Home Automation']);
+    expect([...text.slice(text.indexOf('\nsections:')).matchAll(/^  - name: (.+)$/gm)].map((m) => m[1])).toEqual(['Tools', 'Network', 'Hosting / NAS', 'Home Automation']);
     // Read back from the file, the order and every section's services and settings hold.
     const back = parseBoard(text);
     expect(back.sections.map((s) => s.name)).toEqual(['Tools', 'Network', 'Hosting / NAS', 'Home Automation']);

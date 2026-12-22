@@ -1,0 +1,181 @@
+// Which host each service runs on: what the Hosts view, the form's "Runs on" and the Hosts
+// window all go by. Nothing here resolves DNS, on purpose: names behind a reverse proxy
+// all point at the proxy, so looking them up would put every service on its machine.
+
+import type { Host, ServiceKind } from './types.js';
+
+/** What placement needs to know of a service. */
+export interface Placeable {
+  kind: ServiceKind;
+  url: string;
+  direct?: string;
+  host?: string;
+}
+
+export type Place = { at: 'host'; name: string } | { at: 'off-network' } | { at: 'unplaced' };
+
+export const OFF_NETWORK = 'Off network';
+export const UNPLACED = 'Unplaced';
+
+export const placeName = (p: Place): string => (p.at === 'host' ? p.name : p.at === 'off-network' ? OFF_NETWORK : UNPLACED);
+
+/**
+ * The hostname of an address, for comparing: lower case, no scheme, port or path. Takes a
+ * bare IP or name (a host's `address`) as well as a URL. Null when it isn't an address.
+ */
+export function hostnameOf(address: string | undefined): string | null {
+  let s = address?.trim();
+  if (!s) return null;
+  // A bare IPv6 address needs its brackets before URL can read it.
+  if (/^[0-9a-f]*:[0-9a-f:.]*:[0-9a-f:.]*$/i.test(s)) s = `[${s}]`;
+  try {
+    const { hostname } = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `http://${s}`);
+    return hostname.toLowerCase().replace(/\.$/, '') || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where a service goes when nobody has said: by what it is, then by its address. */
+export function automaticPlace(svc: Placeable, hosts: Host[]): Place {
+  if (svc.kind === 'external') return { at: 'off-network' };
+  const at = hostnameOf(svc.direct || svc.url);
+  const match = at ? hosts.find((h) => hostnameOf(h.address) === at) : undefined;
+  return match ? { at: 'host', name: match.name } : { at: 'unplaced' };
+}
+
+/** Where a service goes: its own `host:` when there is such a host, otherwise automatic. */
+export function placeOf(svc: Placeable, hosts: Host[]): Place {
+  if (svc.host && hosts.some((h) => h.name === svc.host)) return { at: 'host', name: svc.host };
+  return automaticPlace(svc, hosts);
+}
+
+/**
+ * Each host's parent, by name. A hand edit can name a parent that isn't there, or make a
+ * loop: the first leaves the host a machine of its own, and a loop is cut at whichever of
+ * its hosts comes first in the list.
+ */
+export function parentsOf(hosts: Host[]): Map<string, string | null> {
+  const names = new Set(hosts.map((h) => h.name));
+  const parents = new Map<string, string | null>(hosts.map((h) => [h.name, h.in && names.has(h.in) ? h.in : null]));
+  for (const { name } of hosts) {
+    const seen = new Set<string>();
+    for (let up = parents.get(name) ?? null; up && !seen.has(up); up = parents.get(up) ?? null) {
+      if (up === name) {
+        parents.set(name, null);
+        break;
+      }
+      seen.add(up);
+    }
+  }
+  return parents;
+}
+
+export interface HostRow {
+  host: Host;
+  parent: string | null;
+  /** 0 for a machine, 1 for a box in it, and so on. */
+  depth: number;
+  /** The names from the machine down to this host. */
+  path: string[];
+}
+
+/** Every host once, each followed by the boxes inside it; list order otherwise. */
+export function hostRows(hosts: Host[]): HostRow[] {
+  const parents = parentsOf(hosts);
+  const rows: HostRow[] = [];
+  const add = (parent: string | null, path: string[]) => {
+    for (const host of hosts) {
+      if (parents.get(host.name) !== parent) continue;
+      const here = [...path, host.name];
+      rows.push({ host, parent, depth: path.length, path: here });
+      add(host.name, here);
+    }
+  };
+  add(null, []);
+  return rows;
+}
+
+/** The hosts `name` can't go inside: itself and everything in it. */
+export function withinHost(hosts: Host[], name: string): Set<string> {
+  return new Set(hostRows(hosts).flatMap((r) => (r.path.includes(name) ? [r.host.name] : [])));
+}
+
+export interface HostGroup<S> {
+  /** Absent for Off network and Unplaced, which are not hosts and can't be edited. */
+  host?: Host;
+  name: string;
+  services: S[];
+  boxes: HostGroup<S>[];
+}
+
+/**
+ * The Hosts view's cards: machines in list order with their boxes inside them, then Off
+ * network and Unplaced. Whatever holds nothing is left out, but a parent stays for its boxes.
+ */
+export function groupByHost<S extends Placeable>(hosts: Host[], services: S[]): HostGroup<S>[] {
+  const on = new Map<string, S[]>(hosts.map((h) => [h.name, []]));
+  const off: S[] = [];
+  const unplaced: S[] = [];
+  for (const svc of services) {
+    const p = placeOf(svc, hosts);
+    (p.at === 'host' ? on.get(p.name)! : p.at === 'off-network' ? off : unplaced).push(svc);
+  }
+  const rows = hostRows(hosts);
+  const groupsIn = (parent: string | null): HostGroup<S>[] =>
+    rows
+      .filter((r) => r.parent === parent)
+      .map((r) => ({ host: r.host, name: r.host.name, services: on.get(r.host.name)!, boxes: groupsIn(r.host.name) }))
+      .filter((g) => g.services.length > 0 || g.boxes.length > 0);
+  return [
+    ...groupsIn(null),
+    ...(off.length ? [{ name: OFF_NETWORK, services: off, boxes: [] }] : []),
+    ...(unplaced.length ? [{ name: UNPLACED, services: unplaced, boxes: [] }] : []),
+  ];
+}
+
+/** The line under a host's name: its address and its detail. */
+export const hostSub = (h: Host): string => [h.address, h.detail].filter(Boolean).join(' · ');
+
+// ---------------------------------------------------------------- reordering
+
+export interface HostDrop {
+  /** The host beside which it lands: always one with the same parent. */
+  target: string;
+  after: boolean;
+}
+
+/**
+ * Where dropping `name` on the row of `over` puts it. Reordering never changes what a host
+ * is inside (its form does), so a row inside one of its neighbours counts as that
+ * neighbour. Null when it can't land there.
+ */
+export function hostDrop(hosts: Host[], name: string, over: string, after: boolean): HostDrop | null {
+  const rows = hostRows(hosts);
+  const moving = rows.find((r) => r.host.name === name);
+  const target = rows.find((r) => r.host.name === over)?.path[moving?.depth ?? 0];
+  if (!moving || !target || target === name) return null;
+  if (rows.find((r) => r.host.name === target)!.parent !== moving.parent) return null;
+  return { target, after: target === over ? after : true };
+}
+
+/** The hosts with `name` moved beside `drop.target`, its boxes with it. The same array when nothing moves. */
+export function moveHost(hosts: Host[], name: string, drop: HostDrop): Host[] {
+  const rows = hostRows(hosts);
+  const inside = rows.filter((r) => r.path.includes(name)).map((r) => r.host);
+  const rest = rows.filter((r) => !r.path.includes(name));
+  const first = rest.findIndex((r) => r.path.includes(drop.target));
+  if (!inside.length || first < 0) return hosts;
+  const at = drop.after ? first + rest.filter((r) => r.path.includes(drop.target)).length : first;
+  const next = [...rest.slice(0, at).map((r) => r.host), ...inside, ...rest.slice(at).map((r) => r.host)];
+  return next.every((h, i) => h === rows[i].host) ? hosts : next;
+}
+
+/** One place up (-1) or down (1) among the hosts with the same parent. */
+export function stepHost(hosts: Host[], name: string, by: -1 | 1): Host[] {
+  const rows = hostRows(hosts);
+  const parent = rows.find((r) => r.host.name === name)?.parent;
+  const beside = rows.filter((r) => r.parent === parent).map((r) => r.host.name);
+  const target = beside[beside.indexOf(name) + by];
+  return target ? moveHost(hosts, name, { target, after: by > 0 }) : hosts;
+}

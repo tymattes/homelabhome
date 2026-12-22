@@ -59,6 +59,7 @@ export function countsOf(board: Board): BoardCounts {
     services: services.length,
     uploads: services.filter((s) => s.logo?.startsWith(UPLOAD_PREFIX)).length,
     connected: services.filter((s) => s.integration).length,
+    hosts: board.hosts?.length ?? 0,
   };
 }
 
@@ -101,6 +102,10 @@ export function planRestore(body: string, current: Board, logosDir: string): Res
       else if (!text(raw.name)) problems.push(`A service in ${section} has no name${text(raw.url) ? ` (${text(raw.url)})` : ''}.`);
       else if (!text(raw.url)) problems.push(`${text(raw.name)}, in ${section}, has no address.`);
     }
+  }
+
+  for (const raw of Array.isArray(doc.board.hosts) ? doc.board.hosts : []) {
+    if (!text(isObject(raw) ? raw.name : raw)) problems.push('A host has no name.');
   }
 
   // JSON is YAML, so the board goes through the same reader as a hand-edited services.yaml.

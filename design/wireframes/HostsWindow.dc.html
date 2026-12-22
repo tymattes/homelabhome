@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HomeLabHome — the Hosts window</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body { margin: 0; background: #21222C; color: #F8F8F2; font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: #F8F8F2; text-decoration: none; }
+a:hover { color: #FFFFFF; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input, select { font: inherit; color: inherit; }
+.mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+</style>
+</helmet>
+
+<div style="width: 1440px; height: 900px; box-sizing: border-box; overflow: hidden; background: #21222C; position: relative">
+  <div aria-hidden="true" style="position: absolute; inset: 0"><dc-import name="HostsBoard" hint-size="1440px,1080px"></dc-import></div>
+  <div style="position: absolute; inset: 0; background: rgba(14, 15, 20, 0.66)"></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="hw-heading" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 760px; max-height: 844px; box-sizing: border-box; background: #282A36; border: 1.5px solid #424450; border-radius: 18px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 20px 24px 0; flex-shrink: 0"><h2 id="hw-heading" style="font-size: 21px; flex-grow: 1">{{heading}}</h2><a href="HostsBoard.dc.html" aria-label="Close" style="width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #21222C"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C6CBE3" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></a></div>
+    <sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+      <div style="padding: 10px 24px 24px; display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto">
+        <p style="font-size: 13.5px; line-height: 1.5; color: #C6CBE3">The machines your services run on, and the boxes inside them. Drag to reorder.</p>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <!-- a row is a button into the host's own form. an indented row is inside the one above it -->
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="9"><button type="button" onClick="{{r.open}}" style="margin-left: {{r.indent}}; height: 50px; box-sizing: border-box; padding: 0 14px 0 10px; display: flex; align-items: center; gap: 11px; text-align: left; background: {{r.bg}}; border: 1.5px solid #424450; border-radius: 11px"><span aria-hidden="true" style="display: flex; cursor: grab"><svg width="14" height="14" viewBox="0 0 24 24" fill="#8B95C9" aria-hidden="true"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span><span style="font-size: 14px; font-weight: 600">{{r.name}}</span><span class="mono" style="flex-grow: 1; font-size: 11.5px; color: #A0A9D6">{{r.sub}}</span><span style="font-size: 12.5px; color: #C6CBE3">{{r.runs}}</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#BD93F9" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13.5 6.5l4 4"></path></svg></button></sc-for>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1.5px solid #343746; flex-shrink: 0"><button type="button" onClick="{{add}}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; background: #2F2A45; color: #D6ACFF; font-size: 13.5px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#BD93F9" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Add a host</button><div style="flex-grow: 1"></div><a href="HostsBoard.dc.html" style="display: flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 10px; background: #BD93F9; color: #21222C; font-size: 13.5px; font-weight: 600">Done</a></div>
+    </sc-if>
+    <sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto">
+        <div style="display: flex; gap: 16px">
+          <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 7px"><label for="hw-name" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Name</label><input id="hw-name" type="text" value="{{h.name}}" placeholder="NAS" style="height: 42px; width: 100%; box-sizing: border-box; padding: 0 13px; background: #21222C; border: 1.5px solid #424450; border-radius: 10px; outline: none; font-size: 14px"><span style="font-size: 12px; line-height: 1.4; color: #A0A9D6">What you call it.</span></div>
+          <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 7px"><label for="hw-in" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Inside</label><select id="hw-in" style="height: 42px; width: 100%; box-sizing: border-box; padding: 0 13px; background: #21222C; border: 1.5px solid #424450; border-radius: 10px; outline: none; font-size: 14px"><sc-for list="{{parents}}" as="p" hint-placeholder-count="3"><option selected="{{p.selected}}">{{p.name}}</option></sc-for></select><span style="font-size: 12px; line-height: 1.4; color: #A0A9D6">Pick a host to draw this as a box within it.</span></div>
+        </div>
+        <div style="display: flex; gap: 16px">
+          <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 7px"><label for="hw-addr" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">IP address (optional)</label><input id="hw-addr" type="text" value="{{h.addr}}" placeholder="192.0.2.10" style="height: 42px; width: 100%; box-sizing: border-box; padding: 0 13px; background: #21222C; border: 1.5px solid #424450; border-radius: 10px; outline: none; font-size: 14px"><span style="font-size: 12px; line-height: 1.4; color: #A0A9D6">Services at this address go here by themselves.</span></div>
+          <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 7px"><label for="hw-detail" style="font-size: 12.5px; font-weight: 500; color: #C6CBE3">Detail (optional)</label><input id="hw-detail" type="text" value="{{h.detail}}" placeholder="Raspberry Pi 4B" style="height: 42px; width: 100%; box-sizing: border-box; padding: 0 13px; background: #21222C; border: 1.5px solid #424450; border-radius: 10px; outline: none; font-size: 14px"><span style="font-size: 12px; line-height: 1.4; color: #A0A9D6">Shown beside the address.</span></div>
+        </div>
+        <!-- ticking puts a service here; unticking sends it back to Automatic. quicker than opening each service's form -->
+        <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0"><legend style="padding: 0; margin-bottom: 8px; font-size: 12.5px; font-weight: 500; color: #C6CBE3">What runs here</legend>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px"><sc-for list="{{picks}}" as="s" hint-placeholder-count="23"><label style="height: 38px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; gap: 9px; background: #21222C; border: 1.5px solid {{s.border}}; border-radius: 9px; cursor: pointer"><input type="checkbox" checked="{{s.here}}" onChange="{{s.flip}}" style="width: 16px; height: 16px; margin: 0; flex-shrink: 0; accent-color: #BD93F9"><span style="flex-grow: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.name}}</span><span style="flex-shrink: 0; font-size: 11px; color: #A0A9D6">{{s.where}}</span></label></sc-for></div>
+        </fieldset>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1.5px solid #343746; flex-shrink: 0"><sc-if value="{{existing}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{back}}" style="height: 40px; padding: 0 14px; border-radius: 10px; background: #3D2129; color: #FF6E6E; font-size: 13.5px; font-weight: 500">Remove host</button><span style="font-size: 12px; color: #A0A9D6">Its services stay on the board.</span></sc-if><div style="flex-grow: 1"></div><button type="button" onClick="{{back}}" style="height: 40px; padding: 0 14px; color: #C6CBE3; font-size: 13.5px">Cancel</button><button type="button" onClick="{{back}}" style="height: 40px; padding: 0 18px; border-radius: 10px; background: #BD93F9; color: #21222C; font-size: 13.5px; font-weight: 600">Save</button></div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode": {"editor": "enum", "options": ["list", "edit", "add"], "default": "list"}, "$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tint = {
+      cyan:   { bg: '#1E3B44', fg: '#8BE9FD' },
+      purple: { bg: '#352C4D', fg: '#BD93F9' },
+      green:  { bg: '#24402C', fg: '#50FA7B' },
+      orange: { bg: '#3B2E1E', fg: '#FFB86C' },
+      yellow: { bg: '#3A3A22', fg: '#F1FA8C' },
+      red:    { bg: '#3D2129', fg: '#FF6E6E' },
+      pink:   { bg: '#3E2438', fg: '#FF79C6' },
+      grey:   { bg: '#343746', fg: '#C6CBE3' }
+    };
+    const logos = {};
+    const t = (mark, name, icon, hue, state, cat, host) => ({
+      mark, name, cat, host, url: '#', logo: logos[icon] || '', bg: tint[hue].bg, fg: tint[hue].fg, addresses: [],
+      up: state === 'up', down: state === 'down', checking: state === 'checking', shutDown: false, external: state === 'external', via: false
+    });
+    // the same 23 services as the v1 board. host is where each one runs
+    const all = [
+      t('TN', 'TrueNAS', 'truenas', 'cyan', 'up', 'Hosting / NAS', 'NAS'),
+      t('UK', 'Uptime Kuma', 'uptime-kuma', 'green', 'up', 'Hosting / NAS', 'NAS'),
+      t('P', 'Portainer', 'portainer', 'pink', 'up', 'Hosting / NAS', 'TrueNAS apps'),
+      t('SY', 'Syncthing', 'syncthing', 'cyan', 'up', 'Hosting / NAS', 'TrueNAS apps'),
+      t('JF', 'Jellyfin', 'jellyfin', 'purple', 'up', 'Tools', 'TrueNAS apps'),
+      t('IM', 'Immich', 'immich', 'green', 'up', 'Tools', 'TrueNAS apps'),
+      t('AB', 'Audiobookshelf', 'audiobookshelf', 'orange', 'up', 'Tools', 'TrueNAS apps'),
+      t('PL', 'Paperless-ngx', 'paperless-ngx', 'red', 'up', 'Tools', 'Portainer'),
+      t('GT', 'Gitea', 'gitea', 'red', 'up', 'Tools', 'Portainer'),
+      t('FR', 'FreshRSS', 'freshrss', 'orange', 'up', 'Tools', 'Portainer'),
+      t('VW', 'Vaultwarden', 'vaultwarden', 'yellow', 'up', 'Tools', 'Portainer'),
+      t('RB', 'Recipe Box', '', 'green', 'up', 'Tools', 'Portainer'),
+      t('GR', 'Grafana', 'grafana', 'orange', 'up', 'Tools', 'Mini PC'),
+      t('ST', 'Speedtest Tracker', 'speedtest-tracker', 'cyan', 'checking', 'Tools', 'Mini PC'),
+      t('IT', 'IT Tools', 'it-tools', 'green', 'up', 'Tools', 'Mini PC'),
+      t('PH', 'Pi-hole', 'pi-hole', 'red', 'down', 'Network', 'DNS Pi 1'),
+      t('AG', 'AdGuard Home', 'adguard-home', 'red', 'down', 'Network', 'DNS Pi 2'),
+      t('U', 'UniFi OS', 'unifi', 'cyan', 'up', 'Network', 'Router'),
+      t('HA', 'Home Assistant', 'home-assistant', 'cyan', 'down', 'Home Automation', 'Home Pi'),
+      t('NR', 'Node-RED', 'node-red', 'purple', 'up', 'Home Automation', 'Home Pi'),
+      t('ZM', 'Zigbee2MQTT', 'zigbee2mqtt', 'purple', 'up', 'Home Automation', 'Devices'),
+      t('GD', 'Garage door', '', 'grey', 'up', 'Home Automation', 'Devices'),
+      t('TS', 'Tailscale', 'tailscale', 'grey', 'external', 'Network', 'Off network')
+    ];
+    const on = (host) => all.filter((s) => s.host === host);
+    const host = (name, sub, cols, grow) => { const tiles = on(name); return { name, sub, cols: String(cols), grow: String(grow || 0), tiles, count: String(tiles.length), editLabel: 'Edit host ' + name, editable: name !== 'Off network' }; };
+    const hosts = [['NAS', '', '192.0.2.10', 'TrueNAS, 4-bay', 0], ['TrueNAS apps', 'NAS', '', '', 1], ['Portainer', 'TrueNAS apps', '', '', 2], ['Mini PC', '', '192.0.2.11', 'Debian, Docker', 0], ['DNS Pi 1', '', '192.0.2.53', 'Pi 2B', 0], ['DNS Pi 2', '', '192.0.2.54', 'Pi 3B', 0], ['Router', '', '192.0.2.1', 'UniFi', 0], ['Home Pi', '', '192.0.2.20', 'Pi 4B', 0], ['Devices', '', '', 'Things with an address of their own', 0]]
+      .map(([name, parent, addr, detail, depth]) => ({ name, parent, addr, detail, depth }));
+    const st = this.state || {};
+    const mode = st.mode || this.props.mode || 'list';
+    const h = mode === 'add' ? { name: '', parent: '', addr: '', detail: '' } : hosts.find((x) => x.name === (st.host || 'Portainer'));
+    const flips = st.flips || {};
+    return {
+      isList: mode === 'list', isEdit: mode !== 'list', existing: mode === 'edit', h,
+      heading: mode === 'list' ? 'Hosts' : mode === 'add' ? 'Add a host' : 'Edit ' + h.name,
+      add: () => this.setState({ mode: 'add', flips: {} }), back: () => this.setState({ mode: 'list', flips: {} }),
+      rows: hosts.map((x) => { const n = on(x.name).length; return { name: x.name, sub: [x.addr, x.detail].filter(Boolean).join(' · '), indent: x.depth * 26 + 'px', bg: ['#21222C', '#2F313F', '#373A4A'][x.depth], runs: n + (n === 1 ? ' service' : ' services'), open: () => this.setState({ mode: 'edit', host: x.name, flips: {} }) }; }),
+      parents: ['Nothing, it is a machine', ...hosts.map((x) => x.name).filter((n) => n !== h.name)].map((name) => ({ name, selected: name === h.parent })),
+      picks: all.map((s) => { const was = s.host === h.name; const here = flips[s.name] ?? was; return { name: s.name, here, where: here ? '' : was ? 'Automatic' : s.host, border: here ? '#815CD6' : '#343746', flip: () => this.setState({ flips: { ...flips, [s.name]: !here } }) }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

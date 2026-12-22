@@ -4,14 +4,18 @@ import { namesDown } from '../shared/reach';
 import type { AppState, SectionView, ServiceView } from '../shared/types';
 import { api } from './api';
 import { Board, statusOf } from './components/Board';
+import { HostsBoard } from './components/HostsBoard';
+import { HostsWindow, type HostsScreen } from './components/HostsWindow';
 import { SettingsMenu } from './components/SettingsMenu';
-import { BrandMark, PenIcon, PlusIcon } from './components/icons';
+import { BrandMark, PlusIcon } from './components/icons';
 import { RenameWindow } from './components/RenameWindow';
 import { RestoreWindow } from './components/RestoreWindow';
 import { ServiceForm } from './components/ServiceForm';
+import { ViewSwitch } from './components/ViewSwitch';
 import { useNarrow } from './useNarrow';
+import { savedView, saveView, type View } from './view';
 
-type FormState = { mode: 'add' } | { mode: 'edit'; service: ServiceView; section: string } | { mode: 'restore' } | { mode: 'rename' } | null;
+type FormState = { mode: 'add' } | { mode: 'edit'; service: ServiceView; section: string } | { mode: 'restore' } | { mode: 'rename' } | { mode: 'hosts'; start: HostsScreen } | null;
 
 /** Pushed from the server: the board, every check result and any live data. */
 function useAppState() {
@@ -34,7 +38,9 @@ export function App() {
   const [editingWide, setEditing] = useState(false);
   // No edit mode on a phone: arranging is by dragging, which is done on a wider screen.
   const narrow = useNarrow();
-  const editing = editingWide && !narrow;
+  const empty = !state || state.board.sections.every((s) => s.services.length === 0);
+  const editing = editingWide && !narrow && !empty;
+  const [view, setView] = useState<View>(savedView);
   const [form, setForm] = useState<FormState>(null);
   const [integrations, setIntegrations] = useState<IntegrationDefinition[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -60,7 +66,7 @@ export function App() {
   if (!state) return <div className="topbar" />;
 
   const sections = state.board.sections.map((s) => s.name);
-  const empty = state.board.sections.every((s) => s.services.length === 0);
+  const hosts = state.board.hosts ?? [];
   const viaCount = namesDown(
     state.board.sections.flatMap((s) => s.services),
     state.status,
@@ -68,7 +74,18 @@ export function App() {
   let hint: string | null = null;
   if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
   else if (problem) hint = problem;
+  else if (editing && view === 'hosts') hint = 'Click a tile or a host to edit it. Drag tiles in Categories.';
   else if (editing) hint = 'Drag a tile, or a section by its header, to move it. Click a tile to edit it.';
+
+  const viewSwitch = (
+    <ViewSwitch
+      view={view}
+      onChange={(v) => {
+        setView(v);
+        saveView(v);
+      }}
+    />
+  );
 
   return (
     <>
@@ -78,30 +95,37 @@ export function App() {
         </div>
         <h1>{state.board.name}</h1>
         <div className="spacer" />
-        {hint && <span className="hint">{hint}</span>}
-        {narrow ? (
-          <button type="button" className="btn btn-add btn-icon" aria-label="Add service" title="Add service" onClick={() => setForm({ mode: 'add' })}>
-            <PlusIcon />
-          </button>
-        ) : (
-          <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
-            <PlusIcon />
-            Add service
-          </button>
+        {hint && <span className={connected && !problem ? 'hint edit-hint' : 'hint'}>{hint}</span>}
+        {/* Only in edit mode: otherwise both live in the gear's menu. */}
+        {editing && (
+          <>
+            <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
+              <PlusIcon />
+              Add service
+            </button>
+            <button
+              type="button"
+              className="btn btn-done"
+              onClick={() => {
+                setEditing(false);
+                document.getElementById('settings-button')?.focus();
+              }}
+            >
+              Done
+            </button>
+          </>
         )}
-        {!empty && !narrow && (
-          <button type="button" className="btn btn-edit" aria-pressed={editing} onClick={() => setEditing(!editing)}>
-            <PenIcon />
-            {editing ? 'Done' : 'Edit'}
-          </button>
-        )}
+        {!narrow && viewSwitch}
         <SettingsMenu
           addresses={state.board.addresses ?? 'none'}
           onAddresses={(a) => {
             setProblem(null);
             api.showAddresses(a).then(setState, (e) => setProblem(e.message));
           }}
+          onAdd={() => setForm({ mode: 'add' })}
+          onEditBoard={narrow || empty || editing ? undefined : () => setEditing(true)}
           onRename={() => setForm({ mode: 'rename' })}
+          onHosts={() => setForm({ mode: 'hosts', start: { mode: 'list' } })}
           onRestore={() => {
             setEditing(false);
             setForm({ mode: 'restore' });
@@ -117,6 +141,9 @@ export function App() {
         )}
       </div>
 
+      {/* On a phone the switch is the page's first row, and scrolls away with it. */}
+      {narrow && <div className="switch-row">{viewSwitch}</div>}
+
       {empty ? (
         <div className="empty">
           <h2>Nothing on the board yet</h2>
@@ -126,6 +153,22 @@ export function App() {
             Add service
           </button>
         </div>
+      ) : view === 'hosts' && !hosts.length ? (
+        <div className="no-hosts">
+          <h2>No hosts yet</h2>
+          <p>A host is a machine your services run on. Add one with its IP address, and the services at that address move into it.</p>
+          <button type="button" className="foot-btn foot-save" onClick={() => setForm({ mode: 'hosts', start: { mode: 'add' } })}>
+            Add a host
+          </button>
+        </div>
+      ) : view === 'hosts' ? (
+        <HostsBoard
+          state={state}
+          editing={editing}
+          integrations={integrations}
+          onEdit={(service, section) => setForm({ mode: 'edit', service, section })}
+          onEditHost={(name) => setForm({ mode: 'hosts', start: { mode: 'edit', name } })}
+        />
       ) : (
         <Board state={state} editing={editing} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={reorder} />
       )}
@@ -134,12 +177,17 @@ export function App() {
 
       {form?.mode === 'rename' && <RenameWindow name={state.board.name} onClose={close} onRenamed={setState} />}
 
+      {form?.mode === 'hosts' && (
+        <HostsWindow hosts={hosts} services={state.board.sections.flatMap((s) => s.services)} start={form.start} onClose={close} onChanged={setState} />
+      )}
+
       {form && (form.mode === 'add' || form.mode === 'edit') && (
         <ServiceForm
           key={form.mode === 'edit' ? form.service.id : 'add'}
           service={form.mode === 'edit' ? form.service : undefined}
           section={form.mode === 'edit' ? form.section : undefined}
           sections={sections}
+          hosts={hosts}
           integrations={integrations}
           status={form.mode === 'edit' ? statusOf(form.service, state.status) : 'checking'}
           onClose={close}

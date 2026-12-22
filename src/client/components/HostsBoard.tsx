@@ -36,11 +36,13 @@ export function HostsBoard({ state, editing, found, integrations, onEdit, onEdit
 
   const groups = useMemo(() => groupByHost(board.hosts ?? [], board.sections.flatMap((s) => s.services)), [board]);
   const sectionOf = useMemo(() => new Map(board.sections.flatMap((s) => s.services.map((v) => [v.id, s.name] as const))), [board]);
-  const { lanes, tile } = useMemo(() => {
-    if (narrow) return { lanes: [], tile: TILE };
-    const size = (g: Group): HostSize => ({ sub: subOf(g).map((s) => s.length), tiles: g.services.map((s) => spanOf(s, integrations)), boxes: g.boxes.map(size) });
-    return fitHosts(groups.map(size), width, height);
-  }, [groups, integrations, narrow, width, height]);
+  // Planned from the sizes as text, so a push that only changes a status doesn't plan again.
+  const size = (g: Group): HostSize => ({ sub: subOf(g).map((s) => s.length), tiles: g.services.map((s) => spanOf(s, integrations)), boxes: g.boxes.map(size) });
+  const sizes = JSON.stringify(groups.map(size));
+  const { lanes, tile } = useMemo(
+    () => (narrow ? { lanes: [], tile: TILE } : fitHosts(JSON.parse(sizes) as HostSize[], width, height)),
+    [sizes, narrow, width, height],
+  );
 
   const left = (g: Group) => (found ? g.services.filter((s) => found.has(s.id)) : g.services);
   // Whether a card still has anything in it, in its own tiles or in a box at any depth.

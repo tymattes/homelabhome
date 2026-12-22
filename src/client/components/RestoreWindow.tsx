@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import type { AppState, BoardCounts, RestoreSummary } from '../../shared/types';
+import type { AppState, BoardCounts, RestoreCheck, RestoreSummary } from '../../shared/types';
 import { api } from '../api';
 import { CloseIcon, FileIcon } from './icons';
 import { Modal } from './Modal';
@@ -12,7 +12,7 @@ interface Props {
 type Read =
   | { step: 'choose' }
   | { step: 'reading'; file: File }
-  | { step: 'review'; file: File; text: string; summary: RestoreSummary }
+  | { step: 'review'; file: File; text: string; summary: RestoreCheck }
   | { step: 'refused'; file: File; error: string };
 
 const ROWS: [keyof BoardCounts, string][] = [
@@ -26,7 +26,7 @@ const ROWS: [keyof BoardCounts, string][] = [
 function describe(file: File, summary: RestoreSummary): string {
   const parts: string[] = [];
   if (summary.file.exportedAt) {
-    const when = new Date(summary.file.exportedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const when = new Date(summary.file.exportedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     parts.push(`Exported ${when}`);
   }
   parts.push(summary.file.name);
@@ -156,7 +156,7 @@ export function RestoreWindow({ onClose, onRestored }: Props) {
               )}
 
               <span className="help">
-                The board as it is now is kept first, in <span className="mono">/data/backups</span>, with the last 10 restores. Logos from dashboard-icons and the apps are found again.
+                The board as it is now is kept first, in <span className="mono">{read.summary.backupDir}</span>, with the last 10 restores. Logos from dashboard-icons and the apps are found again.
               </span>
             </>
           )}

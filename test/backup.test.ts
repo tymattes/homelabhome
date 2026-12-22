@@ -9,7 +9,7 @@ import { LiveRunner } from '../src/server/live';
 import { LogoResolver } from '../src/server/logos';
 import { StatusMonitor } from '../src/server/status';
 import { KEEP_SNAPSHOTS, Store } from '../src/server/store';
-import type { RestoreSummary } from '../src/shared/types';
+import type { RestoreCheck, RestoreSummary } from '../src/shared/types';
 
 // A 1×1 PNG, enough for the upload checks to take it as an image.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -94,11 +94,12 @@ describe('backup', () => {
     const b = setup(`name: Elsewhere\nsections:\n  - name: Only\n    services:\n      - { name: Lone, url: http://lone }\n`);
     const dry = await restore(b.app, text, true);
     expect(dry.status).toBe(200);
-    const summary = (await dry.json()) as RestoreSummary;
+    const summary = (await dry.json()) as RestoreCheck;
     expect(summary).toEqual({
       now: { sections: 1, services: 1, uploads: 0, connected: 0, hosts: 0 },
       file: { sections: 2, services: 3, uploads: 1, connected: 1, hosts: 0, name: 'Test Lab', exportedAt: JSON.parse(text).exportedAt },
       problems: [],
+      backupDir: join(b.dir, 'backups'),
     });
     expect(b.store.board.name).toBe('Elsewhere'); // a dry run changes nothing
 

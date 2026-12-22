@@ -81,8 +81,17 @@ export function cardWidth(columns: number, tile = TILE): number {
   return columns * tile + (columns - 1) * TILE_GAP + FRAME;
 }
 
+/** Rows already counted, by the tiles and then the columns: planning asks for the same ones at every tile size. */
+const counted = new WeakMap<Span[], number[]>();
+
+function rowsFor(tiles: Span[], columns: number): number {
+  let known = counted.get(tiles);
+  if (!known) counted.set(tiles, (known = []));
+  return (known[columns] ??= gridRows(tiles, columns));
+}
+
 export function cardHeight(s: SectionSize, tile = TILE): number {
-  const rows = Math.max(1, gridRows(s.tiles, s.columns));
+  const rows = Math.max(1, rowsFor(s.tiles, s.columns));
   return FRAME + CARD_HEADER + TILE_GAP + rows * tile + (rows - 1) * TILE_GAP;
 }
 
@@ -150,10 +159,24 @@ function* splits(n: number, maxLanes: number): Generator<number[][]> {
   }
 }
 
+/**
+ * `measure`, once for each run of sections. The splits are thousands of ways to combine the
+ * same few hundred runs, so this is what keeps a board of many sections quick to plan.
+ */
+function oncePerRun<T>(measure: (lane: number[]) => T): (lane: number[]) => T {
+  const known: Map<number, T>[] = [];
+  return (lane) => {
+    const from = (known[lane[0]] ??= new Map<number, T>());
+    if (!from.has(lane.length)) from.set(lane.length, measure(lane));
+    return from.get(lane.length)!;
+  };
+}
+
 export function planBoard(sizes: SectionSize[], available: number, tile = TILE, maxLanes = 4): Plan {
+  const measured = oncePerRun((lane) => measureLane(lane.map((i) => sizes[i]), tile));
   let best: Plan | null = null;
   for (const lanes of splits(sizes.length, maxLanes)) {
-    const metrics = lanes.map((l) => measureLane(l.map((i) => sizes[i]), tile));
+    const metrics = lanes.map(measured);
     if (lanes.length > 1 && widthOf(metrics) > available) continue;
     if (!best || heightOf(metrics) < heightOf(best.metrics)) best = { lanes, metrics, tile };
   }
@@ -166,31 +189,37 @@ function stackLane(sizes: SectionSize[], columns: number, tile: number): LaneMet
   return { width: cardWidth(columns, tile), height, rows: sizes.map((_, j) => [j]), columns: sizes.map(() => columns) };
 }
 
+/** The widths at which one lane fits the height, and which of them it would like. Null when none does. */
+function laneOptions(cards: SectionSize[], height: number, tile: number): { fits: LaneMetrics[]; start: number } | null {
+  const wanted = Math.max(...cards.map((c) => c.columns));
+  const units = (c: SectionSize) => c.tiles.reduce((n, t) => n + t.cols, 0);
+  const least = height === Infinity ? wanted : Math.max(Math.min(wanted, 2), ...cards.flatMap((c) => c.tiles.map((t) => t.cols)));
+  const most = Math.max(wanted, ...cards.map(units));
+  const fits: LaneMetrics[] = [];
+  let start = 0;
+  for (let c = least; c <= most; c++) {
+    const m = stackLane(cards, c, tile);
+    if (m.height > height) continue;
+    if (c <= wanted) start = fits.length;
+    fits.push(m);
+  }
+  return fits.length ? { fits, start } : null;
+}
+
 /**
- * These lanes as stacks, at one tile size, inside `available` by `height`. Each lane is as
- * wide as its widest card would like, wider where it must be to fit the height, and
- * narrower where the height can spare it and the width can't. Null when they don't fit.
+ * These lanes as stacks, at one tile size, inside `available` px. `optionsOf` gives each
+ * lane's widths (laneOptions). Each lane is as wide as its widest card would like, wider
+ * where it must be to fit the height, and narrower where the height can spare it and the
+ * width can't. Null when they don't fit.
  */
-function fitLanes(sizes: SectionSize[], lanes: number[][], available: number, height: number, tile: number): Plan | null {
+function fitLanes(lanes: number[][], available: number, tile: number, optionsOf: (lane: number[]) => ReturnType<typeof laneOptions>): Plan | null {
   const options: LaneMetrics[][] = [];
   const chosen: number[] = [];
   for (const lane of lanes) {
-    const cards = lane.map((i) => sizes[i]);
-    const wanted = Math.max(...cards.map((c) => c.columns));
-    const units = (c: SectionSize) => c.tiles.reduce((n, t) => n + t.cols, 0);
-    const least = height === Infinity ? wanted : Math.max(Math.min(wanted, 2), ...cards.flatMap((c) => c.tiles.map((t) => t.cols)));
-    const most = Math.max(wanted, ...cards.map(units));
-    const fits: LaneMetrics[] = [];
-    let start = 0;
-    for (let c = least; c <= most; c++) {
-      const m = stackLane(cards, c, tile);
-      if (m.height > height) continue;
-      if (c <= wanted) start = fits.length;
-      fits.push(m);
-    }
-    if (!fits.length) return null;
-    options.push(fits);
-    chosen.push(start);
+    const o = optionsOf(lane);
+    if (!o) return null;
+    options.push(o.fits);
+    chosen.push(o.start);
   }
   const metrics = () => options.map((o, i) => o[chosen[i]]);
   while (widthOf(metrics()) > available) {
@@ -237,9 +266,10 @@ export function largestTile<T>(at: (tile: number) => T | null): T | null {
  */
 export function planSections(sections: Planned[], available: number, height = Infinity, spans?: Span[][]): Plan {
   const sizes = sections.map((s, i) => ({ columns: columnsOf(s), tiles: spans?.[i] ?? s.services.map(single) }));
+  const optionsAt = (h: number, tile: number) => (lane: number[]) => laneOptions(lane.map((i) => sizes[i]), h, tile);
   const stored = storedLanes(sections);
   if (stored) {
-    const at = (h: number) => largestTile((tile) => fitLanes(sizes, stored, available, h, tile));
+    const at = (h: number) => largestTile((tile) => fitLanes(stored, available, tile, optionsAt(h, tile)));
     const plan = at(height) ?? at(Infinity);
     if (plan) return plan;
   }
@@ -248,14 +278,31 @@ export function planSections(sections: Planned[], available: number, height = In
     largestTile((tile) => {
       const packed = planBoard(sizes, available, tile);
       if (!sizes.length || (widthOf(packed.metrics) <= available && heightOf(packed.metrics) <= height)) return packed;
+      const optionsOf = oncePerRun(optionsAt(height, tile));
       let best: Plan | null = null;
       for (const lanes of splits(sizes.length, 4)) {
-        const plan = fitLanes(sizes, lanes, available, height, tile);
+        const plan = fitLanes(lanes, available, tile, optionsOf);
         if (plan && (!best || heightOf(plan.metrics) < heightOf(best.metrics))) best = plan;
       }
       return best;
     });
   return fitted || planBoard(sizes, available);
+}
+
+/**
+ * All that a plan depends on besides the window, as text. The board is pushed again on every
+ * check and every live update, so it plans from this and only plans again when it changes.
+ */
+export function planKey(sections: Planned[], spans: Span[][]): string {
+  return JSON.stringify(sections.map((s, i) => [s.columns ?? 0, s.lane ?? 0, spans[i].map((t) => [t.cols, t.rows])]));
+}
+
+/** The plan for a `planKey`. */
+export function planFromKey(key: string, narrow: boolean, available: number, height: number): Plan {
+  const rows = JSON.parse(key) as [number, number, [number, number][]][];
+  const sections = rows.map(([columns, lane, tiles]) => ({ columns: columns || undefined, lane: lane || undefined, services: tiles }));
+  if (narrow) return planNarrow(sections);
+  return planSections(sections, available, height, rows.map(([, , tiles]) => tiles.map(([cols, r]) => ({ cols, rows: r }))));
 }
 
 // ---------------------------------------------------------------- on a phone

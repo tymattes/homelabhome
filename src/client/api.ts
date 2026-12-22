@@ -1,5 +1,5 @@
 import type { IntegrationDefinition, TestResult } from '../shared/integration';
-import type { AddressDisplay, AppState, HostInput, LayoutInput, ResolvedLogo, RestoreSummary, ServiceInput } from '../shared/types';
+import type { AddressDisplay, AppState, HostInput, LayoutInput, ResolvedLogo, RestoreCheck, RestoreSummary, ServiceInput } from '../shared/types';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -42,7 +42,7 @@ export const api = {
   resolveLogo: (q: { name: string; icon: string; url: string }) =>
     call<ResolvedLogo>('GET', `/api/logos/resolve?${new URLSearchParams({ name: q.name, icon: q.icon, url: q.url })}`),
   /** Read a backup file and say what it holds, changing nothing. */
-  checkBackup: (text: string) => send<RestoreSummary>('/api/restore?dryRun=1', text),
+  checkBackup: (text: string) => send<RestoreCheck>('/api/restore?dryRun=1', text),
   /** Replace the board with a backup's. */
   restore: (text: string) => send<{ summary: RestoreSummary; state: AppState }>('/api/restore', text),
   upload: async (file: File) => {

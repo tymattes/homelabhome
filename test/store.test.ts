@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { normaliseUrl, parseBoard, Store } from '../src/server/store';
+import { boardDoc, normaliseUrl, parseBoard, serialiseBoard, Store } from '../src/server/store';
 import { SEED_YAML } from '../src/server/seed';
 
 const fresh = () => new Store(join(mkdtempSync(join(tmpdir(), 'sw-store-')), 'services.yaml'));
@@ -172,6 +172,18 @@ describe('services.yaml', () => {
     expect(store.board.sections[0].services.map((s) => [s.name, s.url])).toEqual(all);
     store.rename('Saved');
     expect(urls()).toEqual(all);
+  });
+
+  it('reads the older names and the clearer ones alike, and writes the clearer ones', () => {
+    const file = (secondary: string, stopped: string, shown: string) =>
+      `addresses: ${shown}\nsections:\n  - name: A\n    services:\n      - { name: X, url: "http://x", ${secondary}: "http://192.0.2.1", check: false, kind: ${stopped} }\n`;
+    for (const [older, clearer] of [['name', 'main'], ['direct', 'secondary']]) {
+      const board = parseBoard(file('direct', 'shut-down', older));
+      expect(board).toMatchObject({ addresses: older, sections: [{ services: [{ direct: 'http://192.0.2.1', kind: 'shut-down' }] }] });
+      expect(parseBoard(file('secondary', 'stopped', clearer))).toEqual(board);
+      expect(boardDoc(board)).toMatchObject({ addresses: clearer, sections: [{ services: [{ secondary: 'http://192.0.2.1', check: false, kind: 'stopped' }] }] });
+      expect(parseBoard(serialiseBoard(board, ''))).toEqual(board);
+    }
   });
 
   it('says what it could not use', () => {

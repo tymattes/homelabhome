@@ -20,8 +20,8 @@ export interface Reach {
  * A service is up if either of its addresses works, and a click opens the first one that does.
  * Any reply is working, with one exception: a 502, 503 or 504 from the main address is a proxy
  * that can't reach the app, so the secondary one decides. If that says the same, it is the
- * app's own answer. The secondary address is `direct` here and in services.yaml, from when it
- * had to be the app's own.
+ * app's own answer. The secondary address is `direct` in the code, from when it had to be
+ * the app's own; services.yaml calls it `secondary:` (store.ts).
  */
 export function reachOf(svc: Addressed, results: Record<string, CheckResult>): Reach {
   const at = (status: Status): Reach => ({ status, href: svc.url, viaDirect: false });

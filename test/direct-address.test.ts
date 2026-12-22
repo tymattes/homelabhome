@@ -1,4 +1,4 @@
-// A service's secondary address (`direct:` in the file): when it is up, what the tile opens,
+// A service's secondary address (`secondary:` in the file, `direct` in the code): when it is up, what the tile opens,
 // which address live data reads, the addresses written on tiles, and the file.
 
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -123,11 +123,11 @@ const demo = (run: string[], tested: string[] = []): IntegrationModule => ({
 const send = (method: string, body: unknown) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 describe('the file and the API', () => {
-  it('saves direct:, checks both addresses, and drops it when cleared', async () => {
+  it('saves secondary:, checks both addresses, and drops it when cleared', async () => {
     const { app, store, asked } = setup();
     const base = { name: 'Jellyfin', url: NAME, section: 'Media' };
     expect((await app.request('/api/services', send('POST', { ...base, direct: '192.0.2.10:8096' }))).status).toBe(201);
-    expect(YAML.parse(readFileSync(store.path, 'utf8')).sections[0].services[0]).toEqual({ name: 'Jellyfin', url: NAME, direct: DIRECT });
+    expect(YAML.parse(readFileSync(store.path, 'utf8')).sections[0].services[0]).toEqual({ name: 'Jellyfin', url: NAME, secondary: DIRECT });
     expect(asked()).toEqual([NAME, DIRECT]);
     await app.request('/api/services/jellyfin', send('PUT', base));
     expect(store.board.sections[0].services[0].direct).toBeUndefined();

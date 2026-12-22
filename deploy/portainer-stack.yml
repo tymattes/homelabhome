@@ -26,9 +26,10 @@ services:
     #   SEED_BACKUP: /seed/board.json
     #   # or: SEED_FILE: /seed/services.yaml
     restart: unless-stopped
-    # The same check the image declares (Dockerfile HEALTHCHECK).
+    # The same check the image declares (Dockerfile HEALTHCHECK). $$ leaves the variable for
+    # the container to fill in, rather than Compose.
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:7171/api/state || exit 1"]
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:$${PORT:-7171}/api/state || exit 1"]
       interval: 30s
       timeout: 5s
       start_period: 10s

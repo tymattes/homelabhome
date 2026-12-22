@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { IntegrationDefinition } from '../../shared/integration';
 import { reachOf, type Addressed } from '../../shared/reach';
 import type { AppState, SectionView, ServiceView, Status } from '../../shared/types';
-import { CARD_GAP, cardWidth, NARROW_COLUMNS, narrowTile, planNarrow, planSections, TILE, TILE_GAP } from '../layout';
+import { CARD_GAP, cardWidth, NARROW_COLUMNS, narrowTile, planFromKey, planKey, TILE, TILE_GAP } from '../layout';
 import { arrange, moveTo, withLanes, type Drop } from '../reorder';
 import { spanOf } from '../span';
 import { tileStyle, useBoardRoom } from '../useBoardRoom';
@@ -49,10 +49,8 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder }
   // The stored lanes when cards have been arranged, else worked out. During a drag the
   // board keeps still; a section drag marks where the card will land.
   // On a phone: one lane, never planned, and the stored lanes left as they are.
-  const plan = useMemo(
-    () => (narrow ? planNarrow(planned) : planSections(planned, width, height, planned.map((s) => s.services.map((v) => spanOf(v, integrations))))),
-    [narrow, planned, width, height, integrations],
-  );
+  const key = planKey(planned, planned.map((s) => s.services.map((v) => spanOf(v, integrations))));
+  const plan = useMemo(() => planFromKey(key, narrow, width, height), [key, narrow, width, height]);
   const tile = narrow ? narrowTile(boardWidth) : plan.tile;
   const names = planned.map((s) => s.name);
   const laneNames = plan.lanes.map((lane) => lane.map((i) => names[i]));

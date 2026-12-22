@@ -27,17 +27,28 @@ export function normaliseUrl(raw: string): string {
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() || undefined : undefined);
 
+/** The names services.yaml uses where the code has kept older ones. Files with the older ones still read. */
+const FILE_KIND: Partial<Record<ServiceKind, string>> = { 'shut-down': 'stopped' };
+const FILE_DISPLAY: Partial<Record<AddressDisplay, string>> = { name: 'main', direct: 'secondary' };
+
+/** A value as the code names it, from either name the file may use. */
+function fromFile(names: Record<string, string>, v: unknown): unknown {
+  return Object.keys(names).find((k) => names[k] === v) ?? v;
+}
+
 const isDisplay = (v: unknown): v is AddressDisplay => ADDRESS_DISPLAYS.includes(v as AddressDisplay);
 
 const isKind = (v: unknown): v is ServiceKind => SERVICE_KINDS.includes(v as ServiceKind);
 
 /**
- * A service's kind as the file says it. `kind:` wins when it is one HomeLabHome knows.
+ * A service's kind as the file says it. `kind:` wins when it is one HomeLabHome knows
+ * (`stopped` is shut-down).
  * Otherwise a file from before kinds existed had only `check: false`, which the form
  * offered for things off the network, so that reads as external.
  */
 export function kindOf(raw: { kind?: unknown; check?: unknown }): ServiceKind {
-  if (isKind(raw.kind)) return raw.kind;
+  const kind = fromFile(FILE_KIND, raw.kind);
+  if (isKind(kind)) return kind;
   return raw.check === false ? 'external' : 'tracked';
 }
 
@@ -135,7 +146,7 @@ export function parseBoard(text: string, warn: (problem: string) => void = () =>
       }
       const url = urlOf(written, sname, warn);
       const svc: Service = { id: idFor(sname), name: sname, url, kind: kindOf(s) };
-      const direct = directOf(s.direct, url);
+      const direct = directOf(s.secondary ?? s.direct, url);
       if (direct) svc.direct = direct;
       const icon = str(s.icon);
       if (icon) svc.icon = icon;
@@ -155,7 +166,8 @@ export function parseBoard(text: string, warn: (problem: string) => void = () =>
     if (existing) existing.services.push(...services);
     else sections.push({ name, ...(columns ? { columns } : {}), ...(lane ? { lane } : {}), services });
   }
-  const addresses = isDisplay(doc.addresses) && doc.addresses !== 'none' ? doc.addresses : undefined;
+  const display = fromFile(FILE_DISPLAY, doc.addresses);
+  const addresses = isDisplay(display) && display !== 'none' ? display : undefined;
   const hosts = hostsOf(doc.hosts);
   return { name: str(doc.name) ?? 'HomeLabHome', ...(addresses ? { addresses } : {}), ...(hosts.length ? { hosts } : {}), sections };
 }
@@ -173,7 +185,7 @@ export const KEEP_SNAPSHOTS = 10;
 export function boardDoc(board: Board) {
   return {
     name: board.name,
-    ...(board.addresses ? { addresses: board.addresses } : {}),
+    ...(board.addresses ? { addresses: FILE_DISPLAY[board.addresses] ?? board.addresses } : {}),
     ...(board.hosts?.length
       ? {
           hosts: board.hosts.map((h) => ({
@@ -193,12 +205,12 @@ export function boardDoc(board: Board) {
         services: s.services.map((v) => ({
           name: v.name,
           url: v.url,
-          ...(v.direct ? { direct: v.direct } : {}),
+          ...(v.direct ? { secondary: v.direct } : {}),
           ...(v.icon ? { icon: v.icon } : {}),
           ...(v.logo ? { logo: v.logo } : {}),
           // `check: false` stays beside `kind:` so a HomeLabHome from before kinds still
           // leaves the service unchecked when it reads this file or a backup of it.
-          ...(v.kind === 'tracked' ? {} : { check: false, kind: v.kind }),
+          ...(v.kind === 'tracked' ? {} : { check: false, kind: FILE_KIND[v.kind] ?? v.kind }),
           ...(v.host ? { host: v.host } : {}),
           ...(v.integration ? { integration: { type: v.integration.type, ...v.integration.fields } } : {}),
         })),

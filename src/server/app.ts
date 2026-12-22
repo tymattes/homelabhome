@@ -5,7 +5,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
 import { liveAddress, savedAt } from '../shared/reach.js';
-import type { AppState, Board, BoardView, HostInput, LayoutInput, Service, ServiceInput } from '../shared/types.js';
+import type { AppState, Board, BoardView, HostInput, LayoutInput, RestoreCheck, Service, ServiceInput } from '../shared/types.js';
 import { applyRestore, backupFilename, makeBackup, MAX_BACKUP_BYTES, planRestore } from './backup.js';
 import { AppDetector } from './detect.js';
 import { jsonBody, jsonOnly, sameSiteOnly } from './guard.js';
@@ -257,7 +257,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     async (c) => {
       const plan = planRestore(await c.req.text(), store.board, logos.dir);
       const dry = c.req.query('dryRun');
-      if (dry !== undefined && dry !== '0' && dry !== 'false') return c.json(plan.summary);
+      if (dry !== undefined && dry !== '0' && dry !== 'false') return c.json({ ...plan.summary, backupDir: store.snapshotDir } satisfies RestoreCheck);
       applyRestore(plan, store, logos);
       return c.json({ summary: plan.summary, state: state() });
     },

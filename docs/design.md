@@ -468,8 +468,8 @@ Two principles hold either way: **draw the thing, not a bar about the thing**, a
 | Kind | Size | Examples |
 |---|---|---|
 | Generic | 1×1 | Its address, its Kuma dot and a launch button — what every service is until a type is picked |
-| Enriched, small | 2×1 | Pi-hole (built): blocking on or off, the share blocked with a bar, and the queries. Jellyfin (built): two streams with a bar each, transcodes first in orange; the counts beside the posters of what was last played when nothing plays, with a Recent button. A library scan is a few words in the header ("scanning 66%"), its bar in the panel: it is routine, and takes minutes. Immich: a block per phone, and which one is still uploading |
-| Enriched, large | 2×2 | TrueNAS (all three meters and uptime), Portainer (the misbehaving containers named, the rest counted), Uptime Kuma (the strip, with the failures named) |
+| Enriched, small | 2×1 | Pi-hole (built): blocking on or off, the share blocked with a bar, and the queries. Jellyfin (built): two streams with a bar each, transcodes first in orange; the counts beside the posters of what was last played when nothing plays, with a Recent button. A library scan is a few words in the header ("scanning 66%"), its bar in the panel: it is routine, and takes minutes. Portainer (built): the containers in trouble, each with its reason, then the latest changes in the rows left over. Immich: a block per phone, and which one is still uploading |
+| Enriched, large | 2×2 | TrueNAS (all three meters and uptime), Uptime Kuma (the strip, with the failures named) |
 
 **Pi-hole** (2026-12-22) is small. The question is *is it blocking, and is it doing
 anything*: the header says "blocking on", and the body gives the share blocked with a bar,
@@ -479,6 +479,29 @@ counts say *24 h*, not *today*: Pi-hole's quick summary is its last 24 hours, an
 since midnight would search its database on every run. Its button opens the top five blocked
 domains and top five clients, asked for every two minutes. Nothing on it turns blocking on
 or off. A short or phone tile drops the bar, and a count that doesn't fit whole.
+
+**Portainer** (2026-12-22) is small. The question is *is anything broken, and why; and did
+anything change while I wasn't looking*. It has three rows (two on a phone or a low tile):
+problems first, then the latest changes in whatever is left, so it is never blank. It was
+drawn large twice: with the containers' states it was half empty, and filling it took old news.
+
+- *A problem has its reason*: "restarted 14 times", "out of memory", "failing health check",
+  "exited, code 1". Docker's list gives only a state, so the few in trouble are asked about
+  one by one. A container that crashes in a loop reads "running" between crashes, so one that
+  has just started is asked about too.
+- *Stopped on purpose is only counted*: exit code 0, and 143, which many apps give on an
+  ordinary `docker stop`. 137 is a problem, since it can mean the memory ran out.
+- *A change* is a container that was created, started or stopped, whatever its age. A stack
+  that changed together is one row. It says "created", not "updated": Docker can't tell.
+- *An environment that doesn't answer* takes the first row, and the others still show.
+- *The panel* has the problems, five changes, then every container by stack with how long it
+  has been up. Stacks of one are gathered at the end. It says how many containers the token
+  can't see, because Portainer leaves them out without a word.
+- *Left out:* processor and memory (a request per container every time), ports and images. A
+  count of image updates is a possible next step.
+- The page gets names, stacks, states and ages, never labels or environment variables, and
+  every request is a GET. Portainer's community edition has no read-only token: one can do
+  whatever its user can.
 
 An integration earns the large size the same way it earns an enriched tile at all: only
 if the extra room answers a question you'd otherwise open the app for. With one answer,

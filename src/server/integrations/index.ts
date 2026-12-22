@@ -1,5 +1,6 @@
 import { jellyfin } from './jellyfin.js';
 import { pihole } from './pihole.js';
+import { portainer } from './portainer.js';
 import type { IntegrationModule } from './types.js';
 
 // Every integration HomeLabHome knows. How to add one: docs/integrations.md.
@@ -9,4 +10,4 @@ import type { IntegrationModule } from './types.js';
 // src/client/integrations/<id>.tsx (listed in src/client/integrations/index.ts under the
 // same id), and a test against a fake of the service. The form offers it where
 // `detect` recognises the app, and the board draws its tile once it has data.
-export const modules: IntegrationModule<unknown>[] = [jellyfin, pihole];
+export const modules: IntegrationModule<unknown>[] = [jellyfin, pihole, portainer];

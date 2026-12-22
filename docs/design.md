@@ -42,7 +42,7 @@ piece at a time, only when it is missed.
   the reverse proxy or DNS looks down and how many tiles are affected.
   It names both, since from here they look the same.
 - **Tiles can write their addresses out**, off by default: none, the name, the IP or both,
-  for the whole board, under Board in the gear's menu (`addresses:`). Each is a link of its
+  for the whole board, under Appearance in the gear's menu (`addresses:`). Each is a link of its
   own, so either way in is one click. The logo shrinks to make room, and the name is one
   line. A phone's tiles are too small for it, so they never do, and its menu leaves it out.
   A live tile writes them side by side on a line of their own, under its name and summary.
@@ -91,28 +91,45 @@ piece at a time, only when it is missed.
   Dragging is the only way to move a card: header buttons to step one place were tried
   and dropped (2026-12-18), as was keeping only the order with the columns always
   worked out, which left wide screens with every card in a row along the top.
-- **Moves are saved by Done and dropped by Cancel** (2026-12-21). Dragging tiles and
+- **Moves are saved by Done and put back by Undo moves** (2026-12-22). Dragging tiles and
   sections changes only the page until Done writes it, and closing the page with moves
-  unsaved asks first. Cancel does not undo what a form's own Save wrote, such as a new
-  or renamed service.
+  unsaved asks first. Undo moves leaves you in edit mode, and is off until something has
+  moved. It was called Cancel, which read as undoing everything, while what a window's own
+  Save wrote (a new or changed service, the board's name, its hosts) stays. Moves not saved
+  yet survive those saves, and still wait for Done.
 - **A window floats over the board, which stays in sight, dimmed.** The add/edit form
   and the restore window are centred over it; the page behind does not scroll, and a
   window taller than the screen scrolls inside itself between its heading and its
   buttons. Clicking the dimmed board does nothing, so a stray click never throws away
   what was typed: Close, Cancel and Escape are the ways out. (An opaque backdrop hid the
   board you were adding to, and was dropped in v1.1.)
-- **The top bar holds the name, the search field, the view switch and the gear, and
-  nothing else** (2026-12-21). This is deliberate and replaces v1's Add and Edit buttons: both are
-  occasional, while the switch is used every day and needed the room. They are now in
-  the gear's menu. The search field is in the middle of the window, whatever stands at either end. In edit mode the bar also shows a hint, Add
-  service, Cancel and Done, since that is when they are wanted. An empty board keeps its large
-  Add service button.
-- **Settings live behind the gear: for now Board, Appearance and Backup.** It
-  opens a small menu, not a page, so "no settings page" still holds for v1. Add service
-  stands alone at the top, as what the menu is opened for most; Edit board is under Board,
-  with the rest of what changes the board. Every row has an icon, so their words line up. Later settings join the menu as sections of their own, or the gear
-  opens a Settings page of its own.
-  A ⋯ was tried first and dropped, because it didn't say where restore was.
+- **The top bar holds the name, the search field, Edit board, the view switch and the gear**
+  (2026-12-22). One click on Edit board enters edit mode, with no dropdown in between, which
+  would add a click to every edit. On 2026-12-21 it was in the gear's menu with Add service,
+  to keep the bar to what is used every day; that hid the way to change the board behind a
+  gear that otherwise holds settings. The search field is in the middle of the window,
+  whatever stands at either end, until a small window needs that room. An empty board keeps
+  its large Add service button.
+- **Everything that changes the board is in edit mode** (2026-12-22). There the
+  whole bar is tinted purple, so it reads as a mode, and is grouped. On the left is what
+  changes the board: the name with a pen (click it to rename the board), Add service and
+  Manage hosts. At the far right, past a short hint and the view switch, is the way out:
+  Undo moves and Done. A second bar would push the board down just as a drag starts, and one
+  floating at the bottom would cover tiles, so the top bar changes instead. It says *Manage* hosts so as not to be a second button
+  called Hosts beside the switch. The search and the gear are gone while editing: that makes
+  the room, and keeps Restore away from moves not saved yet. Adding a service takes two clicks, as it
+  did from the menu, and leaves you in edit mode until Done. Under 1100px Edit board,
+  Manage hosts and Undo moves are icons, their words kept for screen readers and in the
+  tooltip; under 800px so is Add service, and the hint goes under 1200px.
+- **Settings live behind the gear: Appearance and Backup.** It opens a small menu, not a
+  page, so "no settings page" still holds for v1. Appearance has the theme, saved in the
+  browser, and Addresses on tiles, which only changes how tiles look but does so for
+  everyone; a line under each says which. Every row has an icon, so their words line up.
+  Later settings join the menu as sections of their own, or the gear opens a Settings page
+  of its own. A ⋯ was tried first and dropped, because it didn't say where restore was.
+- **Where there is no edit mode, the gear keeps what it holds.** On a phone, and on an empty
+  board, the menu starts with Add service, on its own, then Board: *Rename board…* and
+  *Hosts…*.
 - **Light mode is a choice in the menu** (2026-12-21). Appearance › Theme is Dark or Light;
   dark is the default. It belongs to the browser, like the Categories and Hosts switch, not
   to `services.yaml`: a wall screen and a laptop can differ. The menu stays open on a choice,
@@ -120,13 +137,14 @@ piece at a time, only when it is missed.
   mode one that would vanish (most of its visible pixels near white or pale grey, under 1.5:1 on the tile, such as
   Portainer's white P) keeps a dark plate under it. The page works that out itself
   (`logoPlate.ts`), so it covers app icons and uploads too, which have no second variant.
-- **The board's name changes from the menu.** Board › *Rename board…* opens a small
+- **The board's name changes in edit mode**, by clicking it; on a phone or an empty board,
+  from the gear's *Rename board…*. Either opens a small
   window with one field, filled with the name now and selected, so typing replaces it.
   Save writes the `name:` line in `services.yaml`, and the top bar and the browser tab
   follow; Cancel, Close and Escape leave it as it was. A blank name is refused in words
   under the field, with Save off until there is one; spaces at either end are dropped
   and runs of them closed up, and the window takes at most 60 characters. A hand edit
-  of `name:` keeps working, and the menu does not limit what was written by hand.
+  of `name:` keeps working, and the window does not limit what was written by hand.
 - **The board comes out and goes back as one file.** The Backup section has
   *Download backup* and *Restore from backup…*. A backup is JSON
   (`homelabhome-backup-YYYY-MM-DD.json`): the board's name, its sections, services and hosts,
@@ -143,8 +161,8 @@ piece at a time, only when it is missed.
   logo and names cut at two lines. The sections come in the wide board's order, its
   columns read one after another, and the phone never writes `lane:`, so the columns
   dragged on a wide screen survive. The top bar keeps the mark, the name (cut short if
-  it must be) and the gear, with Add service in its menu; the view switch is the first
-  row of the page. There is no Edit on a phone, since arranging is by dragging and that
+  it must be) and the gear, with Add service, Rename and Hosts in its menu; the view switch is the first
+  row of the page. There is no Edit board on a phone, since arranging is by dragging and that
   is done on a wider screen. The add/edit window
   becomes a sheet that fills the screen: the tile preview above the fields, the fields
   stacked, and the buttons pinned to the bottom. Touch targets are at least 44px, fields
@@ -184,6 +202,9 @@ it run on", which is the question when a machine is down.
 - **A switch, not a second board.** Categories | Hosts flips the one set of tiles between
   the two groupings, live tiles and written-out addresses included. The choice is kept by
   each browser, and starts at Categories.
+- **The switch says what it does** (2026-12-22). It starts with "Group by", inside the same pill, as the two
+  words alone could be pages or filters, and each half has a tooltip. The words show from
+  1360px and not in edit mode, where the bar needs the room; the tooltips are always there.
 - **A host can sit inside another**, drawn as a box in a box: NAS, then TrueNAS apps, then
   Portainer. A machine shows its own services in a column on the left and its boxes on the
   right; when there isn't room, and on a phone, the boxes go under them.

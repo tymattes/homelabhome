@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
 import { namesDown } from '../shared/reach';
 import type { AppState, SectionView, ServiceView } from '../shared/types';
@@ -7,7 +7,7 @@ import { Board, statusOf } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
 import { HostsWindow, type HostsScreen } from './components/HostsWindow';
 import { SettingsMenu } from './components/SettingsMenu';
-import { BrandMark, PlusIcon } from './components/icons';
+import { BrandMark, HostIcon, PenIcon, PlusIcon, UndoIcon } from './components/icons';
 import { RenameWindow } from './components/RenameWindow';
 import { RestoreWindow } from './components/RestoreWindow';
 import { SearchQuery } from './components/Marked';
@@ -60,7 +60,7 @@ export function App() {
     if (state) document.title = state.board.name;
   }, [state?.board.name]);
 
-  // Edit mode's moves are kept here until Done writes them; Cancel forgets them. `base` is
+  // Edit mode's moves are kept here until Done writes them; Undo moves forgets them. `base` is
   // the saved board they were made on, so a change saved meanwhile can be told from a move.
   const [moves, setMoves] = useState<{ base: SectionView[]; sections: SectionView[] } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -77,28 +77,52 @@ export function App() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [unsaved]);
 
-  const stopEditing = () => {
-    setMoves(null);
-    setProblem(null);
-    setEditing(false);
-    document.getElementById('settings-button')?.focus();
+  // Edit board and the buttons it brings take each other's place, so focus is handed over once
+  // the other is drawn: to the name on the way in, and back to Edit board on the way out. Only
+  // for the keyboard (a click with no detail): after a mouse the ring would look like a field
+  // waiting to be typed in.
+  const editButton = useRef<HTMLButtonElement>(null);
+  const nameButton = useRef<HTMLButtonElement>(null);
+  const doneButton = useRef<HTMLButtonElement>(null);
+  const handFocus = useRef(false);
+  useEffect(() => {
+    if (!handFocus.current) return;
+    handFocus.current = false;
+    (editing ? nameButton : editButton).current?.focus();
+  }, [editing]);
+
+  const startEditing = (e: MouseEvent) => {
+    handFocus.current = e.detail === 0;
+    setQuery('');
+    setEditing(true);
   };
 
-  const finishEditing = async () => {
+  const undoMoves = (e: MouseEvent) => {
+    setMoves(null);
+    setProblem(null);
+    // The button goes dim with nothing left to undo, which would drop the keyboard's place.
+    if (e.detail === 0) doneButton.current?.focus();
+  };
+
+  const finishEditing = async (e: MouseEvent) => {
+    const byKeyboard = e.detail === 0;
     if (unsaved) {
       setSaving(true);
       setProblem(null);
       try {
         setState(await api.layout({ sections: layoutOf(arranged!.board.sections) }));
-      } catch (e) {
-        // Still in edit mode, with the moves kept, to try again or cancel.
-        setProblem(`Your moves aren't saved. ${(e as Error).message}`);
+      } catch (err) {
+        // Still in edit mode, with the moves kept, to try again or undo.
+        setProblem(`Your moves aren't saved. ${(err as Error).message}`);
         return;
       } finally {
         setSaving(false);
       }
     }
-    stopEditing();
+    handFocus.current = byKeyboard;
+    setMoves(null);
+    setProblem(null);
+    setEditing(false);
   };
 
   // Never in edit mode: a move made on part of the board would be saved as the whole of it.
@@ -118,14 +142,18 @@ export function App() {
   let hint: string | null = null;
   if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
   else if (problem) hint = problem;
-  else if (editing && view === 'hosts') hint = 'Click a tile or a host to edit it. Drag tiles in Categories.';
-  else if (editing) hint = 'Drag a tile, or a section by its header, to move it. Click a tile to edit it.';
+  else if (editing && view === 'hosts') hint = 'Click to edit. Drag tiles in Categories.';
+  else if (editing) hint = 'Drag to move, click to edit';
 
   const hintLine = hint && (
     <span className={connected && !problem ? 'hint edit-hint' : 'hint'} title={hint}>
       {hint}
     </span>
   );
+
+  const add = () => setForm({ mode: 'add' });
+  const rename = () => setForm({ mode: 'rename' });
+  const manageHosts = () => setForm({ mode: 'hosts', start: { mode: 'list' } });
 
   const viewSwitch = (
     <ViewSwitch
@@ -147,53 +175,80 @@ export function App() {
           <div className="brand">
             <BrandMark />
           </div>
-          <h1>{state.board.name}</h1>
-          {!editing && hintLine}
+          <h1>
+            {editing ? (
+              <button type="button" ref={nameButton} className="board-name" title="Rename the board" onClick={rename}>
+                <span>{state.board.name}</span>
+                <span className="visually-hidden">, rename the board</span>
+                <PenIcon size={15} color="var(--primary)" />
+              </button>
+            ) : (
+              state.board.name
+            )}
+          </h1>
+          {/* What changes the board, beside its name. The windows save as they go; moves wait for Done. */}
+          {editing && (
+            <>
+              <span className="bar-line" aria-hidden="true" />
+              <button type="button" className="btn btn-add" title="Add a service" onClick={add}>
+                <PlusIcon />
+                <span className="btn-label">Add service</span>
+              </button>
+              <button type="button" className="btn btn-bar" title="Manage hosts" onClick={manageHosts}>
+                <HostIcon />
+                <span className="btn-label">Manage hosts</span>
+              </button>
+              <div className="spacer" />
+            </>
+          )}
+          {hintLine}
         </div>
         {!narrow && search}
         <div className="bar-end">
           <div className="spacer" />
-          {editing && hintLine}
-          {/* Only in edit mode: otherwise both live in the gear's menu. */}
+          {!narrow && !empty && !editing && (
+            <button type="button" ref={editButton} className="btn btn-bar" title="Edit board" onClick={startEditing}>
+              <PenIcon />
+              <span className="btn-label">Edit board</span>
+            </button>
+          )}
+          {!narrow && viewSwitch}
+          {/* The way out, at the far end. */}
           {editing && (
             <>
-              <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
-                <PlusIcon />
-                Add service
+              <span className="bar-line" aria-hidden="true" />
+              <button
+                type="button"
+                className="btn btn-bar"
+                disabled={!unsaved || saving}
+                title="Undo moves: puts moved tiles and sections back. Anything else is already saved, and stays."
+                onClick={undoMoves}
+              >
+                <UndoIcon />
+                <span className="btn-label">Undo moves</span>
               </button>
-              <button type="button" className="btn btn-cancel" disabled={saving} title="Leave edit mode and put moved tiles and sections back" onClick={stopEditing}>
-                Cancel
-              </button>
-              <button type="button" className="btn btn-done" disabled={saving} onClick={finishEditing}>
+              <button type="button" ref={doneButton} className="btn btn-done" disabled={saving} onClick={finishEditing}>
                 Done
               </button>
             </>
           )}
-          {!narrow && viewSwitch}
-          <SettingsMenu
-            addresses={state.board.addresses ?? 'none'}
-            onAddresses={(a) => {
-              setProblem(null);
-              api.showAddresses(a).then(setState, (e) => setProblem(e.message));
-            }}
-            theme={theme}
-            onTheme={(t) => {
-              setTheme(t);
-              setThemeState(t);
-            }}
-            onAdd={() => setForm({ mode: 'add' })}
-            onEditBoard={
-              narrow || empty || editing
-                ? undefined
-                : () => {
-                    setQuery('');
-                    setEditing(true);
-                  }
-            }
-            onRename={() => setForm({ mode: 'rename' })}
-            onHosts={() => setForm({ mode: 'hosts', start: { mode: 'list' } })}
-            onRestore={() => setForm({ mode: 'restore' })}
-          />
+          {/* Gone while editing: it makes room, and keeps Restore away from moves not saved yet. */}
+          {!editing && (
+            <SettingsMenu
+              addresses={state.board.addresses ?? 'none'}
+              onAddresses={(a) => {
+                setProblem(null);
+                api.showAddresses(a).then(setState, (e) => setProblem(e.message));
+              }}
+              theme={theme}
+              onTheme={(t) => {
+                setTheme(t);
+                setThemeState(t);
+              }}
+              board={narrow || empty ? { onAdd: add, onRename: rename, onHosts: manageHosts } : undefined}
+              onRestore={() => setForm({ mode: 'restore' })}
+            />
+          )}
         </div>
       </header>
 
@@ -218,7 +273,7 @@ export function App() {
           <div className="empty">
             <h2>Nothing on the board yet</h2>
             <p>Add a service: a name and an address are enough. HomeLabHome finds its logo and checks whether it is up.</p>
-            <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
+            <button type="button" className="btn btn-add" onClick={add}>
               <PlusIcon />
               Add service
             </button>

@@ -10,7 +10,8 @@ The rules behind this are in [`design.md`](design.md) ("The integration contract
 - **The address is shared.** A module never asks for it again. When the service has a
   secondary address, the module is given whichever of the two is an IP, then the secondary,
   so live data outlasts a proxy.
-- **Secrets stay on the server.** The browser never calls the service; the server does,
+- **Secrets stay on the server**, and a saved one is only sent to an address the service
+  already has. The browser never calls the service; the server does,
   and hands the page only what the tile draws. Images go through the server too.
 - **Live data never decides the dot.** The dot is still the address check. A failed
   fetch shows on the tile in words, and the tile falls back to its plain self.
@@ -54,7 +55,9 @@ export const myapp = defineModule<MyAppData>({
     ask: async (ctx) => (await ctx.json<{ app?: string }>('/api/public')).app === 'My App',
   },
   async test(ctx) {
-    const info = await ctx.json<{ version: string }>('/api/version', { headers: { 'X-Api-Key': ctx.fields.apiKey } });
+    const info = await ctx.json<{ app?: string; version: string }>('/api/version', { headers: { 'X-Api-Key': ctx.fields.apiKey } });
+    // The key worked, but on what? Only this app may be connected as this app.
+    if (info.app !== 'My App') throw new IntegrationError("answered, but doesn't look like My App");
     return { ok: true, version: info.version };
   },
   fetch: {
@@ -136,7 +139,7 @@ whole tile as the link to the app, the logo and name, the dot, the expand button
   rest of the tile opens the app.
 - Show the exceptions and count the rest. Sort what matters first (Jellyfin lists
   transcodes first).
-- Colours come from the theme: purple for the ordinary, orange (`#ffb86c`) for "worth
+- Colours come from the theme: purple for the ordinary, orange (`var(--warn)`) for "worth
   a look", cyan (`var(--info)`) for news, red only for broken. Every state also says so
   in words.
 - `src/client/integrations/format.ts` has `timeLeft`, `ago`, `lengthOf`, `lengthAgo`, `count` and
@@ -147,7 +150,7 @@ whole tile as the link to the app, the logo and name, the dot, the expand button
 ## 4. The test
 
 ```ts
-const svc = await fakeService({ 'GET /api/version': { version: '2.1' }, 'GET /api/queue': [...] });
+const svc = await fakeService({ 'GET /api/version': { app: 'My App', version: '2.1' }, 'GET /api/queue': [...] });
 const data = await myapp.fetch.run(contextFor(svc.url, { apiKey: 'k' }, myapp));
 expect(svc.requests[0].headers['x-api-key']).toBe('k');
 ```

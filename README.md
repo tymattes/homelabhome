@@ -1,130 +1,228 @@
-# homelabhome
+# HomeLabHome
 
-A self-hosted dashboard for a homelab: every service as a tile, with the ones worth
-watching showing live data in place. Intended to run in Docker on the LAN.
+A self-hosted dashboard for a homelab: every service is a tile with its logo, a link and
+whether it answers. Tiles for apps HomeLabHome knows can show live data too. It runs as one
+Docker container, on your own network.
 
-Homelab first — Proxmox/TrueNAS, Portainer, Home Assistant, Jellyfin, Pi-hole, UniFi
-and the rest — with off-site services (Vercel, Supabase, Tailscale, GitHub) in a
-smaller launcher alongside them.
+![The demo board: 23 services in four sections, each with its logo and a status dot](docs/images/board.png)
 
-## Status
+*The demo board. Its addresses are made up, and so are the statuses in this picture: on a
+fresh install most of its tiles say "no reply".*
 
-**v1 is built**: one board of logo tiles, each checked by HomeLabHome itself. Live tiles
-have started: **Jellyfin** (what is playing, who is watching and why a stream is
-transcoding), **Pi-hole** 6 (whether it is blocking, and how much) and **Portainer** 2
-(which containers are in trouble and why, and the latest to change). The rest of what
-the design marks *Later* is still design only.
+- **It checks each address itself**, once a minute. Up is a green dot; anything else says so
+  in words.
+- **Logos are found for you**, from the service's name or from the app itself.
+- **Group by category or by host**: the same tiles by section, or by the machine they run on.
+- **Search** filters the board as you type, by name, section, host, IP or address. Press `/`.
+- **Live tiles** for Jellyfin (what is playing, and why a stream is transcoding), Pi-hole 6
+  (whether it is blocking, and how much) and Portainer 2 (which containers are in trouble,
+  and why).
+- **Two addresses per service**, for an app behind a reverse proxy: the tile opens the first
+  that works.
+- **Everything is in one file**, `services.yaml`. Edit it by hand or from the page.
+- **Backup and restore** as one JSON file. Dark and light, desktop and phone.
 
-## Running it
+It has no sign-in, so it is only for a trusted home network. Read [Security](#security) first.
+
+## Install
+
+You need Docker with Compose. The image is built for `linux/amd64` and `linux/arm64`.
 
 ```sh
-docker compose up -d --build
+curl -fLO https://raw.githubusercontent.com/tymattes/homelabhome/main/deploy/compose.yml
+docker compose up -d
 ```
 
-Then open <http://localhost:7171>. The first start writes `services.yaml` to the `/data`
-volume; edit it there, or from the board with Edit board in the top bar.
-Logos are cached next to it in `/data/logos`. Unless you give it your own board (below), that first
-`services.yaml` is a demo board: 23 common self-hosted apps at documentation addresses
-(`192.0.2.x`, `*.example.lan`), so none of them answer and most dots read "no reply".
+Then open `http://<your server>:7171`. The first start puts a demo board in the `/data`
+volume. Change it with **Edit board** in the top bar, or
+[start with your own](#start-with-your-own-board).
 
-**Edit board**, in the top bar, is where the board changes: drag tiles and sections, click a
-tile to change it, click the board's name to rename it, add a service, or manage its hosts.
-Done keeps the moves and Undo moves puts them back; everything else is saved as you do it. A phone
-and an empty board have no edit mode, so there Add service, Rename and Hosts are in the
-gear's menu.
+### Portainer
 
-The gear at the right of the top bar holds the settings: Appearance, which is dark or light
-and which addresses the tiles write out (none, the main one, the second or both), and
-Backup, which downloads the whole board as one JSON file (services, hosts, integration
-keys and uploaded logos, so keep it somewhere safe) and restores one. A restore shows what
-the file holds before it changes anything, and copies the current `services.yaml` to
-`/data/backups/` first, keeping the last 10.
+Stacks › Add stack › Web editor: paste [`deploy/portainer-stack.yml`](deploy/portainer-stack.yml)
+and deploy it.
+
+### Update
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+In Portainer: Stacks › homelabhome › Editor › **Update the stack**, with **Re-pull image** on.
+The board is on the volume and is kept.
+
+`latest` follows the `main` branch. To stay on one build, use a version tag (such as `v1.2.3`,
+once there are releases) or a short commit SHA in place of `latest`. Download a backup (gear ›
+Backup) before going back to an older version: it may not know everything in a newer file.
+
+### A server with no internet
+
+Build the image on a machine that has it, from a checkout, and carry it over:
+
+```sh
+docker buildx build --platform linux/amd64 -t homelabhome:latest --load .   # or linux/arm64
+docker save homelabhome:latest | gzip > homelabhome.tar.gz
+# on the server:
+gunzip -c homelabhome.tar.gz | docker load
+```
+
+Then use `homelabhome:latest` as the image. In Portainer that is Images › Import, then
+`HOMELABHOME_IMAGE` set to it, with **Re-pull image** off.
 
 ### Behind a reverse proxy
 
-A service can also have a **secondary address**, another way to reach the same app. Behind a
-proxy (Caddy, Traefik, nginx) that is its own IP and port, written `direct:` in the file:
+HomeLabHome needs a host name or port of its own: it can't run under a sub-path such as
+`example.com/home/`. The proxy has to pass the `Host` header on unchanged, or changes made
+from the page can be refused as coming from another site. Caddy and Traefik do so already; nginx needs
 
-```yaml
-      - name: Jellyfin
-        url: https://jellyfin.example.lan
-        direct: http://192.0.2.10:8096
+```nginx
+proxy_set_header Host $http_host;
+proxy_buffering off;   # updates are pushed to the page as they happen
 ```
 
-Both are checked. The tile is up if either works and opens the first one that does; when
-that is the secondary, it says "2nd address". One exception: a 502, 503 or 504 from the main
-address doesn't count as working unless the secondary gives one too, since it usually means
-the proxy can't reach the app. The two can be in either order. HomeLabHome itself is best opened by
-its IP, so that it is there when the proxy isn't.
+It is best opened by its IP all the same, so that it is there when the proxy isn't.
 
-### Hosts: the board by machine
+## Configuration
 
-The switch in the top bar flips between **Categories**, your sections, and **Hosts**, the
-same tiles grouped by the machine they run on. Each browser remembers its choice. List
-the machines from Edit board › Manage hosts or in `services.yaml`:
+### On the page
+
+**Edit board** is where the board changes: drag tiles and sections, click a tile to change it,
+click the board's name to rename it, add a service, or manage its hosts. **Done** keeps the
+moves and **Undo moves** puts them back; everything else is saved as you do it. A phone and an
+empty board have no edit mode, so Add service, Rename and Hosts are in the gear's menu there.
+
+The **gear** has the theme, which addresses the tiles write out, and backup and restore. A
+restore shows what the file holds before it changes anything, and first copies the current
+`services.yaml` to `backups/` on the volume, keeping the last 10.
+
+### Environment variables
+
+| Variable | Default | |
+|---|---|---|
+| `PORT` | `7171` | The port inside the container. If you change it, change the second number under `ports:` too |
+| `CHECK_INTERVAL_SECONDS` | `60` | How often each address is requested: a plain number, 10 to 86400. A lower one is raised to 10 |
+| `DATA_DIR` | `/data` | Where everything is kept: `services.yaml`, `logos/`, `backups/`, and `apps.json`, which app was found at each address |
+| `SEED_BACKUP` | | A backup file to fill an empty volume from ([below](#start-with-your-own-board)) |
+| `SEED_FILE` | | A `services.yaml` to fill an empty volume from |
+
+An empty value is the same as none. One that makes no sense stops the start, with the reason
+in the log.
+
+### services.yaml
+
+It is on the volume, at `/data/services.yaml`. Changes made by hand show up within a couple
+of seconds. If the file can't be read, the last good board stays and the log says why.
 
 ```yaml
+name: My homelab
+addresses: both
 hosts:
   - name: NAS
     address: 192.0.2.10
     detail: TrueNAS, 4-bay
-  - name: TrueNAS apps
+  - name: Apps
     in: NAS
-  - name: Mini PC
-    address: 192.0.2.11
-
 sections:
-  - name: Tools
+  - name: Media
+    columns: 2
     services:
       - name: Jellyfin
         url: https://jellyfin.example.lan
-        direct: http://192.0.2.10:8096
-        host: TrueNAS apps
+        secondary: http://192.0.2.10:8096
+        host: Apps
+        integration:
+          type: jellyfin
+          apiKey: your-key
+      - name: Old NAS
+        url: 192.0.2.12
+        check: false
+        kind: stopped
 ```
+
+**At the top**
 
 | Key | |
 |---|---|
-| `name` | What you call it. Needed, and used once |
+| `name` | The board's name, in the top bar and the browser tab |
+| `addresses` | Which addresses the tiles write out: `main`, `secondary` or `both`. Leave it out for none |
+| `hosts` | The machines, for the Hosts view. Optional |
+| `sections` | The cards, in order |
+
+**A section**
+
+| Key | |
+|---|---|
+| `name` | Needed |
+| `columns` | How many tiles across it would like to be, 1 to 4. The board may draw it wider or narrower to fit the window |
+| `lane` | Which column of the board it sits in, from 1. Dragging a section sets it on all of them; take it off all of them to have the columns worked out |
+| `services` | Its tiles, in order. A section with none isn't shown |
+
+**A service**
+
+| Key | |
+|---|---|
+| `name` | Needed |
+| `url` | Needed: the main address. `http://` is assumed if you leave the scheme out |
+| `secondary` | Another way to reach the same app, such as its IP and port ([below](#two-addresses)) |
+| `kind` | `tracked`, the default, is checked. `stopped` is on your network but off on purpose. `external` is off your network. Neither of those is checked |
+| `check` | `check: false` is written beside `stopped` and `external` for older versions. On its own it means `external` |
+| `icon` | A [dashboard-icons](https://dashboardicons.com) name, when the logo found is the wrong one |
+| `logo` | An uploaded image. The form sets it |
+| `host` | The host it runs on, by name. Left out, it is placed by its address |
+| `integration` | Live data, below |
+
+**`integration:`** has a `type` and that app's key. The form fills it in, and tests the
+connection, when it finds one of these apps at the address:
+
+| `type` | Key | Where to find it |
+|---|---|---|
+| `jellyfin` | `apiKey` | Dashboard › API Keys |
+| `pihole` | `password` | Pi-hole 6, Settings › Web interface / API, in Expert mode › Configure app password |
+| `portainer` | `token` | My account › Access tokens. It can do whatever its user can; HomeLabHome only reads |
+
+**A host**
+
+| Key | |
+|---|---|
+| `name` | Needed, and used once |
 | `address` | Its IP or hostname. Services at that address go there by themselves |
 | `detail` | Shown beside the address |
 | `in` | The host it sits inside, drawn as a box within it |
 
-A service goes to the first of these that fits:
+Older names still work, and are changed to the new ones by the next save from the page:
+`direct:` for `secondary:`, `kind: shut-down` for `stopped`, and `addresses: name` or `direct`
+for `main` or `secondary`.
 
-1. its own `host:`, if there is a host of that name (**Runs on** in its form, or a tick
-   under **What runs here** in the host's);
+### Two addresses
+
+Behind a proxy (Caddy, Traefik, nginx), give a service its own IP and port as `secondary:`.
+Both are checked. The tile is up if either works and opens the first one that does; when that
+is the secondary, it says "2nd address". One exception: a 502, 503 or 504 from the main address
+doesn't count as working unless the secondary gives one too, since it usually means the proxy
+can't reach the app. The two can be in either order.
+
+### Which host a service goes to
+
+The first of these that fits:
+
+1. its own `host:`, if there is a host of that name;
 2. **Off network**, if it is external;
-3. the host whose `address` is in either its `url:` or its `direct:`. If they match two
-   hosts, an IP beats a name, and then `direct:` beats `url:`;
+3. the host whose `address` is in its `url:` or `secondary:`. If they match two hosts, an IP
+   beats a name, and then `secondary:` beats `url:`;
 4. **Unplaced**.
 
-Addresses are compared as written and names are never looked up: behind a reverse proxy
-they would all lead to the proxy. So a service opened by a proxied name needs its IP as
-`direct:` or a `host:` to be placed. Hosts with nothing on them are not drawn. A `host:` or `in:`
-that names no host is ignored and kept in the file, and `hosts:` is optional altogether.
+Names are never looked up: behind a reverse proxy they would all lead to the proxy. So a
+service opened by a proxied name needs its IP as `secondary:`, or a `host:`. Hosts with nothing
+on them aren't drawn. A `host:` or `in:` that names no host is ignored and kept in the file.
 
-| Setting | Default | |
-|---|---|---|
-| `PORT` | `7171` | |
-| `DATA_DIR` | `/data` | `services.yaml`, the logo cache, and which app was found at each address (`apps.json`) |
-| `CHECK_INTERVAL_SECONDS` | `60` | how often each address is requested |
-| `SEED_BACKUP` | | a backup file to fill an empty volume from (below) |
-| `SEED_FILE` | | a `services.yaml` to fill an empty volume from (below) |
+### Start with your own board
 
-### Your own board on an empty volume
+When the volume has no `services.yaml`, the first start writes one from, in order:
 
-When `DATA_DIR` has no `services.yaml`, the first start writes one from, in order:
-
-1. **`SEED_BACKUP`**, if set: a backup file, the JSON that gear › Backup (or
-   `GET /api/backup`) downloads. The services, their sections and hosts, integration keys
-   and uploaded logos all come across.
-2. **`SEED_FILE`**, if set: a `services.yaml`, copied as it is.
+1. **`SEED_BACKUP`**: a backup file, from gear › Backup. Services, hosts, keys and uploaded
+   logos all come across.
+2. **`SEED_FILE`**: a `services.yaml`, copied as it is.
 3. Otherwise the demo board.
-
-Both files are only read, so mount them read-only. Once `services.yaml` exists they are
-never read again: the volume is the board from then on, and taking the variable away
-changes nothing. If a variable is set but its file is missing or isn't a board,
-HomeLabHome stops with the reason rather than writing the demo board in its place.
 
 ```yaml
     volumes:
@@ -134,115 +232,57 @@ HomeLabHome stops with the reason rather than writing the demo board in its plac
       SEED_BACKUP: /seed/board.json
 ```
 
-Keep your own board files in `local/`, which git ignores. To develop against a copy of
-a running board:
+Once `services.yaml` exists they are never read again. If one is set but its file is missing
+or isn't a board, HomeLabHome stops with the reason. On a board that is already running, use
+gear › Restore from backup instead.
+
+### Logos
+
+A logo is looked for in the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons)
+set by the service's name, then at the app itself. Failing both, the tile shows initials. An
+uploaded image overrides all of it.
+
+The dashboard-icons set comes from the jsDelivr CDN (`cdn.jsdelivr.net`). The server fetches
+it, not your browser, and asks for icons by name; no address of yours is sent. What it finds is
+kept on the volume, so without internet the logos you have stay, and a new service gets the
+app's own icon or its initials until the CDN can be reached.
+
+### Limits
+
+- **Saving from the page rewrites `services.yaml`.** Comments are lost, except those at the
+  top of the file, and so are keys HomeLabHome doesn't know, sections with no services, and
+  services with no name or no address.
+- **No sub-path.** It has to be at the root of its host name or port.
+
+## Security
+
+**HomeLabHome is for trusted home networks only. Never expose it to the internet**, by a port
+forward, a tunnel or a public reverse proxy. To reach it from outside, use a VPN.
+
+There is no password and no accounts, on purpose. **Anyone who can reach the port can change
+the board, and can download every key saved in it, in plain text**, since a backup holds them.
+Treat a backup file, and the volume, as you would the keys themselves.
+
+What it does do:
+
+- Saved keys are never shown on the page, and the browser never talks to your apps: the server
+  does.
+- A saved key is only sent to an address the service already has. At a new one you enter it again.
+- Requests that come from another website are refused, so a page someone on your network opens
+  can't change the board behind their back.
+
+It accepts self-signed certificates from your services, without checking who signed them.
+
+## Development
 
 ```sh
-npm run board:pull -- http://<server>:7171   # saves local/board.json, seeds ./data from it
-npm run dev                                   # shows that board
+npm install
+npm run dev     # the page on http://localhost:5173, the server on 7171
 ```
 
-`board:pull` leaves an existing `./data` alone; add `--replace` to move it aside to
-`data.before-<time>/` first. The address is only an argument, so it never ends up in a
-tracked file.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the checks to run and where the code is.
+[docs/integrations.md](docs/integrations.md) says how to add a live tile, and
+[docs/design.md](docs/design.md) what was decided and why. `docker compose up -d --build`
+runs the image built from a checkout.
 
-To develop: `npm install`, then `npm run dev` (the server on 7171 with `./data`, the page
-on <http://localhost:5173>). If a HomeLabHome is already on 7171, `PORT=7272 npm run dev`
-moves the server, and the page follows it. `npm test` and `npm run typecheck` check it; CI runs both
-on every pull request. One of the tests reads every tracked file and fails on a private
-or LAN address (10/8, 172.16/12, 192.168/16, 100.64/10, a `.lan` or `.local` name):
-examples use `192.0.2.x` and `*.example.lan`, and real boards stay in `local/`.
-
-| Path | What it is |
-|---|---|
-| `src/server` | Hono: `services.yaml` (`store.ts`), the address check (`status.ts`), which app is at an address (`detect.ts`), logos (`logos.ts`), backup and restore (`backup.ts`), the API (`app.ts`) |
-| `src/client` | React: the board by category and by host, its tiles, and the add/edit, hosts and restore windows |
-| `src/shared` | Types both sides use, which host a service belongs to (`hosts.ts`), and the integration contract |
-| `src/server/integrations`, `src/client/integrations`, `src/shared/integrations` | Integration modules, one per app: Jellyfin, Pi-hole and Portainer so far. [docs/integrations.md](docs/integrations.md) says how to add one |
-
-## Deploy with Portainer
-
-Every push to `main` runs `.github/workflows/image.yml`, which builds the image for
-`linux/amd64` and `linux/arm64` and publishes it to `ghcr.io/<owner>/<repo>`, named after
-the repository it runs in, tagged `latest` and with the short commit SHA (e.g.
-`:46ae330`). Pull requests build both platforms without publishing. A manual run
-(Actions › image › Run workflow) publishes unless "push" is unticked.
-
-The image holds nothing of yours: its only board is the demo one, and your own lives on
-the volume. GitHub makes a new package private; make it public (the package's Package
-settings › Change visibility) and Portainer can pull it without a token. Portainer pulls
-over outbound HTTPS. Nothing calls into the LAN, so there is no webhook and no
-auto-redeploy.
-
-### First deploy
-
-1. **A token Portainer can pull with** (only for a private package). On GitHub, Settings › Developer settings ›
-   Personal access tokens › Tokens (classic) › Generate new token (classic), with only
-   the `read:packages` scope.
-2. **The registry in Portainer.** Registries › Add registry › Custom registry: name
-   `ghcr`, URL `ghcr.io`, Authentication on, username your GitHub login, password the
-   token.
-3. **The stack.** Stacks › Add stack, name `homelabhome`, Web editor, and paste
-   [`deploy/portainer-stack.yml`](deploy/portainer-stack.yml). Under Environment
-   variables add `HOMELABHOME_IMAGE` = `ghcr.io/<owner>/<repo>:latest`. Deploy the stack.
-4. **Your board.** A new volume starts with the demo board. To bring an arranged board
-   over, either restore a backup on the new one at `http://<server>:7171` (gear ›
-   Backup › Restore), or seed the empty volume from it on the first start with
-   `SEED_BACKUP` (the commented lines in the stack file, and "Your own board on an
-   empty volume" above).
-
-### Updates
-
-Merge to `main` and wait for the **image** run to finish. Then in Portainer: Stacks ›
-homelabhome › Editor › **Update the stack**, with **Re-pull image** on. The board is on
-the `homelabhome-data` volume and is kept. To go back to an earlier build, set `HOMELABHOME_IMAGE`
-to `ghcr.io/<owner>/<repo>:<sha>` and update the stack.
-
-### A server with no internet
-
-Build or pull the image on a machine that has internet, save it to a file, and load it
-on the server:
-
-```sh
-# On a machine with Docker, from this checkout (use linux/arm64 for an arm64 server):
-docker buildx build --platform linux/amd64 -t homelabhome:latest --load .
-docker save homelabhome:latest | gzip > homelabhome.tar.gz
-
-# Copy homelabhome.tar.gz to the server, then on the server:
-gunzip -c homelabhome.tar.gz | docker load
-```
-
-Portainer can load it too: Images › Import, and upload the file. Then set `HOMELABHOME_IMAGE` to
-`homelabhome:latest` and deploy or update the stack with **Re-pull image off**, so
-Portainer uses the loaded image instead of asking a registry for it.
-
-## Design
-
-**[`docs/design.md`](docs/design.md)** holds the decisions and why they were made: v1, the
-Hosts view, the integration contract, the theme's colours, how tiles are drawn, and what
-is planned for later.
-
-## Shape of it
-
-**v1** is a launcher and nothing more:
-
-- **One board** of sections, every service a 1×1 tile: its name, its logo and a status
-  dot. A click opens its address, and that is all a click does.
-- **HomeLabHome checks each address itself** once a minute. No Uptime Kuma is needed.
-- **Two ways to look at it**: by category, or by the machine each service runs on.
-- **Search** filters the board as you type, by name, section, host, IP or address. Press
-  `/` to start and Escape to clear.
-- **Dark or light**, from the gear's menu. Each browser remembers its choice.
-- **Services are data**, kept in one file and edited from one small form.
-- **No account, anywhere.** It runs on the LAN: no sign-in, no avatar, no user menu.
-
-**Later**, one piece at a time:
-
-- **More live tiles.** Picking a service's type asks for its API key, and its tile
-  becomes a 2×1 (or 2×2) tile of live data; what doesn't fit opens in a panel over the
-  board. Enrich a tile only when its data answers a question you'd otherwise open the
-  app for. Adding a service of an existing type never requires code; adding a type is
-  one module ([docs/integrations.md](docs/integrations.md)). Jellyfin, Pi-hole
-  and Portainer are done.
-- **Uptime Kuma** as an optional, better source of status.
-- Notifications and off-site services, when they are missed.
+[MIT licensed](LICENSE).

@@ -201,7 +201,7 @@ input, select { font: inherit; color: inherit; }
 .switch button[aria-pressed='true'] { background: var(--float-active); color: var(--text); }
 
 /* what the switch does, where there is room to say it without moving the search off centre */
-.switch-label { display: none; flex-shrink: 0; margin-right: -4px; font-size: 13px; color: var(--muted-raised); white-space: nowrap; }
+.switch-label { display: none; flex-shrink: 0; align-self: center; padding: 0 8px 0 10px; font-size: 13px; color: var(--muted-raised); white-space: nowrap; }
 @media (min-width: 1360px) {
   .topbar:not(.editing) .switch-label { display: block; }
 }

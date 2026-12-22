@@ -41,8 +41,8 @@ describe('reachOf', () => {
     ['down', 'gateway', ['up', 'second', true]],
     ['down', 'down', ['down', 'main', false]],
     ['down', undefined, ['checking', 'main', false]],
-    // A gateway error is a reply, unless the secondary address shows the app is gone.
-    ['gateway', 'up', ['up', 'main', false]],
+    // A gateway error is a proxy that can't reach the app, unless both addresses say it.
+    ['gateway', 'up', ['up', 'second', true]],
     ['gateway', 'gateway', ['up', 'main', false]],
     ['gateway', 'down', ['down', 'main', false]],
     ['gateway', undefined, ['checking', 'main', false]],

@@ -18,9 +18,10 @@ export interface Reach {
 
 /**
  * A service is up if either of its addresses works, and a click opens the first one that does.
- * Any reply is working, with one exception: a 502, 503 or 504 from the main address, while the
- * secondary one gives no reply, is a proxy answering for an app that is gone. The secondary
- * address is `direct` here and in services.yaml, from when it had to be the app's own.
+ * Any reply is working, with one exception: a 502, 503 or 504 from the main address is a proxy
+ * that can't reach the app, so the secondary one decides. If that says the same, it is the
+ * app's own answer. The secondary address is `direct` here and in services.yaml, from when it
+ * had to be the app's own.
  */
 export function reachOf(svc: Addressed, results: Record<string, CheckResult>): Reach {
   const at = (status: Status): Reach => ({ status, href: svc.url, viaDirect: false });
@@ -29,7 +30,7 @@ export function reachOf(svc: Addressed, results: Record<string, CheckResult>): R
   if (!svc.direct) return at(!main ? 'checking' : main === 'down' ? 'down' : 'up');
   const second = results[svc.direct];
   if (main === 'up') return at('up');
-  if (main === 'gateway') return at(!second ? 'checking' : second === 'down' ? 'down' : 'up');
+  if (main === 'gateway' && second === 'gateway') return at('up');
   // The secondary works: up, but it is opened only once the main one is known not to answer.
   if (second && second !== 'down') return main ? { status: 'up', href: svc.direct, viaDirect: true } : at('up');
   return at(main && second ? 'down' : 'checking');

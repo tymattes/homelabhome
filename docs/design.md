@@ -35,9 +35,10 @@ piece at a time, only when it is missed.
   address" pill, which explains why a click lands somewhere different. The two can be typed
   in either order. It is `direct:` in `services.yaml`, the name it had first, so existing
   boards and backups work unchanged.
-  - *One exception.* A 502, 503 or 504 from the main address doesn't count as working while
-    the secondary gives no reply: that is a proxy answering for an app that is gone. With
-    the secondary answering, or none set, it counts like any reply.
+  - *One exception.* A 502, 503 or 504 from the main address doesn't count as working when
+    there is a secondary: that is a proxy that can't reach the app. The tile opens the
+    secondary if it works, and says no reply if it doesn't. When both addresses give one, it
+    is the app's own answer, so it counts, as it does with no secondary set.
   - *What it replaces.* On 2026-12-21 this was the "direct address", the app's own IP and
     port, and it alone decided up or "no reply". Nobody would guess that from a form.
   - *What it costs.* An app that is down behind a proxy that still answers with a login page

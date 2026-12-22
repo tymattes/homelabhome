@@ -14,7 +14,7 @@ export type Status = 'up' | 'down' | 'checking' | 'shut-down' | 'external';
 
 /**
  * The result of one address check. A gateway reply (502, 503, 504) is a reply, so it counts
- * as up; beside a secondary address that gives no reply, it says the proxy can't reach the app.
+ * as up; beside a secondary address, it says the proxy can't reach the app, and that one decides.
  */
 export type CheckResult = 'up' | 'gateway' | 'down';
 

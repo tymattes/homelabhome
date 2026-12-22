@@ -53,8 +53,8 @@ proxy (Caddy, Traefik, nginx) that is its own IP and port, written `direct:` in 
 
 Both are checked. The tile is up if either works and opens the first one that does; when
 that is the secondary, it says "2nd address". One exception: a 502, 503 or 504 from the main
-address doesn't count while the secondary gives no reply, since a proxy answers that for an
-app that is gone. The two can be in either order. HomeLabHome itself is best opened by
+address doesn't count as working unless the secondary gives one too, since it usually means
+the proxy can't reach the app. The two can be in either order. HomeLabHome itself is best opened by
 its IP, so that it is there when the proxy isn't.
 
 ### Hosts: the board by machine

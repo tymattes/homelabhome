@@ -84,6 +84,12 @@ piece at a time, only when it is missed.
   (tracked, stopped or external). Edit board turns each tile into a handle you drag to reorder and
   click to edit. There is no settings page and no first-run wizard; an empty board
   shows Add service.
+- **The board fits the window when it can** (2026-12-21). Both views draw tiles as large as
+  the window allows without scrolling, from 150px down to 104px, and a column takes more
+  or fewer tiles across when that lets them be larger. So a section's `columns:` is the
+  width it would like, not a fixed one. A window too small even for 104px tiles scrolls,
+  with tiles back at 150px. Addresses stay whole: a long one is drawn a little smaller, and
+  a host's address and detail take a line each where one is too short. Phones are unchanged: one column, which scrolls.
 - **Sections move by their header, into the column you put them in.** Until a card
   is dragged, the board works its columns out from the sections' order, as above. In
   edit mode a card's header is its handle. Drop it on another card's top or bottom half
@@ -91,13 +97,19 @@ piece at a time, only when it is missed.
   or on *New column* at the right end, and it starts a column of its own; a column left
   empty goes. A bar shows where it will land, and the board keeps still until the drop.
   From the first drag every section keeps its column (`lane:` in `services.yaml`), and
-  each column is a plain stack, one card under another, so four cards can become two
+  each column is a plain stack, one card under another and all as wide as the column, so four cards can become two
   columns instead of a row across the top. A section added later joins the last column.
-  If the columns are wider than the window, the board works them out again for that
+  *New column* stays inside the margin beside the board, as a strip where that is thin, so
+  picking up a card never widens the page.
+  If the columns are too wide for the window even with small tiles, the board works them out again for that
   window, and taking `lane:` off every section by hand goes back to worked-out columns.
   Dragging is the only way to move a card: header buttons to step one place were tried
   and dropped (2026-12-18), as was keeping only the order with the columns always
   worked out, which left wide screens with every card in a row along the top.
+- **Moves are saved by Done and dropped by Cancel** (2026-12-21). Dragging tiles and
+  sections changes only the page until Done writes it, and closing the page with moves
+  unsaved asks first. Cancel does not undo what a form's own Save wrote, such as a new
+  or renamed service.
 - **A window floats over the board, which stays in sight, dimmed.** The add/edit form
   and the restore window are centred over it; the page behind does not scroll, and a
   window taller than the screen scrolls inside itself between its heading and its
@@ -108,7 +120,7 @@ piece at a time, only when it is missed.
   (2026-12-21). This is deliberate and replaces v1's Add and Edit buttons: both are
   occasional, while the switch is used every day and needed the room. They are now the
   first two items in the gear's menu. In edit mode the bar also shows a hint, Add
-  service and Done, since that is when they are wanted. An empty board keeps its large
+  service, Cancel and Done, since that is when they are wanted. An empty board keeps its large
   Add service button.
 - **Settings live behind the gear: for now Board and Backup.** It
   opens a small menu, not a page, so "no settings page" still holds for v1. Under Add

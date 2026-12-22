@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { columnsOf, NARROW, NARROW_QUERY, narrowTile, planBoard, planNarrow, planSections } from '../src/client/layout';
+import { columnsOf, MIN_TILE, NARROW, NARROW_QUERY, narrowTile, planBoard, planNarrow, planSections, TILE, type Plan } from '../src/client/layout';
 import { parseBoard } from '../src/server/store';
 import { SEED_YAML } from '../src/server/seed';
 
-const sizes = parseBoard(SEED_YAML).sections.map((s) => ({ columns: columnsOf(s), tiles: s.services.length }));
+const sizes = parseBoard(SEED_YAML).sections.map((s) => ({ columns: columnsOf(s), tiles: s.services.map(() => ({ cols: 1, rows: 1 })) }));
 
 describe('board layout', () => {
   it('draws the canvas arrangement at 1440: Network and Home Automation over Hosting / NAS, Tools beside', () => {
@@ -43,6 +43,54 @@ describe('board layout', () => {
   });
 });
 
+describe('fitting the window', () => {
+  const sections = (...lanes: [tiles: number, lane?: number, columns?: number][]) =>
+    lanes.map(([n, lane, columns]) => ({ lane, columns, services: Array(n).fill(0) }));
+  // Network and Tools in one column, Home Automation, then Hosting / NAS.
+  const arranged = sections([4, 1, 2], [11, 1], [4, 2, 2], [5, 3]);
+  const width = (p: Plan) => p.metrics.reduce((w, m) => w + m.width, 16 * (p.lanes.length - 1));
+  const height = (p: Plan) => Math.max(...p.metrics.map((m) => m.height));
+
+  it('shrinks tiles only as far as it must, keeping the arranged columns', () => {
+    const plan = planSections(arranged, 1375, 680);
+    expect(plan.lanes).toEqual([[0, 1], [2], [3]]);
+    expect(plan.tile).toBeGreaterThan(125);
+    expect(plan.tile).toBeLessThan(TILE);
+    expect(width(plan)).toBeLessThanOrEqual(1375);
+    expect(height(plan)).toBeLessThanOrEqual(680);
+  });
+
+  it('keeps full-size tiles where they fit', () => {
+    expect(planSections(arranged, 1864, 960).tile).toBe(TILE);
+    expect(planSections(sections([4], [11], [4], [5]), 1864, 960).tile).toBe(TILE);
+  });
+
+  it('fits worked-out columns too', () => {
+    const plan = planSections(sections([4], [11], [4], [5]), 1375, 680);
+    expect(plan.tile).toBeGreaterThanOrEqual(MIN_TILE);
+    expect(width(plan)).toBeLessThanOrEqual(1375);
+    expect(height(plan)).toBeLessThanOrEqual(680);
+    expect(plan.lanes.flat()).toEqual([0, 1, 2, 3]);
+  });
+
+  it('scrolls with full-size tiles when the window is too small for any', () => {
+    expect(planSections(sections([40, 1], [40, 2]), 1375, 300).tile).toBe(TILE);
+    expect(planSections(sections([40], [40]), 1375, 300).tile).toBe(TILE);
+  });
+
+  it('draws every card as wide as its lane, so none leaves a hole beside it', () => {
+    const [lane] = planSections(sections([4, 1, 2], [11, 1]), 1375).metrics;
+    expect(lane.columns).toEqual([4, 4]);
+  });
+
+  it('counts the room a live tile takes', () => {
+    const spans = [[{ cols: 2, rows: 2 }, { cols: 1, rows: 1 }]];
+    const plan = planSections(sections([2, 1]), 1375, 680, spans);
+    // Two across: the live tile's two rows, then the plain one under it.
+    expect(plan.metrics[0].height).toBe(27 + 28 + 3 * TILE + 2 * 10);
+  });
+});
+
 describe('board layout on a phone', () => {
   const s = parseBoard(SEED_YAML).sections;
 
@@ -71,7 +119,7 @@ describe('board layout on a phone', () => {
   });
 
   it('draws an empty board as no lanes', () => {
-    expect(planNarrow([])).toEqual({ lanes: [], metrics: [] });
+    expect(planNarrow([])).toEqual({ lanes: [], metrics: [], tile: 150 });
   });
 
   it('sizes tiles from the board width, three across: 109px on a 390px phone', () => {

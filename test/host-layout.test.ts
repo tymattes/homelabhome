@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { gridRows, planHosts, type HostLane, type HostSize, type PlacedHost, type Span } from '../src/client/hostLayout';
-import { CARD_GAP } from '../src/client/layout';
+import { fitHosts, planHosts, type HostLane, type HostSize, type PlacedHost } from '../src/client/hostLayout';
+import { CARD_GAP, gridRows, type Span } from '../src/client/layout';
 
 const plain = (n: number): Span[] => Array.from({ length: n }, () => ({ cols: 1, rows: 1 }));
 const card = (n: number, boxes: HostSize[] = []): HostSize => ({ tiles: plain(n), boxes });
@@ -39,6 +39,26 @@ describe('the Hosts view’s cards', () => {
       expect(indexes(lanes).flat(2)).toEqual(DEMO.map((_, i) => i));
       lanes.forEach((l) => l.rows.forEach((r) => r.forEach((p) => check(p, DEMO[p.index]))));
     }
+  });
+
+  it('shrink their tiles to fit the window’s height, and scroll at full size when they can’t', () => {
+    const { tile, lanes } = fitHosts(DEMO, 1384, 700);
+    expect(tile).toBeLessThan(150);
+    expect(total(lanes)).toBeLessThanOrEqual(1384);
+    lanes.forEach((l) => expect(l.height).toBeLessThanOrEqual(700));
+    expect(fitHosts(DEMO, 1384, 5000).tile).toBe(150);
+    expect(fitHosts(DEMO, 1384, 200)).toEqual({ tile: 150, lanes: planHosts(DEMO, 1384) });
+  });
+
+  it('make room for a host’s address and detail, on two lines where one is too short', () => {
+    // An address of 12 characters and a detail of 21, over a single tile.
+    const small = planHosts([{ ...card(1), sub: [12, 21] }], 1384)[0];
+    expect(small.rows[0][0].lines).toBe(2);
+    expect(small.width - 27).toBeGreaterThanOrEqual(21 * 6.6 + 35);
+    expect(small.height).toBe(planHosts([card(1)], 1384)[0].height + 14);
+    expect(planHosts([{ ...card(3), sub: [12, 21] }], 1384)[0].rows[0][0].lines).toBe(1);
+    // A very long detail does not stretch its card past two tiles.
+    expect(planHosts([{ ...card(1), sub: [200] }], 1384)[0].width).toBe(337);
   });
 
   it('give a live tile its two columns, even alone in the column beside the boxes', () => {

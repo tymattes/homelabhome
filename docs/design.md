@@ -202,6 +202,9 @@ it run on", which is the question when a machine is down.
 - **A switch, not a second board.** Categories | Hosts flips the one set of tiles between
   the two groupings, live tiles and written-out addresses included. The choice is kept by
   each browser, and starts at Categories.
+- **The switch says what it does** (2026-12-22). "Group by" stands in front of it, as the two
+  words alone could be pages or filters, and each half has a tooltip. The words show from
+  1360px and not in edit mode, where the bar needs the room; the tooltips are always there.
 - **A host can sit inside another**, drawn as a box in a box: NAS, then TrueNAS apps, then
   Portainer. A machine shows its own services in a column on the left and its boxes on the
   right; when there isn't room, and on a phone, the boxes go under them.

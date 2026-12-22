@@ -200,6 +200,12 @@ input, select { font: inherit; color: inherit; }
 .switch button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px; color: var(--text-2); font-size: 13px; font-weight: 500; }
 .switch button[aria-pressed='true'] { background: var(--float-active); color: var(--text); }
 
+/* what the switch does, where there is room to say it without moving the search off centre */
+.switch-label { display: none; flex-shrink: 0; margin-right: -4px; font-size: 13px; color: var(--muted-raised); white-space: nowrap; }
+@media (min-width: 1360px) {
+  .topbar:not(.editing) .switch-label { display: block; }
+}
+
 /* the search field: beside the switch, or under it on a phone */
 /* as wide as leaves each end room for Edit board, the switch and the gear */
 .search { flex: 0 1 clamp(150px, 100vw - 860px, 340px); min-width: 0; height: 38px; padding: 0 10px 0 12px; display: flex; align-items: center; gap: 9px; background: var(--card); border: 1.5px solid transparent; border-radius: 11px; color: var(--muted); }

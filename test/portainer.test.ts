@@ -221,6 +221,17 @@ describe('the Portainer tile', () => {
     expect(portainerView.Expanded).toBeDefined();
   });
 
+  it('does not say all is well over containers the token cannot see', () => {
+    const hiding = (d: PortainerData, hidden: number): PortainerData => ({ ...d, environments: d.environments.map((e) => ({ ...e, hidden })) });
+    const some = hiding(data(c('a')), 12);
+    expect(portainerSummary(some)).toBe('12 hidden');
+    expect(portainerView.warn!(some)).toBe(false);
+    expect(portainerSummary(hiding(data(failed('a', 1)), 12))).toBe('1 wants a look');
+    const none = hiding(data(), 23);
+    expect(portainerSummary(none)).toBe('23 hidden');
+    expect(portainerView.warn!(none)).toBe(true);
+  });
+
   it('puts what is still going wrong first, then the latest', () => {
     const loop = c('loop', 'home', { state: 'restarting', age: 4000, problem: { reason: 'restarted 3 times', tone: 'warn' } });
     expect(problems(data(failed('old', 9 * DAY), failed('new', 2 * HOUR), loop)).map((p) => [p.name, p.detail])).toEqual([['loop', 'home'], ['new', '2 h ago'], ['old', '9 days ago']]);

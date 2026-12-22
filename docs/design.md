@@ -497,6 +497,8 @@ drawn large twice: with the containers' states it was half empty, and filling it
 - *The panel* has the problems, five changes, then every container by stack with how long it
   has been up. Stacks of one are gathered at the end. It says how many containers the token
   can't see, because Portainer leaves them out without a word.
+- *Hidden containers* replace "all well" in the header ("12 hidden"), since the tile can't
+  vouch for them. When the token sees none at all, that is orange and the tile says what to do.
 - *Left out:* processor and memory (a request per container every time), ports and images. A
   count of image updates is a possible next step.
 - The page gets names, stacks, states and ages, never labels or environment variables, and

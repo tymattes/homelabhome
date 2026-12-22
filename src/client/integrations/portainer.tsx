@@ -66,11 +66,18 @@ export function tally(containers: PortainerContainer[]) {
   return { running, stopped: containers.length - running - problem, problem };
 }
 
+/** Containers there are, but that Portainer leaves out for this token's user. */
+const unseen = (d: PortainerData) => d.environments.reduce((n, e) => n + e.hidden, 0);
+/** It sees none of them: the token's user has the environment, but no container in it. */
+const blind = (d: PortainerData) => unseen(d) > 0 && d.environments.every((e) => !e.containers.length);
+
 export function portainerSummary(d: PortainerData): string {
   const gone = d.environments.filter((e) => !e.reachable);
   if (gone.length) return gone.length === 1 ? `${gone[0].name} unreachable` : `${gone.length} unreachable`;
   const n = problems(d).length;
-  return n ? `${n} want${n === 1 ? 's' : ''} a look` : 'all well';
+  if (n) return `${n} want${n === 1 ? 's' : ''} a look`;
+  // "all well" would vouch for what it can't see
+  return unseen(d) ? `${unseen(d)} hidden` : 'all well';
 }
 
 export interface Group {
@@ -111,6 +118,13 @@ function ChangeRow({ c }: { c: Change }) {
 
 function Body({ data, expand }: LiveViewProps<PortainerData>) {
   const wrong = problems(data);
+  if (blind(data) && !wrong.length)
+    return (
+      <div className="pt-none">
+        <span>This token can't see any containers</span>
+        <span>In Portainer, give its user access to them, or use an administrator's token.</span>
+      </div>
+    );
   const all = data.environments.flatMap((e) => e.containers);
   const { running, stopped } = tally(all);
   const label = (rows: number) => (wrong.length > rows ? `+${wrong.length - rows} more` : `All ${all.length}`);
@@ -170,7 +184,7 @@ function Expanded({ data }: LiveViewProps<PortainerData>) {
   const latest = changes(data).slice(0, PANEL_CHANGES);
   const several = data.environments.length > 1;
   const total = data.environments.reduce((n, e) => n + e.containers.length, 0);
-  const hidden = data.environments.reduce((n, e) => n + e.hidden, 0);
+  const hidden = unseen(data);
   return (
     <div className="pt-panel">
       {wrong.length > 0 && (
@@ -214,7 +228,7 @@ function Expanded({ data }: LiveViewProps<PortainerData>) {
 
 export const portainerView = defineView<PortainerData>({
   summary: portainerSummary,
-  warn: (d) => problems(d).length > 0,
+  warn: (d) => problems(d).length > 0 || blind(d),
   Body,
   Expanded,
 });

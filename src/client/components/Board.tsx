@@ -8,6 +8,7 @@ import { spanOf } from '../span';
 import { tileStyle, useBoardRoom } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
 import { GripIcon } from './icons';
+import { LaneGap, marginBeside } from './LaneGap';
 import { Marked } from './Marked';
 import { ServiceTile } from './ServiceTile';
 
@@ -224,32 +225,20 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder }
     );
   };
 
-  // The New column box takes the margin right of the board, never more, so that picking a
-  // card up does not widen the page: a box with room for one, else a strip down the side.
-  const margin = (boardWidth - plan.metrics.reduce((w, m) => w + m.width, CARD_GAP * (plan.lanes.length - 1))) / 2;
-  const roomy = margin >= 130;
-  const newColumn = roomy ? { width: Math.min(160, margin - 20) } : { width: Math.max(6, margin - 10) };
-
-  // Between lanes and at either end: a place to start a new lane, live during a section drag.
-  const gap = (g: number) => {
-    if (narrow) return null;
-    const end = g === 0 || g === plan.lanes.length;
-    const active = !!dropAt && 'gap' in dropAt && dropAt.gap === g;
-    return (
-      <div
+  const margin = marginBeside(boardWidth, plan.metrics.map((m) => m.width));
+  const gap = (g: number) =>
+    narrow ? null : (
+      <LaneGap
         key={`gap-${g}`}
-        className={`lane-gap${g === 0 ? ' start' : end ? ' end' : ''}${sectionDrag ? ' armed' : ''}${active ? ' active' : ''}`}
+        at={g}
+        lanes={plan.lanes.length}
+        armed={!!sectionDrag}
+        active={!!dropAt && 'gap' in dropAt && dropAt.gap === g}
+        margin={margin}
         onDragOver={(e) => aim(e, { gap: g })}
         onDrop={drop}
-      >
-        {sectionDrag && end && g > 0 ? (
-          <span className={roomy ? undefined : 'strip'} style={newColumn}>
-            {roomy || margin >= 26 ? 'New column' : null}
-          </span>
-        ) : null}
-      </div>
+      />
     );
-  };
 
   return (
     <div className={`board${narrow ? ' narrow' : ''}${sectionDrag ? ' arranging' : ''}${!narrow && tile < TILE ? ' compact' : ''}`} ref={ref} style={narrow ? undefined : tileStyle(tile)}>

@@ -101,6 +101,23 @@ function hostsOf(raw: unknown): Host[] {
   return hosts;
 }
 
+const isOrder = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
+
+/** The Hosts view's columns: lists of card names, each name once. A column of one may be written without its list. */
+function columnsOf(raw: unknown): string[][] {
+  const seen = new Set<string>();
+  return (Array.isArray(raw) ? raw : [])
+    .map((column: unknown) =>
+      (Array.isArray(column) ? column : [column]).flatMap((entry: unknown) => {
+        const name = str(entry);
+        if (!name || seen.has(name)) return [];
+        seen.add(name);
+        return [name];
+      }),
+    )
+    .filter((c) => c.length);
+}
+
 /**
  * A service's address as the file has it, given a scheme if it has none. One that isn't an
  * address is kept as written: the tile says "no reply", and the next save doesn't lose it.
@@ -154,6 +171,7 @@ export function parseBoard(text: string, warn: (problem: string) => void = () =>
       if (logo) svc.logo = logo;
       const host = str(s.host);
       if (host) svc.host = host;
+      if (isOrder(s.hostOrder)) svc.hostOrder = s.hostOrder;
       const integ = s.integration as Record<string, unknown> | undefined;
       if (integ && typeof integ === 'object' && str(integ.type)) {
         const fields: Record<string, string> = {};
@@ -169,7 +187,14 @@ export function parseBoard(text: string, warn: (problem: string) => void = () =>
   const display = fromFile(FILE_DISPLAY, doc.addresses);
   const addresses = isDisplay(display) && display !== 'none' ? display : undefined;
   const hosts = hostsOf(doc.hosts);
-  return { name: str(doc.name) ?? 'HomeLabHome', ...(addresses ? { addresses } : {}), ...(hosts.length ? { hosts } : {}), sections };
+  const hostColumns = columnsOf(doc.hostColumns);
+  return {
+    name: str(doc.name) ?? 'HomeLabHome',
+    ...(addresses ? { addresses } : {}),
+    ...(hosts.length ? { hosts } : {}),
+    ...(hostColumns.length ? { hostColumns } : {}),
+    sections,
+  };
 }
 
 /** The longest board name the settings menu accepts; a hand edit may write a longer one. */
@@ -196,6 +221,7 @@ export function boardDoc(board: Board) {
           })),
         }
       : {}),
+    ...(board.hostColumns?.length ? { hostColumns: board.hostColumns } : {}),
     sections: board.sections
       .filter((s) => s.services.length > 0)
       .map((s) => ({
@@ -212,6 +238,7 @@ export function boardDoc(board: Board) {
           // leaves the service unchecked when it reads this file or a backup of it.
           ...(v.kind === 'tracked' ? {} : { check: false, kind: FILE_KIND[v.kind] ?? v.kind }),
           ...(v.host ? { host: v.host } : {}),
+          ...(v.hostOrder ? { hostOrder: v.hostOrder } : {}),
           ...(v.integration ? { integration: { type: v.integration.type, ...v.integration.fields } } : {}),
         })),
       })),
@@ -350,6 +377,8 @@ export class Store extends EventEmitter {
       if (host !== prev?.host && !this.board.hosts?.some((h) => h.name === host)) throw new BoardError(`There is no host called "${host}" any more.`);
       svc.host = host;
     }
+    // On another host its old place means nothing: it goes last there.
+    if (prev?.hostOrder && svc.host === prev.host) svc.hostOrder = prev.hostOrder;
     if (input.integration?.type) {
       // A field left empty, or not sent at all as the form does with one nobody typed in, keeps
       // the value already saved, so secrets never need sending back. Not at an address the
@@ -461,8 +490,11 @@ export class Store extends EventEmitter {
     const tick = new Set(input.tick ?? []);
     const untick = new Set(input.untick ?? []);
     for (const svc of board.sections.flatMap((s) => s.services)) {
-      if (tick.has(svc.id)) svc.host = name;
-      else if (untick.has(svc.id)) delete svc.host;
+      const host = tick.has(svc.id) ? name : untick.has(svc.id) ? undefined : svc.host;
+      if (host === svc.host) continue;
+      delete svc.hostOrder;
+      if (host) svc.host = host;
+      else delete svc.host;
     }
   }
 
@@ -485,6 +517,7 @@ export class Store extends EventEmitter {
     if (host.name !== name) {
       for (const h of hosts) if (h.in === name) h.in = host.name;
       for (const svc of board.sections.flatMap((s) => s.services)) if (svc.host === name) svc.host = host.name;
+      board.hostColumns = board.hostColumns?.map((c) => c.map((n) => (n === name ? host.name : n)));
     }
     this.runHere(board, host.name, input);
     this.save(board);
@@ -502,8 +535,13 @@ export class Store extends EventEmitter {
       if (up) h.in = up;
       else delete h.in;
     }
-    for (const svc of board.sections.flatMap((s) => s.services)) if (svc.host === name) delete svc.host;
+    for (const svc of board.sections.flatMap((s) => s.services)) {
+      if (svc.host !== name) continue;
+      delete svc.host;
+      delete svc.hostOrder;
+    }
     board.hosts = hosts.filter((h) => h.name !== name);
+    board.hostColumns = board.hostColumns?.map((c) => c.filter((n) => n !== name)).filter((c) => c.length);
     this.save(board);
   }
 
@@ -511,12 +549,16 @@ export class Store extends EventEmitter {
   orderHosts(names: unknown) {
     if (!Array.isArray(names)) throw new BoardError('An order is a list of host names.');
     const board = this.clone();
-    const place = (h: Host) => (names.includes(h.name) ? names.indexOf(h.name) : names.length);
-    board.hosts = [...(board.hosts ?? [])].sort((a, b) => place(a) - place(b));
+    sortHosts(board, names);
+    // Arranged cards keep their columns, and follow the new order down each.
+    board.hostColumns = board.hostColumns?.map((column) => {
+      const inOrder = board.hosts!.map((h) => h.name).filter((n) => column.includes(n));
+      return column.map((n) => (board.hosts!.some((h) => h.name === n) ? inOrder.shift()! : n));
+    });
     this.save(board);
   }
 
-  /** Reorder from the board's edit mode: every section's ids, in their new order. */
+  /** Save edit mode's moves: every section's ids in their new order, and what was moved in the Hosts view. */
   layout(input: LayoutInput) {
     const board = this.clone();
     const all = new Map(board.sections.flatMap((s) => s.services.map((v) => [v.id, v] as const)));
@@ -538,7 +580,22 @@ export class Store extends EventEmitter {
       else sections.push({ ...s, services: rest });
     }
     board.sections = sections;
+    this.arrangeHosts(board, input.hosts);
     this.save(board);
+  }
+
+  private arrangeHosts(board: Board, moved: LayoutInput['hosts']) {
+    if (Array.isArray(moved?.order)) sortHosts(board, moved.order);
+    if (Array.isArray(moved?.columns)) board.hostColumns = columnsOf(moved.columns);
+    for (const t of Array.isArray(moved?.tiles) ? moved.tiles : []) {
+      const svc = findIn(board, t.id)?.service;
+      if (!svc) continue;
+      if (t.host && t.host !== svc.host && !board.hosts?.some((h) => h.name === t.host)) throw new BoardError(`There is no host called "${t.host}" any more.`);
+      if (t.host) svc.host = t.host;
+      else delete svc.host;
+      if (isOrder(t.order)) svc.hostOrder = t.order;
+      else delete svc.hostOrder;
+    }
   }
 
   private findByName(name: string, section: string): Service | undefined {
@@ -546,6 +603,12 @@ export class Store extends EventEmitter {
     const matches = s?.services.filter((v) => v.name === name) ?? [];
     return matches[matches.length - 1];
   }
+}
+
+/** Put the hosts in this order. One not named goes last. */
+function sortHosts(board: Board, names: unknown[]) {
+  const place = (h: Host) => (names.includes(h.name) ? names.indexOf(h.name) : names.length);
+  board.hosts = (board.hosts ?? []).toSorted((a, b) => place(a) - place(b));
 }
 
 function findIn(board: Board, id: string) {

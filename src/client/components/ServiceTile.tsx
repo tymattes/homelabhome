@@ -4,7 +4,7 @@ import type { AppState, ServiceView } from '../../shared/types';
 import { spanOf } from '../span';
 import { Tile, type TileProps } from './Tile';
 
-interface Props extends Pick<TileProps, 'editing' | 'movable' | 'dragging' | 'onEdit' | 'onDragStart' | 'onDragEnd' | 'onDragOver'> {
+interface Props extends Pick<TileProps, 'editing' | 'mark' | 'dragging' | 'onEdit' | 'onDragStart' | 'onDragEnd' | 'onDragOver'> {
   svc: ServiceView;
   state: AppState;
   integrations: IntegrationDefinition[];

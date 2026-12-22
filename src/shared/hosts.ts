@@ -11,6 +11,7 @@ export interface Placeable {
   url: string;
   direct?: string;
   host?: string;
+  hostOrder?: number;
 }
 
 export type Place = { at: 'host'; name: string } | { at: 'off-network' } | { at: 'unplaced' };
@@ -105,10 +106,14 @@ export function withinHost(hosts: Host[], name: string): Set<string> {
   return new Set(hostRows(hosts).flatMap((r) => (r.path.includes(name) ? [r.host.name] : [])));
 }
 
+/** A host's services in the order they were arranged; one never arranged goes after them, in the board's order. */
+const inHostOrder = <S extends Placeable>(services: S[]): S[] => services.toSorted((a, b) => (a.hostOrder ?? Infinity) - (b.hostOrder ?? Infinity) || 0);
+
 export interface HostGroup<S> {
   /** Absent for Off network and Unplaced, which are not hosts and can't be edited. */
   host?: Host;
   name: string;
+  at: Place;
   services: S[];
   boxes: HostGroup<S>[];
 }
@@ -129,12 +134,12 @@ export function groupByHost<S extends Placeable>(hosts: Host[], services: S[]): 
   const groupsIn = (parent: string | null): HostGroup<S>[] =>
     rows
       .filter((r) => r.parent === parent)
-      .map((r) => ({ host: r.host, name: r.host.name, services: on.get(r.host.name)!, boxes: groupsIn(r.host.name) }))
+      .map((r) => ({ host: r.host, name: r.host.name, at: { at: 'host' as const, name: r.host.name }, services: inHostOrder(on.get(r.host.name)!), boxes: groupsIn(r.host.name) }))
       .filter((g) => g.services.length > 0 || g.boxes.length > 0);
   return [
     ...groupsIn(null),
-    ...(off.length ? [{ name: OFF_NETWORK, services: off, boxes: [] }] : []),
-    ...(unplaced.length ? [{ name: UNPLACED, services: unplaced, boxes: [] }] : []),
+    ...(off.length ? [{ name: OFF_NETWORK, at: { at: 'off-network' as const }, services: inHostOrder(off), boxes: [] }] : []),
+    ...(unplaced.length ? [{ name: UNPLACED, at: { at: 'unplaced' as const }, services: inHostOrder(unplaced), boxes: [] }] : []),
   ];
 }
 
@@ -182,4 +187,65 @@ export function stepHost(hosts: Host[], name: string, by: -1 | 1): Host[] {
   const beside = rows.filter((r) => r.parent === parent).map((r) => r.host.name);
   const target = beside[beside.indexOf(name) + by];
   return target ? moveHost(hosts, name, { target, after: by > 0 }) : hosts;
+}
+
+/** The hosts with the machines called `names` in that order, in the places those had. Everything else stays put. */
+export function orderMachines(hosts: Host[], names: string[]): Host[] {
+  const moving = names.flatMap((n) => hosts.find((h) => h.name === n) ?? []);
+  const slots = new Set(moving);
+  let i = 0;
+  return hosts.map((h) => (slots.has(h) ? moving[i++] : h));
+}
+
+// ---------------------------------------------------------------- the Hosts view's arrangement
+
+/** The cards column by column, and how many each column has; null when the columns are to be worked out. */
+export function arrangedCards<G extends { name: string }>(groups: G[], columns?: string[][]): { groups: G[]; runs: number[] | null } {
+  const left = [...groups];
+  const lanes = (columns ?? [])
+    .map((names) =>
+      names.flatMap((n) => {
+        const i = left.findIndex((g) => g.name === n);
+        return i < 0 ? [] : left.splice(i, 1);
+      }),
+    )
+    .filter((l) => l.length);
+  if (!lanes.length) return { groups, runs: null };
+  // A card the columns don't name (a host added since) goes last, as a new section does.
+  lanes[lanes.length - 1].push(...left);
+  return { groups: lanes.flat(), runs: lanes.map((l) => l.length) };
+}
+
+/** Where a dragged tile lands: beside another on a host, or after the last one there. */
+export interface TileDrop {
+  at: Place;
+  target: string | null;
+  after: boolean;
+}
+
+const samePlace = (a: Place, b: Place) => a.at === b.at && placeName(a) === placeName(b);
+
+/**
+ * The service, on another host: its `host:` says so, unless its address already does. Null
+ * when it can't go there, as only what a service is puts it Off network or leaves it Unplaced.
+ */
+function putAt<S extends Placeable>(svc: S, hosts: Host[], at: Place): S | null {
+  if (samePlace(placeOf(svc, hosts), at)) return svc;
+  if (samePlace(automaticPlace(svc, hosts), at)) return { ...svc, host: undefined };
+  return at.at === 'host' ? { ...svc, host: at.name } : null;
+}
+
+/** The sections with a service moved on the Hosts view. The same array when it can't go there or is there already. */
+export function dropTile<S extends Placeable & { id: string }, T extends { services: S[] }>(sections: T[], hosts: Host[], id: string, drop: TileDrop): T[] {
+  const all = sections.flatMap((s) => s.services);
+  const svc = all.find((s) => s.id === id);
+  const placed = svc && drop.target !== id ? putAt(svc, hosts, drop.at) : null;
+  if (!placed) return sections;
+  const there = inHostOrder(all.filter((s) => samePlace(placeOf(s, hosts), drop.at)));
+  const rest = there.filter((s) => s.id !== id);
+  const target = rest.findIndex((s) => s.id === drop.target);
+  const next = rest.toSpliced(target < 0 ? rest.length : target + (drop.after ? 1 : 0), 0, placed);
+  if (next.length === there.length && next.every((s, i) => s.id === there[i].id)) return sections;
+  const changed = new Map(next.map((s, i) => [s.id, { ...s, hostOrder: i + 1 }]));
+  return sections.map((s) => ({ ...s, services: s.services.map((v) => changed.get(v.id) ?? v) }));
 }

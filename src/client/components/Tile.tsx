@@ -23,9 +23,9 @@ export interface TileProps {
   /** The addresses to write out, each its own link. */
   addresses?: string[];
   editing?: boolean;
-  /** In edit mode, whether it can be dragged too. The Hosts view's tiles can't. */
-  movable?: boolean;
   dragging?: boolean;
+  /** Which side of it a dragged tile will land on. */
+  mark?: 'before' | 'after';
   /** In edit mode, the room it takes: what its live tile does on the board. */
   span?: Span;
   /** The integration type, and its latest data, when the service is connected. */
@@ -101,16 +101,15 @@ const TILE_STATE: Partial<Record<Status, string>> = { down: ' down', 'shut-down'
 
 export function Tile(p: TileProps) {
   if (p.editing) {
-    const movable = p.movable ?? true;
     const { cols, rows } = p.span ?? { cols: 1, rows: 1 };
     const style: CSSProperties | undefined = cols > 1 || rows > 1 ? { gridColumn: `span ${cols}`, gridRow: `span ${rows}` } : undefined;
     return (
       <button
         type="button"
-        className={`tile editing${p.dragging ? ' dragging' : ''}${movable ? '' : ' fixed'}`}
+        className={`tile editing${p.dragging ? ' dragging' : ''}${p.mark ? ` drop-${p.mark}` : ''}`}
         style={style}
         aria-label={`Edit ${p.name}`}
-        draggable={movable}
+        draggable
         onClick={p.onEdit}
         onDragStart={p.onDragStart}
         onDragEnd={p.onDragEnd}
@@ -118,11 +117,9 @@ export function Tile(p: TileProps) {
       >
         <span className="tile-name">{p.name}</span>
         <Logo name={p.name} logo={p.logo} />
-        {movable && (
-          <span className="grip" aria-hidden="true">
-            <GripIcon />
-          </span>
-        )}
+        <span className="grip" aria-hidden="true">
+          <GripIcon />
+        </span>
         <span className="pen" aria-hidden="true">
           <PenIcon size={12} color="var(--primary)" />
         </span>

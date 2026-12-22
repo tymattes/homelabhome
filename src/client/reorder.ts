@@ -1,5 +1,7 @@
-// Edit mode's moves, as pure functions over the board's sections. Section order is the
-// order in services.yaml; lanes are worked out from it (layout.ts), never stored.
+// Edit mode's moves, as pure functions over the board. The Hosts view's own are in
+// shared/hosts.ts; saving them, and keeping them over a board that changed, is here.
+
+import type { BoardView, Host, LayoutInput, ServiceView } from '../shared/types';
 
 interface Movable<S> {
   name: string;
@@ -81,20 +83,21 @@ export function withLanes<T extends { name: string; lane?: number }>(sections: T
   return [...placed, ...rest];
 }
 
-interface Placed extends Movable<{ id: string; name: string; url: string }> {
+interface Placed extends Movable<{ id: string; name: string; url: string; host?: string; hostOrder?: number }> {
   lane?: number;
 }
 
-/** What the server is sent to save an arrangement. */
+/** The sections' part of what saves an arrangement. */
 export const layoutOf = (sections: Placed[]) => sections.map((s) => ({ name: s.name, ids: s.services.map((v) => v.id), lane: s.lane }));
 
 /**
  * An arrangement not saved yet, `moved` from `base`, over the board as saved `now`: a
  * service added, changed or removed meanwhile is, and the rest stay where they were moved.
  * A service whose saved section changed goes to the new one. Services are matched by name
- * and address, as an id follows the name and, between two of a name, the order.
+ * and address, as an id follows the name and, between two of a name, the order. A host or a
+ * place on it given by a move is kept too; `hostNow` is what a host is called now, if it is there.
  */
-export function rebase<T extends Placed>(moved: T[], base: T[], now: T[]): T[] {
+export function rebase<T extends Placed>(moved: T[], base: T[], now: T[], hostNow: (name: string) => string | undefined = (n) => n): T[] {
   type S = T['services'][number];
   const flat = (sections: T[]) => sections.flatMap((s) => s.services.map((svc) => ({ svc: svc as S, section: s.name })));
   const left = flat(now);
@@ -113,14 +116,23 @@ export function rebase<T extends Placed>(moved: T[], base: T[], now: T[]): T[] {
     }
   }
   const was = new Map(before.map((b) => [b.svc.id, b.section]));
+  const wasOn = new Map(before.map((b) => [b.svc.id, b.svc]));
+  /** The saved service with what a move in the Hosts view changed. A host saved for it since wins. */
+  const carry = (v: S, saved: S): S => {
+    const old = wasOn.get(v.id);
+    if (!old || (v.host === old.host && v.hostOrder === old.hostOrder)) return saved;
+    const host = v.host && hostNow(v.host);
+    if (saved.host !== (old.host && (hostNow(old.host) ?? saved.host)) || (v.host && !host)) return saved;
+    return { ...saved, host, hostOrder: v.hostOrder };
+  };
   const out = moved.map((s) => ({
     ...(now.find((n) => n.name === s.name) ?? s),
     lane: s.lane,
     services: s.services.flatMap((v) => {
       const f = found.get(v.id);
       if (!f) return [];
-      if (f.section === was.get(v.id) || f.section === s.name) return [f.svc];
-      left.push(f);
+      if (f.section === was.get(v.id) || f.section === s.name) return [carry(v, f.svc)];
+      left.push({ ...f, svc: carry(v, f.svc) });
       return [];
     }),
   }));
@@ -131,4 +143,52 @@ export function rebase<T extends Placed>(moved: T[], base: T[], now: T[]): T[] {
   }
   // A section emptied by moves stays, to drop tiles back into; one gone from the board goes.
   return out.filter((s) => s.services.length || now.some((n) => n.name === s.name));
+}
+
+/** What hosts in `base` are called `now`: one gone while another came with the same settings, or alone, was renamed. */
+function renamed(base: Host[], now: Host[]): (name: string) => string | undefined {
+  const gone = base.filter((h) => !now.some((n) => n.name === h.name));
+  const come = now.filter((h) => !base.some((b) => b.name === h.name));
+  const names = new Map(now.map((h) => [h.name, h.name]));
+  for (const h of gone) {
+    const match = come.find((c) => c.address === h.address && c.detail === h.detail && c.in === h.in) ?? (gone.length === 1 && come.length === 1 && base.length === now.length ? come[0] : undefined);
+    if (!match) continue;
+    names.set(h.name, match.name);
+    come.splice(come.indexOf(match), 1);
+  }
+  return (name) => names.get(name);
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const namesOf = (hosts: Host[] = []) => hosts.map((h) => h.name);
+
+/** `rebase` for the whole board: its sections, and the Hosts view's order and columns where those were moved. */
+export function rebaseBoard(moved: BoardView, base: BoardView, now: BoardView): BoardView {
+  const hostNow = renamed(base.hosts ?? [], now.hosts ?? []);
+  const out: BoardView = { ...now, sections: rebase(moved.sections, base.sections, now.sections, hostNow) };
+  if (now.hosts && !same(namesOf(moved.hosts), namesOf(base.hosts))) {
+    const order = namesOf(moved.hosts).map(hostNow);
+    const place = (h: Host) => (order.includes(h.name) ? order.indexOf(h.name) : order.length);
+    out.hosts = now.hosts.toSorted((a, b) => place(a) - place(b));
+  }
+  if (!same(moved.hostColumns, base.hostColumns)) out.hostColumns = moved.hostColumns?.map((c) => c.map((n) => hostNow(n) ?? n));
+  return out;
+}
+
+/** What the server is sent to save `next` over `now`. Null when nothing was moved. */
+export function savedMoves(now: BoardView, next: BoardView): LayoutInput | null {
+  const before = new Map(now.sections.flatMap((s) => s.services.map((v) => [v.id, v] as const)));
+  const tiles = next.sections
+    .flatMap((s) => s.services)
+    .filter((v: ServiceView) => v.host !== before.get(v.id)?.host || v.hostOrder !== before.get(v.id)?.hostOrder)
+    .map((v) => ({ id: v.id, host: v.host ?? null, order: v.hostOrder ?? null }));
+  const hosts: LayoutInput['hosts'] = {
+    ...(same(namesOf(next.hosts), namesOf(now.hosts)) ? {} : { order: namesOf(next.hosts) }),
+    ...(same(next.hostColumns, now.hostColumns) ? {} : { columns: next.hostColumns ?? [] }),
+    ...(tiles.length ? { tiles } : {}),
+  };
+  const sections = layoutOf(next.sections);
+  const movedHosts = Object.keys(hosts).length > 0;
+  if (!movedHosts && same(sections, layoutOf(now.sections))) return null;
+  return { sections, ...(movedHosts ? { hosts } : {}) };
 }

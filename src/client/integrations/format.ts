@@ -41,9 +41,9 @@ export function lengthAgo(seconds: number): string {
   return `${lengthOf(seconds)} ago`;
 }
 
-/** 1284 → "1,284". */
+/** 1284 → "1,284", or as the browser's language groups it. */
 export function count(n: number): string {
-  return n.toLocaleString('en-US');
+  return n.toLocaleString();
 }
 
 /** "+3 more" when a list was cut to fit, else null. */

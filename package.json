@@ -12,6 +12,7 @@
     "build": "vite build && esbuild src/server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server/index.js",
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
     "test": "vitest run",
     "board:pull": "tsx scripts/board-pull.ts"
   },
@@ -36,6 +37,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
     "esbuild": "^0.28.2",
+    "oxlint": "^1.99.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsx": "^4.23.16",

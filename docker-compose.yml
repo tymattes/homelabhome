@@ -1,5 +1,5 @@
-# Builds and runs HomeLabHome from this checkout. To run the published image on a server
-# instead, use deploy/portainer-stack.yml (keep the two in step).
+# Builds and runs HomeLabHome from this checkout. To run the published image instead, use
+# deploy/compose.yml, or deploy/portainer-stack.yml in Portainer (keep the three in step).
 services:
   homelabhome:
     build: .
@@ -14,7 +14,7 @@ services:
       # Or a folder on the host, owned by uid 1000 (the container's `node` user):
       # - ./data:/data
       # To fill an empty volume with your own board on the first start (README.md,
-      # "Your own board on an empty volume"), mount a backup read-only:
+      # "Start with your own board"), mount a backup read-only:
       # - ./local/board.json:/seed/board.json:ro
     # environment:
     #   SEED_BACKUP: /seed/board.json

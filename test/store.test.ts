@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { normaliseUrl, parseBoard, Store } from '../src/server/store';
+import { boardDoc, normaliseUrl, parseBoard, serialiseBoard, Store } from '../src/server/store';
 import { SEED_YAML } from '../src/server/seed';
 
 const fresh = () => new Store(join(mkdtempSync(join(tmpdir(), 'sw-store-')), 'services.yaml'));
@@ -157,10 +157,45 @@ describe('services.yaml', () => {
     expect(store.lastError).toBeTruthy();
   });
 
+  it('gives a hand-written address its scheme, main and secondary alike', () => {
+    const [svc] = parseBoard('sections:\n  - name: A\n    services:\n      - { name: X, url: "192.0.2.10:8096", direct: "http://192.0.2.10:8096" }\n').sections[0].services;
+    expect(svc.url).toBe('http://192.0.2.10:8096');
+    expect(svc.direct).toBeUndefined(); // the same address twice
+  });
+
+  it('keeps a service whose address is no address, through a load and a save', () => {
+    const store = fresh();
+    writeFileSync(store.path, 'sections:\n  - name: A\n    services:\n      - { name: Odd, url: "http://" }\n      - { name: Ftp, url: "ftp://192.0.2.1" }\n      - { name: Fine, url: "192.0.2.2" }\n');
+    store.reload();
+    const urls = () => parseBoard(readFileSync(store.path, 'utf8')).sections[0].services.map((s) => [s.name, s.url]);
+    const all = [['Odd', 'http://'], ['Ftp', 'ftp://192.0.2.1'], ['Fine', 'http://192.0.2.2']];
+    expect(store.board.sections[0].services.map((s) => [s.name, s.url])).toEqual(all);
+    store.rename('Saved');
+    expect(urls()).toEqual(all);
+  });
+
+  it('reads the older names and the clearer ones alike, and writes the clearer ones', () => {
+    const file = (secondary: string, stopped: string, shown: string) =>
+      `addresses: ${shown}\nsections:\n  - name: A\n    services:\n      - { name: X, url: "http://x", ${secondary}: "http://192.0.2.1", check: false, kind: ${stopped} }\n`;
+    for (const [older, clearer] of [['name', 'main'], ['direct', 'secondary']]) {
+      const board = parseBoard(file('direct', 'shut-down', older));
+      expect(board).toMatchObject({ addresses: older, sections: [{ services: [{ direct: 'http://192.0.2.1', kind: 'shut-down' }] }] });
+      expect(parseBoard(file('secondary', 'stopped', clearer))).toEqual(board);
+      expect(boardDoc(board)).toMatchObject({ addresses: clearer, sections: [{ services: [{ secondary: 'http://192.0.2.1', check: false, kind: 'stopped' }] }] });
+      expect(parseBoard(serialiseBoard(board, ''))).toEqual(board);
+    }
+  });
+
+  it('says what it could not use', () => {
+    const said: string[] = [];
+    parseBoard('sections:\n  - name: A\n    services:\n      - { name: Odd, url: "http://" }\n      - { name: Lost }\n', (p) => said.push(p));
+    expect(said).toEqual(['Odd: "http://" is not an address.', 'Lost in A has no address, so it is left out.']);
+  });
+
   it('normalises addresses', () => {
     expect(normaliseUrl('192.0.2.1:8080')).toBe('http://192.0.2.1:8080');
     expect(normaliseUrl(' https://x ')).toBe('https://x');
-    expect(() => normaliseUrl('ftp://x')).toThrow();
-    expect(() => normaliseUrl('')).toThrow();
+    expect(() => normaliseUrl('ftp://x')).toThrow('http:// or https://');
+    expect(() => normaliseUrl('')).toThrow('An address is needed.');
   });
 });

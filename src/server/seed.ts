@@ -5,14 +5,14 @@ export const SEED_YAML = `# HomeLabHome services. The add/edit form writes this 
 # HomeLabHome picks up changes within a couple of seconds.
 #
 # Each service: name, url, and optionally
-#   direct: a secondary address, another way to reach the same app, such as its IP and port. Both
-#           are checked: the app is up if either works, and the tile opens the first that does
+#   secondary: another way to reach the same app, such as its IP and port. Both are checked:
+#           the app is up if either works, and the tile opens the first that does
 #   icon:   a dashboard-icons name (https://dashboardicons.com); leave it out to use the app's own icon
 #   logo:   an uploaded image (set by the form)
-#   kind:   tracked (left out: requested once a minute), shut-down (shown "stopped": on the network
-#           but off) or external (off the network); only tracked is requested
+#   kind:   tracked (left out: requested once a minute), stopped (on the network but off) or
+#           external (off the network); only tracked is requested
 #   host:   the host it runs on, by name; leave it out to have it placed by its address
-# At the top, addresses: name (the main one), direct (the secondary) or both writes them on the tiles.
+# At the top, addresses: main, secondary or both writes them on the tiles.
 # A section's columns is how many tiles across its card would like to be (2 to 4); the
 # board may draw it wider or narrower to fit the window.
 # A section's lane is which board column its card sits in (1, 2, …). Dragging a card in

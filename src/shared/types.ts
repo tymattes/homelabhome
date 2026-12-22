@@ -1,5 +1,9 @@
 // Shapes shared by the server and the page.
 
+// services.yaml has clearer names for three of the values here: `secondary:` for `direct`,
+// `kind: stopped` for shut-down, and `addresses: main` or `secondary` for name and direct.
+// store.ts reads both and writes those.
+
 /**
  * What a service is. Only a tracked one is checked; the other two say why not.
  * - tracked: requested once a minute, and shown up or "no reply".
@@ -169,10 +173,16 @@ export interface BoardCounts {
   hosts: number;
 }
 
-/** What POST /api/restore?dryRun=1 answers: the file read, nothing changed yet. */
+/** What a backup holds against the board now, and what a restore of it leaves out. */
 export interface RestoreSummary {
   now: BoardCounts;
   file: BoardCounts & { name: string; exportedAt: string | null };
   /** What the file holds that the restore leaves out, in words. These do not stop it. */
   problems: string[];
+}
+
+/** What POST /api/restore?dryRun=1 answers: the file read, nothing changed yet. */
+export interface RestoreCheck extends RestoreSummary {
+  /** The folder on the server where the board as it is now would be kept. */
+  backupDir: string;
 }

@@ -44,7 +44,7 @@ describe("a module's requests", () => {
     expect(await value()).toBe(1);
     expect(await value()).toBe(1);
     const failing = contextFor('http://192.0.2.1', {}, undefined, cache);
-    await expect(failing.every('bad', 60, async () => Promise.reject(new Error('x')))).rejects.toThrow();
+    await expect(failing.every('bad', 60, async () => Promise.reject(new Error('x')))).rejects.toThrow('x');
     expect(cache.has('bad')).toBe(false);
   });
 
@@ -75,7 +75,7 @@ describe('the formatters views share', () => {
     expect(ago('2026-12-17T08:00:00Z', now)).toBe('3 days ago');
     expect(ago('2026-11-20T08:00:00Z', now)).toBe('4 weeks ago');
     expect(ago('nonsense', now)).toBe('');
-    expect(count(1284)).toBe('1,284');
+    expect(count(1284)).toBe(new Intl.NumberFormat().format(1284));
     expect(moreLabel(5, 2)).toBe('+3 more');
     expect(moreLabel(2, 2)).toBeNull();
   });

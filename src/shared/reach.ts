@@ -20,8 +20,8 @@ export interface Reach {
  * A service is up if either of its addresses works, and a click opens the first one that does.
  * Any reply is working, with one exception: a 502, 503 or 504 from the main address is a proxy
  * that can't reach the app, so the secondary one decides. If that says the same, it is the
- * app's own answer. The secondary address is `direct` here and in services.yaml, from when it
- * had to be the app's own.
+ * app's own answer. The secondary address is `direct` in the code, from when it had to be
+ * the app's own; services.yaml calls it `secondary:` (store.ts).
  */
 export function reachOf(svc: Addressed, results: Record<string, CheckResult>): Reach {
   const at = (status: Status): Reach => ({ status, href: svc.url, viaDirect: false });
@@ -58,6 +58,20 @@ export function appAddresses(svc: { url: string; direct?: string }): string[] {
 
 /** Where live data is read and the app is asked what it is, so a proxy being down doesn't matter. */
 export const liveAddress = (svc: { url: string; direct?: string }): string => appAddresses(svc)[0] ?? '';
+
+/** An address in one spelling, for comparing: with a scheme, and the slash a bare host has. */
+function spelled(address: string): string {
+  const s = address.trim();
+  try {
+    return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `http://${s}`).href;
+  } catch {
+    return s;
+  }
+}
+
+/** Whether `address` is one of the service's own, which is where its saved key may be sent. */
+export const savedAt = (svc: { url: string; direct?: string }, address: string): boolean =>
+  [svc.url, svc.direct].some((a) => !!a && spelled(a) === spelled(address));
 
 /** The addresses a tile writes out, for the board's setting. */
 export function shownAddresses(svc: { url: string; direct?: string }, display: AddressDisplay = 'none'): string[] {

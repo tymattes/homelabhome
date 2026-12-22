@@ -55,9 +55,10 @@ export function App() {
     api.integrations().then(setIntegrations, () => setIntegrations([]));
   }, []);
 
+  const title = state?.board.name;
   useEffect(() => {
-    if (state) document.title = state.board.name;
-  }, [state?.board.name]);
+    if (title) document.title = title;
+  }, [title]);
 
   // Edit mode's moves are kept here until Done writes them; Undo moves forgets them. `base` is
   // the saved board they were made on, so a change saved meanwhile can be told from a move.
@@ -125,7 +126,8 @@ export function App() {
   };
 
   // Never in edit mode: a move made on part of the board would be saved as the whole of it.
-  const found = useMemo(() => (state && !editing ? searchBoard(state.board, query) : null), [state?.board, editing, query]);
+  const board = state?.board;
+  const found = useMemo(() => (board && !editing ? searchBoard(board, query) : null), [board, editing, query]);
 
   const close = useCallback(() => setForm(null), []);
 

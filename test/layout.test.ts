@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnsOf, MIN_TILE, NARROW, NARROW_QUERY, narrowTile, planBoard, planNarrow, planSections, TILE, type Plan } from '../src/client/layout';
+import { columnsOf, MIN_TILE, NARROW, NARROW_QUERY, narrowTile, planBoard, planFromKey, planKey, planNarrow, planSections, TILE, type Plan } from '../src/client/layout';
 import { parseBoard } from '../src/server/store';
 import { SEED_YAML } from '../src/server/seed';
 
@@ -81,6 +81,22 @@ describe('fitting the window', () => {
   it('draws every card as wide as its lane, so none leaves a hole beside it', () => {
     const [lane] = planSections(sections([4, 1, 2], [11, 1]), 1375).metrics;
     expect(lane.columns).toEqual([4, 4]);
+  });
+
+  it('plans a board of many sections as it always has', () => {
+    const twenty = sections(...Array.from({ length: 20 }, (): [number] => [5]));
+    const plan = planSections(twenty, 2400, 1200);
+    expect([plan.tile, plan.lanes.map((l) => l.length), plan.metrics.map((m) => [m.width, m.height])]).toEqual([124, [2, 6, 6, 6], [[285, 910], [687, 1154], [687, 1154], [687, 1154]]]);
+  });
+
+  it('plans from a key that only what affects the layout changes', () => {
+    const spans = arranged.map((s) => s.services.map(() => ({ cols: 1, rows: 1 })));
+    const key = planKey(arranged, spans);
+    expect(planFromKey(key, false, 1375, 680)).toEqual(planSections(arranged, 1375, 680, spans));
+    expect(planFromKey(key, true, 1375, 680)).toEqual(planNarrow(arranged));
+    expect(planKey(arranged.map((s) => ({ ...s, name: 'other' })), spans)).toBe(key);
+    expect(planKey(arranged.map((s) => ({ ...s, lane: 1 })), spans)).not.toBe(key);
+    expect(planKey(arranged, [[{ cols: 2, rows: 1 }], ...spans.slice(1)])).not.toBe(key);
   });
 
   it('counts the room a live tile takes', () => {

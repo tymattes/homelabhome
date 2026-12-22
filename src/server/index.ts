@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
+import { checkSecondsFrom, portFrom } from './config.js';
 import { AppDetector } from './detect.js';
 import { modules } from './integrations/index.js';
 import { LiveRunner } from './live.js';
@@ -10,9 +11,20 @@ import { seedBoard } from './seed-data.js';
 import { StatusMonitor } from './status.js';
 import { Store } from './store.js';
 
-const dataDir = resolve(process.env.DATA_DIR ?? '/data');
-const port = Number(process.env.PORT ?? 7171);
-const intervalMs = Number(process.env.CHECK_INTERVAL_SECONDS ?? 60) * 1000;
+function cantStart(e: unknown): never {
+  console.error(`HomeLabHome can't start: ${(e as Error).message}`);
+  process.exit(1);
+}
+
+const dataDir = resolve(process.env.DATA_DIR || '/data');
+let port: number;
+let intervalMs: number;
+try {
+  port = portFrom(process.env.PORT);
+  intervalMs = checkSecondsFrom(process.env.CHECK_INTERVAL_SECONDS) * 1000;
+} catch (e) {
+  cantStart(e);
+}
 const here = fileURLToPath(new URL('.', import.meta.url));
 
 const logos = new LogoResolver(dataDir);
@@ -21,8 +33,7 @@ let seeded: ReturnType<typeof seedBoard>;
 try {
   seeded = seedBoard(boardFile, logos, { backup: process.env.SEED_BACKUP || undefined, file: process.env.SEED_FILE || undefined });
 } catch (e) {
-  console.error(`HomeLabHome can't start: ${(e as Error).message}`);
-  process.exit(1);
+  cantStart(e);
 }
 if (seeded !== 'existing') {
   const from = { backup: `the backup at ${process.env.SEED_BACKUP}`, file: process.env.SEED_FILE, demo: 'the demo board' }[seeded];

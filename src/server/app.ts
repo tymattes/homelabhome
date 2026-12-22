@@ -4,10 +4,11 @@ import { Hono } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
-import { liveAddress } from '../shared/reach.js';
-import type { AppState, Board, BoardView, HostInput, LayoutInput, ServiceInput, ServiceIntegration } from '../shared/types.js';
+import { liveAddress, savedAt } from '../shared/reach.js';
+import type { AppState, Board, BoardView, HostInput, LayoutInput, RestoreCheck, Service, ServiceInput } from '../shared/types.js';
 import { applyRestore, backupFilename, makeBackup, MAX_BACKUP_BYTES, planRestore } from './backup.js';
 import { AppDetector } from './detect.js';
+import { jsonBody, jsonOnly, sameSiteOnly } from './guard.js';
 import type { IntegrationModule } from './integrations/types.js';
 import { definitionOf, IntegrationError } from './integrations/types.js';
 import { contextFor, LiveRunner } from './live.js';
@@ -102,6 +103,9 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     return c.json({ error: 'Something went wrong on the server.' }, 500);
   });
 
+  // Reads are covered too: a backup holds every key, and some use a saved one.
+  app.use('/api/*', sameSiteOnly);
+
   app.get('/api/state', (c) => c.json(state()));
 
   app.get('/api/events', (c) =>
@@ -123,12 +127,22 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     }),
   );
 
-  /** A module's fields as typed, with a secret left empty read from the saved service. */
-  const mergedFields = (mod: IntegrationModule, typed: Record<string, string>, saved?: ServiceIntegration) => {
+  /**
+   * A module's fields as typed, with one left empty read from the saved service. A saved
+   * secret only goes to an address that service already has, or whoever could change the
+   * address could have the key sent to them: anywhere else it has to be typed again.
+   */
+  const mergedFields = (mod: IntegrationModule, typed: Record<string, string>, address: string, was?: Service) => {
+    const saved = was?.integration?.type === mod.id ? was.integration.fields : {};
+    const known = !!was && savedAt(was, address);
     const out: Record<string, string> = {};
     for (const f of mod.fields) {
-      const v = typed[f.id]?.trim() || (saved?.type === mod.id ? saved.fields[f.id] : '') || '';
-      if (v) out[f.id] = v;
+      const v = String(typed[f.id] ?? '').trim();
+      if (!v && !known && f.kind === 'secret' && saved[f.id]) {
+        throw new BoardError(`New address: enter the ${f.label} again.`);
+      }
+      const value = v || (known ? saved[f.id] : '');
+      if (value) out[f.id] = value;
     }
     return out;
   };
@@ -140,11 +154,17 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
    */
   const checkConnection = async (input: ServiceInput, id?: string) => {
     const mod = modules.find((m) => m.id === input.integration?.type);
-    if (!mod || input.kind === 'shut-down') return;
+    if (!mod) return;
     const was = id ? store.find(id)?.service : undefined;
     const saved = was?.integration?.type === mod.id ? was.integration : undefined;
     const address = liveAddress(addressesOf(input));
-    const fields = mergedFields(mod, input.integration!.fields ?? {}, saved);
+    let fields: Record<string, string>;
+    try {
+      fields = mergedFields(mod, input.integration!.fields ?? {}, address, was);
+    } catch (e) {
+      throw new BoardError(`Not saved. ${(e as Error).message}`);
+    }
+    if (input.kind === 'shut-down') return;
     const same = saved && liveAddress(was!) === address && mod.fields.every((f) => (fields[f.id] ?? '') === (saved.fields[f.id] ?? ''));
     if (same) return;
     let error: string;
@@ -159,16 +179,16 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     throw new BoardError(`Not saved. Can't connect to ${mod.name}: ${error}`);
   };
 
-  app.post('/api/services', async (c) => {
-    const input = await c.req.json<ServiceInput>();
+  app.post('/api/services', jsonOnly, async (c) => {
+    const input = await jsonBody<ServiceInput>(c);
     await checkConnection(input);
     const svc = store.add(input);
     await logos.resolve(svc).catch(() => {});
     return c.json(state(), 201);
   });
 
-  app.put('/api/services/:id', async (c) => {
-    const input = await c.req.json<ServiceInput>();
+  app.put('/api/services/:id', jsonOnly, async (c) => {
+    const input = await jsonBody<ServiceInput>(c);
     await checkConnection(input, c.req.param('id'));
     const svc = store.update(c.req.param('id'), input);
     await logos.resolve(svc).catch(() => {});
@@ -180,26 +200,26 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     return c.json(state());
   });
 
-  app.put('/api/board', async (c) => {
-    const input = await c.req.json<{ name?: unknown; addresses?: unknown }>();
+  app.put('/api/board', jsonOnly, async (c) => {
+    const input = await jsonBody<{ name?: unknown; addresses?: unknown }>(c);
     if (input.addresses !== undefined) store.showAddresses(input.addresses);
     if (input.name !== undefined || input.addresses === undefined) store.rename(input.name);
     return c.json(state());
   });
 
-  app.put('/api/layout', async (c) => {
-    store.layout(await c.req.json<LayoutInput>());
+  app.put('/api/layout', jsonOnly, async (c) => {
+    store.layout(await jsonBody<LayoutInput>(c));
     return c.json(state());
   });
 
   // A host is named in the query, not the path: its name is whatever was typed, slashes and dots included.
-  app.post('/api/hosts', async (c) => {
-    store.addHost(await c.req.json<HostInput>());
+  app.post('/api/hosts', jsonOnly, async (c) => {
+    store.addHost(await jsonBody<HostInput>(c));
     return c.json(state(), 201);
   });
 
-  app.put('/api/hosts', async (c) => {
-    store.updateHost(c.req.query('name') ?? '', await c.req.json<HostInput>());
+  app.put('/api/hosts', jsonOnly, async (c) => {
+    store.updateHost(c.req.query('name') ?? '', await jsonBody<HostInput>(c));
     return c.json(state());
   });
 
@@ -208,8 +228,8 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     return c.json(state());
   });
 
-  app.put('/api/hosts/order', async (c) => {
-    store.orderHosts((await c.req.json<{ names?: unknown }>()).names);
+  app.put('/api/hosts/order', jsonOnly, async (c) => {
+    store.orderHosts((await jsonBody<{ names?: unknown }>(c)).names);
     return c.json(state());
   });
 
@@ -229,6 +249,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
    */
   app.post(
     '/api/restore',
+    jsonOnly,
     bodyLimit({
       maxSize: MAX_BACKUP_BYTES,
       onError: (c) => c.json({ error: `That file is over ${MAX_BACKUP_BYTES / 1024 / 1024} MB, which is more than a backup can be.` }, 413),
@@ -236,7 +257,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     async (c) => {
       const plan = planRestore(await c.req.text(), store.board, logos.dir);
       const dry = c.req.query('dryRun');
-      if (dry !== undefined && dry !== '0' && dry !== 'false') return c.json(plan.summary);
+      if (dry !== undefined && dry !== '0' && dry !== 'false') return c.json({ ...plan.summary, backupDir: store.snapshotDir } satisfies RestoreCheck);
       applyRestore(plan, store, logos);
       return c.json({ summary: plan.summary, state: state() });
     },
@@ -317,14 +338,15 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     return c.json({ id: detector.appAt(address) ?? null, replied });
   });
 
-  /** Test connection. A secret left empty is read from the saved service. */
-  app.post('/api/integrations/:id/test', async (c) => {
+  /** Test connection. A secret left empty is read from the saved service, at an address it has. */
+  app.post('/api/integrations/:id/test', jsonOnly, async (c) => {
     const mod = modules.find((m) => m.id === c.req.param('id'));
     if (!mod) return c.json({ ok: false, error: 'No such integration.' }, 404);
-    const { url, fields = {}, serviceId } = await c.req.json<{ url: string; fields?: Record<string, string>; serviceId?: string }>();
-    const saved = serviceId ? store.find(serviceId)?.service.integration : undefined;
+    const { url, fields = {}, serviceId } = await jsonBody<{ url: string; fields?: Record<string, string>; serviceId?: string }>(c);
+    const was = serviceId ? store.find(serviceId)?.service : undefined;
     try {
-      return c.json(await mod.test(contextFor(normaliseUrl(url), mergedFields(mod, fields, saved), mod)));
+      const address = normaliseUrl(url ?? '');
+      return c.json(await mod.test(contextFor(address, mergedFields(mod, fields, address, was), mod)));
     } catch (e) {
       return c.json({ ok: false, error: (e as Error).message });
     }

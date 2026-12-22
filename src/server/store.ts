@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import YAML from 'yaml';
 import { hostnameOf, parentsOf, withinHost } from '../shared/hosts.js';
 import { slugify } from '../shared/integration.js';
+import { liveAddress, savedAt } from '../shared/reach.js';
 import { ADDRESS_DISPLAYS, SERVICE_KINDS, type AddressDisplay, type Board, type Host, type HostInput, type LayoutInput, type Section, type Service, type ServiceInput, type ServiceKind } from '../shared/types.js';
 import { SEED_YAML } from './seed.js';
 
@@ -26,17 +27,28 @@ export function normaliseUrl(raw: string): string {
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() || undefined : undefined);
 
+/** The names services.yaml uses where the code has kept older ones. Files with the older ones still read. */
+const FILE_KIND: Partial<Record<ServiceKind, string>> = { 'shut-down': 'stopped' };
+const FILE_DISPLAY: Partial<Record<AddressDisplay, string>> = { name: 'main', direct: 'secondary' };
+
+/** A value as the code names it, from either name the file may use. */
+function fromFile(names: Record<string, string>, v: unknown): unknown {
+  return Object.keys(names).find((k) => names[k] === v) ?? v;
+}
+
 const isDisplay = (v: unknown): v is AddressDisplay => ADDRESS_DISPLAYS.includes(v as AddressDisplay);
 
 const isKind = (v: unknown): v is ServiceKind => SERVICE_KINDS.includes(v as ServiceKind);
 
 /**
- * A service's kind as the file says it. `kind:` wins when it is one HomeLabHome knows.
+ * A service's kind as the file says it. `kind:` wins when it is one HomeLabHome knows
+ * (`stopped` is shut-down).
  * Otherwise a file from before kinds existed had only `check: false`, which the form
  * offered for things off the network, so that reads as external.
  */
 export function kindOf(raw: { kind?: unknown; check?: unknown }): ServiceKind {
-  if (isKind(raw.kind)) return raw.kind;
+  const kind = fromFile(FILE_KIND, raw.kind);
+  if (isKind(kind)) return kind;
   return raw.check === false ? 'external' : 'tracked';
 }
 
@@ -89,8 +101,21 @@ function hostsOf(raw: unknown): Host[] {
   return hosts;
 }
 
-/** Turn the parsed file into a Board, tolerating the things people write by hand. */
-export function parseBoard(text: string): Board {
+/**
+ * A service's address as the file has it, given a scheme if it has none. One that isn't an
+ * address is kept as written: the tile says "no reply", and the next save doesn't lose it.
+ */
+function urlOf(raw: string, name: string, warn: (problem: string) => void): string {
+  try {
+    return normaliseUrl(raw);
+  } catch (e) {
+    warn(`${name}: ${(e as Error).message}`);
+    return raw;
+  }
+}
+
+/** Turn the parsed file into a Board, tolerating the things people write by hand. `warn` hears what it couldn't use. */
+export function parseBoard(text: string, warn: (problem: string) => void = () => {}): Board {
   const doc = YAML.parse(text) ?? {};
   if (typeof doc !== 'object' || Array.isArray(doc)) throw new BoardError('services.yaml should be a map with name and sections.');
   const used = new Set<string>();
@@ -114,10 +139,14 @@ export function parseBoard(text: string): Board {
       if (!raw || typeof raw !== 'object') continue;
       const s = raw as Record<string, unknown>;
       const sname = str(s.name);
-      const url = str(s.url);
-      if (!sname || !url) continue;
+      const written = str(s.url);
+      if (!sname || !written) {
+        warn(`${sname ?? written ?? 'A service'} in ${name} has no ${sname ? 'address' : 'name'}, so it is left out.`);
+        continue;
+      }
+      const url = urlOf(written, sname, warn);
       const svc: Service = { id: idFor(sname), name: sname, url, kind: kindOf(s) };
-      const direct = directOf(s.direct, url);
+      const direct = directOf(s.secondary ?? s.direct, url);
       if (direct) svc.direct = direct;
       const icon = str(s.icon);
       if (icon) svc.icon = icon;
@@ -137,7 +166,8 @@ export function parseBoard(text: string): Board {
     if (existing) existing.services.push(...services);
     else sections.push({ name, ...(columns ? { columns } : {}), ...(lane ? { lane } : {}), services });
   }
-  const addresses = isDisplay(doc.addresses) && doc.addresses !== 'none' ? doc.addresses : undefined;
+  const display = fromFile(FILE_DISPLAY, doc.addresses);
+  const addresses = isDisplay(display) && display !== 'none' ? display : undefined;
   const hosts = hostsOf(doc.hosts);
   return { name: str(doc.name) ?? 'HomeLabHome', ...(addresses ? { addresses } : {}), ...(hosts.length ? { hosts } : {}), sections };
 }
@@ -155,7 +185,7 @@ export const KEEP_SNAPSHOTS = 10;
 export function boardDoc(board: Board) {
   return {
     name: board.name,
-    ...(board.addresses ? { addresses: board.addresses } : {}),
+    ...(board.addresses ? { addresses: FILE_DISPLAY[board.addresses] ?? board.addresses } : {}),
     ...(board.hosts?.length
       ? {
           hosts: board.hosts.map((h) => ({
@@ -175,12 +205,12 @@ export function boardDoc(board: Board) {
         services: s.services.map((v) => ({
           name: v.name,
           url: v.url,
-          ...(v.direct ? { direct: v.direct } : {}),
+          ...(v.direct ? { secondary: v.direct } : {}),
           ...(v.icon ? { icon: v.icon } : {}),
           ...(v.logo ? { logo: v.logo } : {}),
           // `check: false` stays beside `kind:` so a HomeLabHome from before kinds still
           // leaves the service unchecked when it reads this file or a backup of it.
-          ...(v.kind === 'tracked' ? {} : { check: false, kind: v.kind }),
+          ...(v.kind === 'tracked' ? {} : { check: false, kind: FILE_KIND[v.kind] ?? v.kind }),
           ...(v.host ? { host: v.host } : {}),
           ...(v.integration ? { integration: { type: v.integration.type, ...v.integration.fields } } : {}),
         })),
@@ -204,6 +234,8 @@ export function leadingComments(text: string): string {
   return head.length ? head.join('\n') + '\n' : '';
 }
 
+const warnOf = (problem: string) => console.warn(`services.yaml: ${problem}`);
+
 /**
  * services.yaml on the volume. The form's changes go through here; hand edits are
  * picked up by watching the file. Emits 'change' with the new board.
@@ -221,7 +253,7 @@ export class Store extends EventEmitter {
     mkdirSync(dirname(path), { recursive: true });
     if (!existsSync(path)) writeFileSync(path, SEED_YAML);
     this.lastText = readFileSync(path, 'utf8');
-    this.board = parseBoard(this.lastText);
+    this.board = parseBoard(this.lastText, warnOf);
   }
 
   watch(intervalMs = 2000) {
@@ -242,7 +274,7 @@ export class Store extends EventEmitter {
     }
     if (text === this.lastText) return;
     try {
-      const board = parseBoard(text);
+      const board = parseBoard(text, warnOf);
       this.lastText = text;
       this.board = board;
       this.lastError = null;
@@ -320,8 +352,10 @@ export class Store extends EventEmitter {
     }
     if (input.integration?.type) {
       // A field left empty, or not sent at all as the form does with one nobody typed in, keeps
-      // the value already saved, so secrets never need sending back.
-      const fields: Record<string, string> = prev?.integration?.type === input.integration.type ? { ...prev.integration.fields } : {};
+      // the value already saved, so secrets never need sending back. Not at an address the
+      // service didn't have, though: a key is never carried to a new one (app.ts asks for it).
+      const keep = prev?.integration?.type === input.integration.type && savedAt(prev, liveAddress(svc));
+      const fields: Record<string, string> = keep ? { ...prev.integration!.fields } : {};
       for (const [k, v] of Object.entries(input.integration.fields ?? {})) {
         const value = String(v ?? '').trim();
         if (value) fields[k] = value;

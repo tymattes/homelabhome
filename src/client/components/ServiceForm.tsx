@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { automaticPlace, hostRows, placeName } from '../../shared/hosts';
 import type { IntegrationDefinition, TestResult } from '../../shared/integration';
-import { hostOf, liveAddress } from '../../shared/reach';
+import { hostOf, liveAddress, savedAt } from '../../shared/reach';
 import type { AppState, Host, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { api } from '../api';
 import { BoltIcon, CloseIcon } from './icons';
@@ -84,6 +84,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const type = saved && !disconnected ? saved.type : (answer?.id ?? remembered ?? manual ?? '');
   const integ = integrations.find((m) => m.id === type);
   const isSaved = !!integ && !disconnected && saved?.type === integ.id;
+  // The server sends a saved key only to an address the service already has.
+  const keyStays = isSaved && savedAt(service!, liveAt);
   // Kept with the app they were typed for, so one app's key is never handed to another.
   const [typed, setTyped] = useState<{ type: string; fields: Record<string, string> }>({ type: saved?.type ?? '', fields: saved?.fields ?? {} });
   const fields = typed.type === type ? typed.fields : {};
@@ -124,20 +126,21 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   }, [debouncedName, iconTouched]);
 
   // What the preview tile shows. Looking it up here also caches it for the save.
-  const lookup = useDebounced({ name, icon, url }, 400);
+  // As text, so that it only changes when what is typed does.
+  const lookup = useDebounced(JSON.stringify({ name, icon, url }), 400);
   useEffect(() => {
     if (logo) return;
     let live = true;
     setLooking(true);
     api
-      .resolveLogo(lookup)
+      .resolveLogo(JSON.parse(lookup))
       .then((r) => live && setResolved(r))
       .catch(() => live && setResolved({ src: null, source: 'monogram' }))
       .finally(() => live && setLooking(false));
     return () => {
       live = false;
     };
-  }, [lookup.name, lookup.icon, lookup.url, logo]);
+  }, [lookup, logo]);
 
   const shown: ResolvedLogo = logo ? { src: `/logos/${logo}`, source: 'upload' } : (resolved ?? { src: null, source: 'monogram' });
 
@@ -210,7 +213,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
       } else onClose();
     } catch (e) {
       const msg = (e as Error).message;
-      if (/^Not saved\. Can't connect/.test(msg)) setProblem(msg);
+      if (msg.startsWith('Not saved.')) setProblem(msg);
       else if (/secondary address/i.test(msg)) setDirectProblem(msg);
       else if (/address/i.test(msg)) setUrlProblem(msg);
       else setProblem(msg);
@@ -410,7 +413,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                       {type === manual && ` It only connects if the app accepts this and says it is ${integ.name}.`}
                     </p>
                     {integ.fields.map((f) => {
-                      const kept = isSaved && saved!.saved.includes(f.id);
+                      const has = isSaved && saved!.saved.includes(f.id);
+                      const kept = has && keyStays;
                       return (
                         <div className="field" key={f.id}>
                           <label htmlFor={`f-int-${f.id}`}>{f.label}</label>
@@ -423,7 +427,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                             autoComplete="off"
                             onChange={(e) => setTyped({ type, fields: { ...fields, [f.id]: e.target.value } })}
                           />
-                          <span className="help">{kept ? 'Saved. Leave it empty to keep it.' : f.hint}</span>
+                          <span className="help">{kept ? 'Saved. Leave it empty to keep it.' : has ? `The address is new, so enter this again. ${f.hint}` : f.hint}</span>
                         </div>
                       );
                     })}

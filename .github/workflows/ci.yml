@@ -1,4 +1,4 @@
-# Tests and typecheck on every pull request and every push to main. The tests include
+# Typecheck, lint and tests on every pull request and every push to main. The tests include
 # test/no-private-addresses.test.ts, which fails if any file holds a private or LAN address.
 
 name: ci
@@ -22,4 +22,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test

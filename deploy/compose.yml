@@ -1,0 +1,18 @@
+# Runs the published HomeLabHome image: `docker compose up -d` beside this file, then open
+# http://<this machine>:7171. To update: `docker compose pull && docker compose up -d`.
+#
+# For trusted home networks only: there is no sign-in (README.md, "Security").
+services:
+  homelabhome:
+    image: ghcr.io/tymattes/homelabhome:latest
+    container_name: homelabhome
+    ports:
+      # To open it on another port, change the first number.
+      - "7171:7171"
+    volumes:
+      # services.yaml (the board), logos and restore backups. Kept through updates.
+      - homelabhome-data:/data
+    restart: unless-stopped
+
+volumes:
+  homelabhome-data:

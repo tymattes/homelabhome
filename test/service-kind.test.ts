@@ -106,7 +106,7 @@ describe('saving each kind', () => {
     const text = readFileSync(store.path, 'utf8');
     const written = YAML.parse(text).sections[0].services;
     expect(written[0]).toEqual({ name: 'S tracked', url: 'http://192.0.2.10' });
-    expect(written[1]).toMatchObject({ check: false, kind: 'shut-down' });
+    expect(written[1]).toMatchObject({ check: false, kind: 'stopped' });
     expect(written[2]).toMatchObject({ check: false, kind: 'external' });
     expect(kinds(store)).toEqual({ 'S tracked': 'tracked', 'S shut-down': 'shut-down', 'S external': 'external' });
     expect(parseBoard(text).sections[0].services.map((s) => s.kind)).toEqual(each);

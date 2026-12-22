@@ -1,20 +1,32 @@
 # HomeLabHome — design notes
 
-What HomeLabHome does, why it does it that way, and what was tried and dropped. When a
-decision changes, change it here in the same pull request.
+What HomeLabHome does now, and why it does it that way. When a decision changes, change it
+here in the same pull request, and move what it replaces to [`history.md`](history.md), which
+also holds the plans that were never built.
 
-## v1 — a logo, a link and a dot
+## The board — a logo, a link and a dot
 
-v1 is the whole product for now: a launcher for the homelab and nothing more. It ships as
-one Docker container. Everything else in this document is **Later**, and comes back one
-piece at a time, only when it is missed.
+A tile for every service, live data on the few that earn it, in one Docker container.
 
-- **One tile, one size.** A tile shows the service's name, its logo and its status, and
-  opens its address. That is all a click does.
+- **For trusted home networks only** (2026-12-22). There is no password, no sign-in and no
+  accounts, and none are planned: whoever can reach the port can change the board and download
+  its keys. A sign-in good enough to face the internet is a product of its own, and a weak one
+  would invite people to try. The README says so before anything else about security. What the
+  server does guard against is the one thing a trusted network doesn't stop, a web page from
+  outside using the browser of someone on it:
+  - *Requests from another site are refused*, reads included: by `Sec-Fetch-Site`, or without
+    that header by an `Origin` whose host isn't the `Host` asked for. Browsers leave
+    `Sec-Fetch-Site` out on a plain-HTTP LAN address, so the second is the one that usually
+    decides. A request with neither (curl, a script) is let through. Whatever takes JSON takes
+    only `application/json`, which another site can't send without asking first.
+  - *A saved key goes only to an address the service already has*, in Test connection and on
+    save, stopped services included. At a new one the form asks for it again.
+- **A plain tile shows the service's name, its logo and its status**, and opens its address.
+  One with live data is wider (*Tiles* below), and still opens its app.
 - **HomeLabHome checks each address itself**, with an HTTP request once a minute. Any
   reply counts as up. Until a service's first check comes back it shows a faint grey
-  dot, so "not checked yet" never looks like "never checked". Uptime Kuma is not needed; it can come back later as an
-  optional, better source.
+  dot, so "not checked yet" never looks like "never checked". Uptime Kuma is not needed. The interval can be
+  changed, but not to under 10 seconds, which is how long a check may wait for its reply.
 - **A service is one of three kinds, and only one is checked.** *Tracked* is the
   default: checked once a minute, a green dot or "no reply". *Stopped* is on the
   network but off on purpose; it is never requested (live data included), and the tile
@@ -22,9 +34,8 @@ piece at a time, only when it is missed.
   reads as off rather than broken, and never as up. *External* lives off the network (a
   cloud admin page, a website, Tailscale's admin page); it is never requested, and the
   tile says "external" on a cyan pill rather than showing nothing. Both pills sit where
-  "no reply" does and are quieter than it: neither is a problem. This replaces v1's
-  on/off check, whose "off" showed no dot at all. In `services.yaml` a tracked service
-  needs nothing; the others are `kind: shut-down` (shown as stopped) or `kind: external`, written beside
+  "no reply" does and are quieter than it: neither is a problem. In `services.yaml` a tracked service
+  needs nothing; the others are `kind: stopped` or `kind: external`, written beside
   `check: false` so an older HomeLabHome still leaves them unchecked. A file or backup
   from before kinds, with only `check: false`, reads as external, which is what the old
   checkbox told you to turn it off for.
@@ -33,24 +44,24 @@ piece at a time, only when it is missed.
   checked, and there is one rule: **the tile is up if either works, and it opens the first
   one that does.** While only the secondary works, the green dot sits in a grey "2nd
   address" pill, which explains why a click lands somewhere different. The two can be typed
-  in either order. It is `direct:` in `services.yaml`, the name it had first, so existing
-  boards and backups work unchanged.
+  in either order. It is `secondary:` in `services.yaml`.
   - *One exception.* A 502, 503 or 504 from the main address doesn't count as working when
     there is a secondary: that is a proxy that can't reach the app. The tile opens the
     secondary if it works, and says no reply if it doesn't. When both addresses give one, it
     is the app's own answer, so it counts, as it does with no secondary set.
-  - *What it replaces.* On 2026-12-21 this was the "direct address", the app's own IP and
-    port, and it alone decided up or "no reply". Nobody would guess that from a form.
   - *What it costs.* An app that is down behind a proxy that still answers with a login page
     or a 404 shows as up. A rule people can predict is worth that.
-  - *Said on each tile, not once.* An amber line under the bar used to say the proxy or DNS
-    looked down when several names failed at once. It was a guess, and is gone: a failed
-    proxy now shows as many "2nd address" pills.
   - *What reads the app itself goes to the IP.* Live data and app detection use whichever
     address is an IP, then the secondary, as a name may lead only to the proxy.
+- **The file says what the page says** (2026-12-22): `secondary:`, `kind: stopped`, and
+  `addresses: main` or `secondary`. They were `direct:`, `shut-down`, `name` and `direct`, which
+  are still read, and written as the new ones on the next save. The code keeps the older names
+  inside (`store.ts` translates), to keep the change small.
+- **An address by hand needs no scheme**: `192.0.2.10:8096` is read as `http://`. One that can't
+  be read at all leaves its service on the board, saying "no reply", and in the file.
 - **Tiles can write their addresses out**, off by default: none, the main one, the second or both,
-  for the whole board, under Appearance in the gear's menu (`addresses:`, whose saved values are
-  still `none`, `name`, `direct` and `both`). A service with only an IP writes it for Second
+  for the whole board, under Appearance in the gear's menu (`addresses:`,
+  which is `main`, `secondary` or `both`). A service with only an IP writes it for Second
   too. Each is a link of its
   own, so either way in is one click. The logo shrinks to make room, and the name is one
   line. A phone's tiles are too small for it, so they never do, and its menu leaves it out.
@@ -97,26 +108,21 @@ piece at a time, only when it is missed.
   picking up a card never widens the page.
   If the columns are too wide for the window even with small tiles, the board works them out again for that
   window, and taking `lane:` off every section by hand goes back to worked-out columns.
-  Dragging is the only way to move a card: header buttons to step one place were tried
-  and dropped (2026-12-18), as was keeping only the order with the columns always
-  worked out, which left wide screens with every card in a row along the top.
+  Dragging is the only way to move a card.
 - **Moves are saved by Done and put back by Undo moves** (2026-12-22). Dragging tiles and
   sections changes only the page until Done writes it, and closing the page with moves
   unsaved asks first. Undo moves leaves you in edit mode, and is off until something has
-  moved. It was called Cancel, which read as undoing everything, while what a window's own
-  Save wrote (a new or changed service, the board's name, its hosts) stays. Moves not saved
+  moved. What a window's own Save wrote (a new or changed service, the board's name, its
+  hosts) stays. Moves not saved
   yet survive those saves, and still wait for Done.
 - **A window floats over the board, which stays in sight, dimmed.** The add/edit form
   and the restore window are centred over it; the page behind does not scroll, and a
   window taller than the screen scrolls inside itself between its heading and its
   buttons. Clicking the dimmed board does nothing, so a stray click never throws away
-  what was typed: Close, Cancel and Escape are the ways out. (An opaque backdrop hid the
-  board you were adding to, and was dropped in v1.1.)
+  what was typed: Close, Cancel and Escape are the ways out.
 - **The top bar holds the name, the search field, Edit board, the view switch and the gear**
   (2026-12-22). One click on Edit board enters edit mode, with no dropdown in between, which
-  would add a click to every edit. On 2026-12-21 it was in the gear's menu with Add service,
-  to keep the bar to what is used every day; that hid the way to change the board behind a
-  gear that otherwise holds settings. The search field is in the middle of the window,
+  would add a click to every edit. The search field is in the middle of the window,
   whatever stands at either end, until a small window needs that room. An empty board keeps
   its large Add service button.
 - **Everything that changes the board is in edit mode** (2026-12-22). There the
@@ -131,11 +137,11 @@ piece at a time, only when it is missed.
   Manage hosts and Undo moves are icons, their words kept for screen readers and in the
   tooltip; under 800px so is Add service, and the hint goes under 1200px.
 - **Settings live behind the gear: Appearance and Backup.** It opens a small menu, not a
-  page, so "no settings page" still holds for v1. Appearance has the theme, saved in the
+  page, so there is still no settings page. Appearance has the theme, saved in the
   browser, and Addresses on tiles, which only changes how tiles look but does so for
   everyone; a line under each says which. Every row has an icon, so their words line up.
   Later settings join the menu as sections of their own, or the gear opens a Settings page
-  of its own. A ⋯ was tried first and dropped, because it didn't say where restore was.
+  of its own.
 - **Where there is no edit mode, the gear keeps what it holds.** On a phone, and on an empty
   board, the menu starts with Add service, on its own, then Board: *Rename board…* and
   *Hosts…*.
@@ -163,7 +169,7 @@ piece at a time, only when it is missed.
   against the board now, and anything it will leave out, in words; nothing changes
   until *Replace board*. A file that is not a backup is refused with the board
   untouched. Before replacing, the current `services.yaml` is copied to
-  `/data/backups/`, keeping the last 10. It replaces the board; it never merges.
+  `backups/` on the volume (the window names the folder), keeping the last 10. It replaces the board; it never merges.
 - **On a phone the board is one column.** Under about 700px wide, every section is a
   full-width card and tiles go three across, sized from the screen's width (about 109px
   on a 390px phone) instead of the wide board's 150px: the same tile, with a smaller
@@ -195,13 +201,8 @@ piece at a time, only when it is missed.
     and said it is that app, so a tile can't be connected as the wrong one. An app that is
     down stops a new connection, not an edit to one that already worked.
 
-  Before this the section appeared when the name matched, so a Jellyfin called "Media
-  Server" could never be connected; then it was a list on every service, which offered
-  Jellyfin for apps that aren't.
-
-The first-run wizard, connecting Uptime Kuma, notifications, off-site services
-and most live tiles are **Later**. Where a decision about them below conflicts with v1,
-v1 wins for now.
+Not built, and not planned in any order: a first-run wizard, Uptime Kuma as a source of status,
+notifications and off-site services. What was worked out for them is in `history.md`.
 
 ## Hosts — the same board, by machine
 
@@ -219,7 +220,7 @@ it run on", which is the question when a machine is down.
   right; when there isn't room, and on a phone, the boxes go under them.
 - **Services find their host by address, and never by DNS.** In order: the service's own
   `host:`, if that host exists; *Off network* for an external service; the host whose
-  address is in either `url` or `direct`, an IP before a name and then `direct` first; *Unplaced*. Names behind a
+  address is in either `url` or `secondary`, an IP before a name and then `secondary` first; *Unplaced*. Names behind a
   reverse proxy are not looked up, since they all lead to the proxy. A box has no address
   of its own, so what runs in it is ticked in the Hosts window or picked under Runs on.
 - **Only hosts with something on them are drawn.** The same goes for Off network and
@@ -240,14 +241,14 @@ it run on", which is the question when a machine is down.
 - **A hand edit can't break the board.** An unknown `host:` or `in:` is ignored but kept in
   the file, a repeated name counts once, and a loop of `in:` is cut at the first host in
   the list.
-- **Runs on is hidden until there is a host**, so a board without them keeps v1's form. The
+- **Runs on is hidden until there is a host**, so a board without them keeps the shorter form. The
   Hosts view then says "No hosts yet" and offers to add one.
 - **Left out on purpose:** lines between hosts, network discovery, services without an
   address, and dragging between hosts.
 
 ## Search — the board, filtered
 
-Built 2026-12-21, as decided under Later: it filters the board in place.
+Built 2026-12-21. It filters the board in place, rather than opening a list of results.
 
 - **Every word typed must be somewhere in what the board knows of a service**: its name,
   its section, its address and secondary address, or the host it runs on (name, address and
@@ -282,7 +283,7 @@ Rules that hold for every module:
 - **The address is shared.** A module never asks for the address again; it reads the
   one the tile opens or, of two, the one likelier to be the app itself (the IP, then the secondary). A field may override it only where the API lives elsewhere.
 - **Secrets stay on the server.** A `secret` field is written once, never sent back to
-  the browser, and shown as *Saved*. The browser never calls a service's API; the
+  the browser, and shown as *Saved*. It is only sent to an address the service already has. The browser never calls a service's API; the
   container does, and hands the browser only what the tile draws.
 - **Live data never decides the dot.** *Is it up* stays the address check. A failed
   fetch shows on the tile in words ("can't read Jellyfin: key refused") while the dot
@@ -290,7 +291,7 @@ Rules that hold for every module:
 - **A tile without its data falls back to its plain self**, never to an empty box.
 - **Images go through the server** too (`/api/live/<service>/image/<ref>`), so a poster
   never needs the browser to reach the service or know its key.
-- **The auth kinds in the tiers below** are what the field kinds must cover: an API
+- **The auth kinds of the apps worth a live tile** (listed in `history.md`) are what the field kinds must cover: an API
   key (as a query value or an `X-Api-Key` header), a bearer token, an app password,
   none at all (a garage-door controller), a login that returns a session or a JWT
   (AdGuard Home, UniFi), and an OAuth client (Tailscale). Zigbee2MQTT, with no REST
@@ -302,90 +303,10 @@ Rules that hold for every module:
   is removed, stopped or changed and when the server stops. Runs of one service never
   overlap, so two can't sign in at once.
 
-## Later: decisions already made
-
-These were worked out in the fuller design from before v1, which had a sidebar of
-categories and a rail for notifications and off-site services. None of it is built.
-
-**Two layers, not one.** Every service gets an up/down dot; only some earn a live tile.
-*Superseded for v1:* this used to say the dot layer comes from **Uptime Kuma and only
-from Kuma**, with HomeLabHome opening no sockets of its own, so the empty board led with
-connecting Kuma. v1 checks each address itself instead, and Kuma becomes optional and
-later. The Kuma decisions below describe that later version.
-
-**Two questions, two sources.** *Is it up* comes from Kuma. *What is it doing* comes
-from the service's own API, which is what picking a service type asks for. Connecting
-Jellyfin fills its tile; it does not give it a dot.
-
-**A tile finds its monitor by address.** Connecting Kuma takes a host, a port and an
-API key, read-only against `/metrics`. A service then takes the monitor watching the
-same host and port, with no per-service setup. The connect window only asks about the
-ones that rule cannot settle (a ping monitor with no port, a monitor on a hostname
-rather than the IP) and counts the rest. On an empty board there is nothing to match,
-so it lists what Kuma found instead.
-Kuma can also be placed on the board as a tile of its own from the same window.
-
-**Enrich a tile when its data answers a question you'd otherwise open the app for.**
-Garage door qualifies (is the door shut?). IT Tools doesn't (it's up — so what).
-
-**Every tile opens its app, and that is all a click does.** Tiles do not expand and
-nothing opens over the page. A drill-down over a dimmed board was drawn and then
-removed, so what a tile shows on the board is all HomeLabHome shows; the rest lives in
-the app.
-
-**Search and categories filter the board in place.** Typing a query, or picking a
-category in the sidebar, removes the tiles that do not match. The ones left keep their
-size and their section, and a section with nothing left goes too. Neither one switches
-to a list of results or to a different layout.
-
-**Notifications expand out of the rail, not onto a page of their own.** One button in
-the panel header widens the panel leftward over the right side of the board, and the
-same spot collapses it. The board is not dimmed and the sidebar, top bar and search
-keep working. The log scrolls inside the panel rather than paging, and keeps 30 days.
-A panel that pushed the board narrower was rejected because every tile
-would reflow on each toggle.
-
-**The rail splits evenly between Notifications and Off-site.** Off-site tiles use the
-room the same way live tiles do, and what a service holds can be opened on its own.
-With four or fewer projects each one is a chip that links to it. With more, each is a
-pip and only the exceptions (a key about to expire, a new release) are named and
-linked, with the rest counted. The tile's header still opens the service itself. A
-menu opening from the tile was rejected as one more click and one more pop-over.
-
-**An outage is not announced above the tiles.** The Your services panel never carries
-a banner. A down tile shows it with its red dot, and the notifications rail tells it in
-time order. That is the whole treatment, so there is no separate bad-day board.
-
-**Sections follow the usual homelab split**: Network, Home Automation, Hosting/NAS, Tools.
-They are chosen during setup and are editable afterwards, so they are data, not fixed.
-
-**No account, anywhere.** It runs on your LAN, so there is no sign-in, no avatar and no
-user menu on any board. First run is three screens and you are in.
-
-**Services are added by hand, one at a time**, which is why the add form stays open on
-*Save and add another*. Importing a board from another dashboard would fill all 23 in one step — it was
-considered and not taken.
-
-**A service has a type.** Generic is a launcher and a dot. Choosing a real type (Jellyfin,
-Pi-hole, TrueNAS, …) makes the form ask for that app's own connection details, and that
-is what upgrades its tile. A service is data, never code: adding one of an existing type
-should never require writing any.
-
-**Connecting a service happens where it is added, not in Settings.** A separate Settings →
-Connections board was drawn and then removed. The add window is the one place a service's
-type and credentials are entered, from first run and from Board layout alike. The only
-connection Settings keeps is Uptime Kuma, because it serves every tile rather than one.
-Settings' nav is Off-site, Board layout, Uptime Kuma, Categories, Appearance, Backup.
-
-**Board layout moves tiles; it does not size them.** There is no tile palette
-and no size switch. *Add a service* there opens the same window as first run, and
-dragging a tile only changes where it sits.
-
 ## Theme — Dracula
 
 The palette is the [Dracula spec](https://draculatheme.com/spec), Classic. Where the
 spec has a value for a role it is used; the rows marked *not in the spec* say why not.
-Moved to spec values in v1.2 (2026-12-18).
 
 | Role | Hex | From the spec |
 |---|---|---|
@@ -417,26 +338,10 @@ Moved to spec values in v1.2 (2026-12-18).
 | Muted text in a box | `#A0A9D6` | *not in the spec*: Muted text, lightened to stay readable on the boxes (5.6:1 and 4.9:1) |
 | The live-data section's border | `#4A3F6B` | *not in the spec*: Purple mixed into Background Dark, so the section belongs to the primary colour without the weight of an interactive border |
 
-Every text and background pair is at least 4.5:1. The pairs v1.2 changed:
-
-| Text on background | Was | Now |
-|---|---|---|
-| Primary text on the primary tint (Add service, Test connection, Save and add another) | `#E2D5FB` 9.9:1 | `#D6ACFF` 7.3:1 |
-| Primary text on Selection (the highlighted menu item, the active logo) | `#E2D5FB` on `#2F2A45` 9.9:1 | `#D6ACFF` on `#44475A` 4.9:1 |
-| Bad text on its tint ("no reply", Remove, a refused restore) | `#FF8B8B` 6.4:1 | `#FF6E6E` 5.3:1 |
-| Bad text on a card (a field's error), on the page | `#FF8B8B` | `#FF6E6E` 5.2:1, 5.8:1 |
-| A connection test that passed | `#8AF5A8` 8.5:1 | `#69FF94` 8.9:1 |
-| Warning title | `#FFCF9E` 9.2:1 | `#FFB86C` 7.7:1 |
-| Warning body | `#F0D9BF` 9.6:1 | `#F8F8F2` 12.4:1 |
-| A refused restore's body | `#F2C4C4` 9.3:1 | `#F8F8F2` 13.6:1 |
-| Text, secondary text on a floating surface | on `#282A36` 13.4:1, 8.9:1 | on `#343746` 11.1:1, 7.3:1 |
-| Help text and headings in the settings menu | `#8B95C9` on `#282A36` 4.9:1 | `#C6CBE3` on `#343746` 7.3:1 |
-| The grey monogram | `#C6CBE3` on `#2C2E3E` | on `#343746` 7.3:1 |
-| "stopped", "external" (new) | | `#C6CBE3` on `#343746` 7.3:1; `#8BE9FD` on `#1E3B44` 8.6:1 |
-| A stopped tile's name (new) | | `#8B95C9` on `#21222C` 5.4:1 |
+Every text and background pair is at least 4.5:1.
 
 Non-text marks, against 3:1: the edit border `#815CD6` is 3.3:1 on a tile and 3.0:1
-on a card; the checking dot `#6272A4` is 3.4:1 (it was 2.5:1). Borders and dividers are
+on a card; the checking dot `#6272A4` is 3.4:1. Borders and dividers are
 decoration, under 3:1 on purpose. Status is never colour alone: every state carries a
 word ("stopped", "restarting", "no reply", "external").
 
@@ -470,13 +375,12 @@ for body, **JetBrains Mono** 400/500 for hosts, ports and endpoints.
 
 Radii: cards 18px, tiles 13px, buttons/chips 9–11px, pills 20px.
 
-## Tiles — one tile, one size
+## Tiles — one size each
 
-The earliest catalogue keyed a shape to each
-*kind of data* (big state, proportion, two-way flow, …). The next offered every
-integration in two sizes for the user to pick from. Both were replaced: a service is
-**generic or enriched**, and an enriched tile comes in **exactly one size, whichever its
-data fills**. Nobody picks a size, so there is nothing to resize on the board.
+A service is **plain or connected**, and a connected tile comes in **exactly one size, whichever
+its data fills**. Nobody picks a size, so there is nothing to resize on the board. A tile earns
+live data when that answers a question you'd otherwise open the app for: a garage door does (is
+it shut?), IT Tools doesn't (it's up, so what).
 
 **The expand panel** (2026-12-20, with Jellyfin) is how a tile shows more without
 growing. When a tile cuts its list, its header's count becomes a button ("+3 more"); it
@@ -485,8 +389,7 @@ nothing on the board moves (a sheet from the bottom on a phone). It is a quick l
 step to finish, so the board is dimmed only behind the phone's sheet (2026-12-21). Escape, a click outside
 or its close button put it away. Growing the tile itself was turned down: with data
 every 10 s, the board would reflow under the pointer. The panel is one shared component;
-an integration only supplies what goes in it. Because of it, prefer **small**: Jellyfin
-was drawn large and is built small, its posters and devices moved to the panel.
+an integration only supplies what goes in it. Because of it, prefer **small**.
 
 **One rule for clicks** (2026-12-21): the tile opens the app, and anything that does something
 else looks like a button or a link and lights up by itself. Posters on the tile are part of
@@ -495,11 +398,16 @@ the tile; the panel has one look for its button wherever it sits.
 Two principles hold either way: **draw the thing, not a bar about the thing**, and
 **when a list is too long, show the exceptions and count the rest**.
 
-| Kind | Size | Examples |
+| Kind | Size | Used by |
 |---|---|---|
-| Generic | 1×1 | Its address, its Kuma dot and a launch button — what every service is until a type is picked |
-| Enriched, small | 2×1 | Pi-hole (built): blocking on or off, the share blocked with a bar, and the queries. Jellyfin (built): two streams with a bar each, transcodes first in orange; the counts beside the posters of what was last played when nothing plays, with a Recent button. A library scan is a few words in the header ("scanning 66%"), its bar in the panel: it is routine, and takes minutes. Portainer (built): the containers in trouble, each with its reason, then the latest changes in the rows left over. Immich: a block per phone, and which one is still uploading |
-| Enriched, large | 2×2 | TrueNAS (all three meters and uptime), Uptime Kuma (the strip, with the failures named) |
+| Plain | 1×1 | Every service that isn't connected |
+| Connected, small | 2×1 | Jellyfin, Pi-hole, Portainer |
+| Connected, large | 2×2 | None yet |
+
+**Jellyfin** (2026-12-20) is small: two streams with a bar each, transcodes first, in orange and
+with the reason. When nothing plays it shows the counts, beside the posters of what was last
+played, with a Recent button. A library scan is a few words in the header ("scanning 66%"), its
+bar in the panel: it is routine, and takes minutes.
 
 **Pi-hole** (2026-12-22) is small. The question is *is it blocking, and is it doing
 anything*: the header says "blocking on", and the body gives the share blocked with a bar,
@@ -512,8 +420,7 @@ or off. A short or phone tile drops the bar, and a count that doesn't fit whole.
 
 **Portainer** (2026-12-22) is small. The question is *is anything broken, and why; and did
 anything change while I wasn't looking*. It has three rows (two on a phone or a low tile):
-problems first, then the latest changes in whatever is left, so it is never blank. It was
-drawn large twice: with the containers' states it was half empty, and filling it took old news.
+problems first, then the latest changes in whatever is left, so it is never blank.
 
 - *A problem has its reason*: "restarted 14 times", "out of memory", "failing health check",
   "exited, code 1". Docker's list gives only a state, so the few in trouble are asked about
@@ -529,65 +436,24 @@ drawn large twice: with the containers' states it was half empty, and filling it
   can't see, because Portainer leaves them out without a word.
 - *Hidden containers* replace "all well" in the header ("12 hidden"), since the tile can't
   vouch for them. When the token sees none at all, that is orange and the tile says what to do.
-- *Left out:* processor and memory (a request per container every time), ports and images. A
-  count of image updates is a possible next step.
+- *Left out:* processor and memory (a request per container every time), ports and images.
 - The page gets names, stacks, states and ages, never labels or environment variables, and
   every request is a GET. Portainer's community edition has no read-only token: one can do
   whatever its user can.
 
-An integration earns the large size the same way it earns an enriched tile at all: only
+An integration earns the large size the same way it earns live data at all: only
 if the extra room answers a question you'd otherwise open the app for. With one answer,
 a larger tile would be padding.
 
-Grid: 6 columns, 88px rows, 12px gap. Enriched tiles span 2 columns, at 2×1 or 2×2.
-Generic tiles are 1×1. Use `grid-auto-flow: dense`, or the packing
-goes ragged the moment a service is added. Selecting a category does not
-change the grid or the tile sizes.
+**The grid.** Plain tiles are square, 150px where the window has room and down to 104px where
+it doesn't, 10px apart; a connected one spans two columns, or two of each. Cards are up to four
+tiles across, or wider where a column has to be to fit the height, 16px apart, with 12px inside
+them. Tiles are packed with `grid-auto-flow: dense`, or gaps are left as soon as a wide one is
+added. On a phone they go three across, and a connected tile takes the whole row.
 
-## Integrations, by build order
-
-The tiers say which apps are worth a live tile, how each is reached and what to build
-first. The **Probe** column is **illustrative**: it shows the kinds of answer a probe
-gets (a version, a key wanted, a refusal, no reply) against the demo board's made-up
-addresses, and is not a result from any real network. Probe your own services before
-building a module for one.
-
-### Tier 1 — build first
-
-| Service | Auth | Probe (illustrative) |
-|---|---|---|
-| TrueNAS `192.0.2.10` | API key | wants a key |
-| Portainer `:9443` | API token | answers — v2.x |
-| Jellyfin `:8096` | API key | answers — v10.x |
-| Home Assistant `192.0.2.20:8123` | long-lived token | **no reply** |
-| Immich `:2283` | API key | answers |
-| Paperless-ngx `:8000` | API token | answers |
-| Pi-hole `192.0.2.53` | app password | **no reply** |
-| AdGuard Home `192.0.2.54:3000` | login | **not running** |
-| Tailscale | OAuth client | off-site |
-| Garage door `192.0.2.40` | none | answers — door state |
-| Audiobookshelf `:13378` | API token | answers |
-
-### Tier 2 — worth it, more work
-
-Uptime Kuma `192.0.2.10:3001` (no REST API — `/metrics` Prometheus with a key, or a
-socket.io client; **do this one first**, it lights every dot) · UniFi `192.0.2.1`
-(local login) · Zigbee2MQTT `192.0.2.21:8080` (no REST API — MQTT topics or its
-WebSocket) · Syncthing `:8384` (API key) · Vaultwarden (admin token; little to show).
-
-### Tier 3 — link and a dot only
-
-Gitea (status + version), Node-RED (flows, little worth a tile), Grafana (a dashboard
-already), FreshRSS (an unread count at best), Speedtest Tracker, IT Tools, and a
-home-made app like Recipe Box (expose what you like).
-
-### Loose ends a probe turns up (illustrative)
-
-- A service that refuses the connection (AdGuard Home above): not running, or its port
-  moved.
-- Two that time out while their neighbours answer (Pi-hole and Home Assistant above):
-  more likely a VLAN or firewall boundary than an outage — worth confirming before the
-  board calls them down.
+**Planning the columns** tries every way to split the sections into one to four columns, at each
+tile size it considers (`layout.ts`). Each run of sections is measured once, and the plan is
+made again only when a tile, a section or the window changes, not on every pushed update.
 
 ## The demo board
 

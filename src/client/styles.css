@@ -154,9 +154,10 @@ input, select { font: inherit; color: inherit; }
 .section.host { flex-shrink: 0; }
 .host-head { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 4px; color: var(--muted); }
 .host-head > svg { flex-shrink: 0; }
-.host-title { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.host-title { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; container-type: inline-size; }
 .host-title h2 { font-size: 14px; line-height: 18px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.host-title .mono { font-size: 11px; line-height: 14px; color: var(--muted-raised); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.host-title h2 + .mono { margin-top: 2px; }
+.host-title .mono { font-size: clamp(9px, calc(100cqw / (var(--chars) * 0.605)), 11px); line-height: 14px; color: var(--muted-raised); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .host-pen { width: 28px; height: 28px; border-radius: 8px; background: var(--primary-tint); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 /* its own services on the left, its boxes on the right */
 .host-split { display: flex; gap: 10px; align-items: flex-start; }
@@ -199,7 +200,10 @@ input, select { font: inherit; color: inherit; }
 
 /* the addresses written out (settings): a smaller logo and one line of name make the room.
    The tile's own link lies under everything; only the addresses sit above it. */
-.tile.addressed { gap: 7px; }
+/* Written out whole: a line too long for its tile is drawn smaller, down to 8px, before it is
+   cut (fitText.ts). 0.605 is a JetBrains Mono character's width. */
+.tile.addressed { gap: 7px; container-type: inline-size; }
+.tile.addressed .addresses { font-size: clamp(8px, calc(100cqw / (var(--chars) * 0.605)), 10px); }
 .tile.addressed .tile-name { display: block; white-space: nowrap; flex-shrink: 0; }
 .tile.addressed .tile-logo, .tile.addressed .monogram { width: 46px; height: 46px; }
 .tile.addressed .monogram { border-radius: 12px; font-size: 16px; }
@@ -214,7 +218,7 @@ input, select { font: inherit; color: inherit; }
 .board.compact .tile.addressed { gap: 4px; padding-left: 3px; padding-right: 3px; }
 .board.compact .tile.addressed .tile-logo, .board.compact .tile.addressed .monogram { width: min(46px, calc(var(--tile) - 78px)); height: min(46px, calc(var(--tile) - 78px)); }
 .board.compact .addresses { line-height: 13px; }
-.board.compact .dot { right: 8px; bottom: 8px; }
+.board.compact .dot { right: 7px; bottom: 6px; }
 .board.compact .no-reply, .board.compact .kind-pill { right: 6px; bottom: 6px; }
 .board.compact .lt { padding: 8px 10px 7px; gap: 6px; }
 .board.compact .jf-rows { gap: 6px; }

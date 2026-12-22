@@ -3,6 +3,7 @@ import type { TileSize } from '../../shared/integration';
 import type { LiveData, ResolvedLogo, Status } from '../../shared/types';
 import { hostOf } from '../../shared/reach';
 import { liveViews } from '../integrations';
+import { fitText } from '../fitText';
 import { LiveTile } from './LiveTile';
 import { monogramOf } from '../monogram';
 import { ExternalIcon, GripIcon, PenIcon, PowerIcon } from './icons';
@@ -80,7 +81,7 @@ export const stateWords = (status: Status, viaDirect?: boolean) => (viaDirect ? 
 /** The addresses a tile writes out. The tile's own link lies under them. */
 export function Addresses({ name, urls }: { name: string; urls: string[] }) {
   return (
-    <span className="addresses">
+    <span className="addresses" style={fitText(...urls.map(hostOf))}>
       {urls.map((u) => (
         <a key={u} href={u} target="_blank" rel="noreferrer" title={u} aria-label={`Open ${name} at ${hostOf(u)}`}>
           {hostOf(u)}

@@ -1,10 +1,11 @@
 import { useMemo, type CSSProperties } from 'react';
-import { groupByHost, hostSub, OFF_NETWORK, type HostGroup } from '../../shared/hosts';
+import { groupByHost, OFF_NETWORK, type HostGroup } from '../../shared/hosts';
 import type { IntegrationDefinition } from '../../shared/integration';
 import type { AppState, Host, ServiceView } from '../../shared/types';
-import { fitHosts, type HostSize, type PlacedHost } from '../hostLayout';
+import { fitHosts, HOST_HEADER, SUB_LINE, type HostSize, type PlacedHost } from '../hostLayout';
 import { CARD_GAP, NARROW_COLUMNS, narrowTile, TILE, TILE_GAP } from '../layout';
 import { spanOf } from '../span';
+import { fitText } from '../fitText';
 import { tileStyle, useBoardRoom } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
 import { HostIcon, PenIcon } from './icons';
@@ -20,8 +21,9 @@ interface Props {
 
 type Group = HostGroup<ServiceView>;
 
-/** What the line under a card's name says. */
-const subOf = (g: Group) => (g.host ? hostSub(g.host) : g.name === OFF_NETWORK ? 'External services' : 'No host has their address');
+/** What the line under a card's name says, in parts: a host's address and its detail. */
+const subOf = (g: Group): string[] =>
+  g.host ? [g.host.address, g.host.detail].filter((s): s is string => !!s) : [g.name === OFF_NETWORK ? 'External services' : 'No host has their address'];
 
 /** The board by machine (HostsBoard, HostsMobile): the same tiles, grouped by the host they run on. */
 export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }: Props) {
@@ -33,7 +35,7 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
   const sectionOf = useMemo(() => new Map(board.sections.flatMap((s) => s.services.map((v) => [v.id, s.name] as const))), [board]);
   const { lanes, tile } = useMemo(() => {
     if (narrow) return { lanes: [], tile: TILE };
-    const size = (g: Group): HostSize => ({ tiles: g.services.map((s) => spanOf(s, integrations)), boxes: g.boxes.map(size) });
+    const size = (g: Group): HostSize => ({ sub: subOf(g).map((s) => s.length), tiles: g.services.map((s) => spanOf(s, integrations)), boxes: g.boxes.map(size) });
     return fitHosts(groups.map(size), width, height);
   }, [groups, integrations, narrow, width, height]);
 
@@ -71,7 +73,8 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
     );
 
   // `p` is where the plan put it; on a phone there is no plan, and everything stacks.
-  const render = (g: Group, depth: number, p?: PlacedHost) => {
+  const render = (g: Group, depth: number, p?: PlacedHost, lines = 1) => {
+    const sub = p && p.lines > 1 ? subOf(g) : [subOf(g).join(' · ')].filter(Boolean);
     const boxes = g.boxes.length > 0 && (
       <div className="host-boxes">
         {p
@@ -100,11 +103,15 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
             <span className="mono count">{g.services.length}</span>
           </div>
         ) : (
-          <div className="host-head">
+          <div className="host-head" style={p && { height: HOST_HEADER + (lines - 1) * SUB_LINE }}>
             <HostIcon size={17} />
             <div className="host-title">
               <h2>{g.name}</h2>
-              {subOf(g) && <span className="mono">{subOf(g)}</span>}
+              {sub.map((s) => (
+                <span className="mono" key={s} title={s} style={fitText(s)}>
+                  {s}
+                </span>
+              ))}
             </div>
             {pen(g.host)}
           </div>
@@ -133,7 +140,7 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
           <div className="lane" key={li} style={{ width: lane.width }}>
             {lane.rows.map((row, ri) => (
               <div className="host-row" key={ri}>
-                {row.map((p) => render(groups[p.index], 0, p))}
+                {row.map((p) => render(groups[p.index], 0, p, Math.max(...row.map((r) => r.lines))))}
               </div>
             ))}
           </div>

@@ -88,7 +88,8 @@ piece at a time, only when it is missed.
   the window allows without scrolling, from 150px down to 104px, and a column takes more
   or fewer tiles across when that lets them be larger. So a section's `columns:` is the
   width it would like, not a fixed one. A window too small even for 104px tiles scrolls,
-  with tiles back at 150px. Phones are unchanged: one column, which scrolls.
+  with tiles back at 150px. Addresses stay whole: a long one is drawn a little smaller, and
+  a host's address and detail take a line each where one is too short. Phones are unchanged: one column, which scrolls.
 - **Sections move by their header, into the column you put them in.** Until a card
   is dragged, the board works its columns out from the sections' order, as above. In
   edit mode a card's header is its handle. Drop it on another card's top or bottom half

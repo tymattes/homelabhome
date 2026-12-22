@@ -15,6 +15,10 @@ import { CARD_BORDER, CARD_GAP, CARD_PAD, gridRows, largestTile, TILE, TILE_GAP,
 /** The most tiles across one grid, unless a wider lane has room to fill. */
 export const HOST_TILES = 5;
 export const HOST_HEADER = 36;
+/** The line under a host's name: its height, the width of a character, and what stands beside it. */
+export const SUB_LINE = 14;
+const SUB_CHAR = 6.6;
+const SUB_BESIDE = 8 + 17 + 10;
 export const BOX_PAD = 10;
 export const BOX_HEADER = 18;
 export const HOST_GAP = 10;
@@ -23,6 +27,8 @@ const OWN_COLUMNS = 3;
 
 /** A host's card or box, as far as its size goes. */
 export interface HostSize {
+  /** How long each part of the line under its name is, in characters: the address, the detail. */
+  sub?: number[];
   tiles: Span[];
   boxes: HostSize[];
 }
@@ -34,6 +40,8 @@ export interface PlacedHost {
   height: number;
   /** Tiles across its own services. 0 when it has none. */
   columns: number;
+  /** Lines under its name: its address and detail share one where they fit, else take one each. */
+  lines: number;
   /** Its boxes stand beside its own services rather than under them. */
   beside: boolean;
   rows: PlacedHost[][];
@@ -58,6 +66,14 @@ export const minColumns = (tiles: Span[]) => tiles.reduce((m, t) => Math.max(m, 
 
 type Placed = Omit<PlacedHost, 'index'>;
 
+const subLines = (sub: number[] = [], inner: number) => (sub.length > 1 && (sub.reduce((n, c) => n + c, 0) + 3) * SUB_CHAR + SUB_BESIDE > inner ? sub.length : 1);
+
+/** A row is as tall as its tallest card, once every card in it has a header as tall as the tallest. */
+const rowHeight = (row: Placed[]) => {
+  const lines = Math.max(...row.map((p) => p.lines));
+  return Math.max(...row.map((p) => p.height + (lines - p.lines) * SUB_LINE));
+};
+
 const shorter = (a: Placed, b: Placed | null) => !b || a.height < b.height || (a.height === b.height && a.width < b.width);
 
 /** The shortest way to draw a host in `max` px, and of those the narrowest. */
@@ -68,8 +84,12 @@ function place(host: HostSize, max: number, depth: number, tile: number): Placed
   const least = host.tiles.length ? minColumns(host.tiles) : 0;
   const units = host.tiles.reduce((n, t) => n + t.cols, 0);
   let best: Placed | null = null;
-  const offer = (width: number, height: number, rest: Pick<Placed, 'columns' | 'beside' | 'rows'>) => {
-    const p = { width: width + frame, height: height + frame + head, ...rest };
+  // Wide enough for the address or the detail in full, up to two tiles.
+  const header = depth || !host.sub?.length ? 0 : Math.min(inner, across(2, tile), Math.max(...host.sub) * SUB_CHAR + SUB_BESIDE);
+  const offer = (content: number, height: number, rest: Pick<Placed, 'columns' | 'beside' | 'rows'>) => {
+    const width = Math.max(content, Math.ceil(header));
+    const lines = depth ? 1 : subLines(host.sub, width);
+    const p = { width: width + frame, height: height + frame + head + (lines - 1) * SUB_LINE, lines, ...rest };
     if (shorter(p, best)) best = p;
   };
 
@@ -124,7 +144,7 @@ function pack(hosts: HostSize[], max: number, gap: number, depth: number, tile: 
   return {
     rows,
     width: Math.max(0, ...rows.map((r) => r.reduce((w, p) => w + p.width, gap * (r.length - 1)))),
-    height: rows.reduce((h, r) => h + Math.max(...r.map((p) => p.height)), gap * Math.max(0, rows.length - 1)),
+    height: rows.reduce((h, r) => h + rowHeight(r), gap * Math.max(0, rows.length - 1)),
   };
 }
 
@@ -139,12 +159,13 @@ function fill(hosts: HostSize[], lane: HostLane, width: number, gap: number, dep
     const spare = depth || natural * 2 >= width ? width - natural : 0;
     return row.map((p) => widen(hosts[p.index], p, p.width + (spare * p.width) / (natural - gap * (row.length - 1)), depth, tile));
   });
-  return { width, rows, height: rows.reduce((h, r) => h + Math.max(...r.map((p) => p.height)), gap * Math.max(0, rows.length - 1)) };
+  return { width, rows, height: rows.reduce((h, r) => h + rowHeight(r), gap * Math.max(0, rows.length - 1)) };
 }
 
 function widen(host: HostSize, p: PlacedHost, width: number, depth: number, tile: number): PlacedHost {
   const frame = 2 * ((depth ? BOX_PAD : CARD_PAD) + CARD_BORDER);
   const inner = width - frame;
+  p = { ...p, lines: depth ? 1 : subLines(host.sub, inner + 0.01) };
   if (p.beside) {
     const right = fill(host.boxes, { rows: p.rows, width: 0, height: 0 }, inner - across(p.columns, tile) - TILE_GAP, HOST_GAP, depth + 1, tile);
     return { ...p, width, rows: right.rows };

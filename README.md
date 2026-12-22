@@ -11,7 +11,8 @@ smaller launcher alongside them.
 
 **v1 is built**: one board of logo tiles, each checked by HomeLabHome itself. Live tiles
 have started: **Jellyfin** (what is playing, who is watching and why a stream is
-transcoding) and **Pi-hole** 6 (whether it is blocking, and how much). The rest of what
+transcoding), **Pi-hole** 6 (whether it is blocking, and how much) and **Portainer** 2
+(which containers are in trouble and why, and the latest to change). The rest of what
 the design marks *Later* is still design only.
 
 ## Running it
@@ -153,7 +154,7 @@ examples use `192.0.2.x` and `*.example.lan`, and real boards stay in `local/`.
 | `src/server` | Hono: `services.yaml` (`store.ts`), the address check (`status.ts`), which app is at an address (`detect.ts`), logos (`logos.ts`), backup and restore (`backup.ts`), the API (`app.ts`) |
 | `src/client` | React: the board by category and by host, its tiles, and the add/edit, hosts and restore windows |
 | `src/shared` | Types both sides use, which host a service belongs to (`hosts.ts`), and the integration contract |
-| `src/server/integrations`, `src/client/integrations`, `src/shared/integrations` | Integration modules, one per app: Jellyfin and Pi-hole so far. [docs/integrations.md](docs/integrations.md) says how to add one |
+| `src/server/integrations`, `src/client/integrations`, `src/shared/integrations` | Integration modules, one per app: Jellyfin, Pi-hole and Portainer so far. [docs/integrations.md](docs/integrations.md) says how to add one |
 
 ## Deploy with Portainer
 
@@ -237,6 +238,7 @@ is planned for later.
   becomes a 2×1 (or 2×2) tile of live data; what doesn't fit opens in a panel over the
   board. Enrich a tile only when its data answers a question you'd otherwise open the
   app for. Adding a service of an existing type never requires code; adding a type is
-  one module ([docs/integrations.md](docs/integrations.md)). Jellyfin and Pi-hole are done.
+  one module ([docs/integrations.md](docs/integrations.md)). Jellyfin, Pi-hole
+  and Portainer are done.
 - **Uptime Kuma** as an optional, better source of status.
 - Notifications and off-site services, when they are missed.

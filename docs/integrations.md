@@ -127,7 +127,9 @@ whole tile as the link to the app, the logo and name, the dot, the expand button
 `more` gives a label, and the panel (anchored over the board, a sheet on a phone).
 
 - A small tile's body has about 90 px of height under the header (about 60 on a phone).
-  Two rows of a line and a bar is the most that fits.
+  Two rows of a line and a bar is the most that fits, or three plain lines over a foot. For a
+  row that has to go when the tile is low, use a size container (`.pt-tile`): the height also
+  depends on the window and on whether addresses are shown.
 - A body can open the panel from its own content too, with an `ExpandButton` that calls
   the `expand` it is handed (Jellyfin's "Recent"). Nothing else in a body takes a click: the
   rest of the tile opens the app.
@@ -136,8 +138,8 @@ whole tile as the link to the app, the logo and name, the dot, the expand button
 - Colours come from the theme: purple for the ordinary, orange (`#ffb86c`) for "worth
   a look", cyan (`var(--info)`) for news, red only for broken. Every state also says so
   in words.
-- `src/client/integrations/format.ts` has `timeLeft`, `ago`, `count` and `moreLabel`.
-  Add to it rather than writing another.
+- `src/client/integrations/format.ts` has `timeLeft`, `ago`, `lengthOf`, `lengthAgo`, `count` and
+  `moreLabel`. Add to it rather than writing another.
 - Class names are prefixed with the id (`jf-` for Jellyfin), in `styles.css` under
   "an enriched tile".
 

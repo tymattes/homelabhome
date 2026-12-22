@@ -24,6 +24,23 @@ export function ago(iso: string, now = Date.now()): string {
   return `${Math.floor(days / 365)} years ago`;
 }
 
+/** A length of time in its largest unit: 30 → "<1 min", 7300 → "2 h", 432000 → "5 days". */
+export function lengthOf(seconds: number): string {
+  if (seconds < 60) return '<1 min';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h`;
+  const days = Math.floor(seconds / 86_400);
+  const [n, unit] = days < 14 ? [days, 'day'] : days < 60 ? [Math.floor(days / 7), 'week'] : days < 730 ? [Math.floor(days / 30), 'month'] : [Math.floor(days / 365), 'year'];
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
+/** The same, looking back: "just now", "2 h ago", "yesterday", "5 days ago". */
+export function lengthAgo(seconds: number): string {
+  if (seconds < 60) return 'just now';
+  if (seconds >= 86_400 && seconds < 2 * 86_400) return 'yesterday';
+  return `${lengthOf(seconds)} ago`;
+}
+
 /** 1284 → "1,284". */
 export function count(n: number): string {
   return n.toLocaleString('en-US');

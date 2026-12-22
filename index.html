@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#191A21" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Before the first paint, so a light board never flashes dark. The rest is in src/client/theme.ts.
+      try {
+        if (localStorage.getItem('homelabhome-theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('meta[name="theme-color"]').content = '#ECE9DF';
+        }
+      } catch {}
+    </script>
     <title>HomeLabHome</title>
   </head>
   <body>

@@ -50,7 +50,7 @@ export function HostsBoard({ state, editing, found, integrations, onEdit, onEdit
     editing &&
     host && (
       <button type="button" className="host-pen" aria-label={`Edit host ${host.name}`} title={`Edit host ${host.name}`} onClick={() => onEditHost(host.name)}>
-        <PenIcon size={13} color="#BD93F9" />
+        <PenIcon size={13} color="var(--primary)" />
       </button>
     );
 

@@ -6,6 +6,7 @@ import { liveViews } from '../integrations';
 import { fitText } from '../fitText';
 import { LiveTile } from './LiveTile';
 import { Marked } from './Marked';
+import { markDarkOnly } from '../logoPlate';
 import { monogramOf } from '../monogram';
 import { ExternalIcon, GripIcon, PenIcon, PowerIcon } from './icons';
 
@@ -37,7 +38,7 @@ export interface TileProps {
 export const WORD: Record<Status, string> = { up: 'up', down: 'no reply', checking: 'checking', 'shut-down': 'stopped', external: 'external' };
 
 export function Logo({ name, logo, small }: { name: string; logo: ResolvedLogo; small?: boolean }) {
-  if (logo.src) return <img className={small ? 'lt-logo' : 'tile-logo'} src={logo.src} alt="" draggable={false} />;
+  if (logo.src) return <img className={small ? 'lt-logo' : 'tile-logo'} src={logo.src} alt="" draggable={false} onLoad={markDarkOnly} />;
   const m = monogramOf(name);
   return (
     <div className={small ? 'monogram lt-logo' : 'monogram'} style={{ background: m.bg, color: m.fg }}>
@@ -117,7 +118,7 @@ export function Tile(p: TileProps) {
           </span>
         )}
         <span className="pen" aria-hidden="true">
-          <PenIcon size={12} color="#BD93F9" />
+          <PenIcon size={12} color="var(--primary)" />
         </span>
       </button>
     );

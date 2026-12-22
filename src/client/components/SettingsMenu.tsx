@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { AddressDisplay } from '../../shared/types';
-import { GearIcon, HostIcon, LinkIcon, PenIcon, PlusIcon, SectionsIcon, TrayArrowIcon } from './icons';
+import type { Theme } from '../theme';
+import { GearIcon, HostIcon, LinkIcon, PenIcon, PlusIcon, SectionsIcon, ThemeIcon, TrayArrowIcon } from './icons';
 
 const ADDRESS_CHOICES: { value: AddressDisplay; label: string; name: string }[] = [
   { value: 'none', label: 'None', name: 'No addresses' },
@@ -9,9 +10,16 @@ const ADDRESS_CHOICES: { value: AddressDisplay; label: string; name: string }[] 
   { value: 'both', label: 'Both', name: 'Both addresses' },
 ];
 
+const THEMES: { value: Theme; label: string }[] = [
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+];
+
 interface Props {
   addresses: AddressDisplay;
   onAddresses: (a: AddressDisplay) => void;
+  theme: Theme;
+  onTheme: (t: Theme) => void;
   onAdd: () => void;
   /** Left out where the board can't be edited: on a phone, or with nothing on it. */
   onEditBoard?: () => void;
@@ -22,10 +30,10 @@ interface Props {
 
 /**
  * The gear: Add service first, on its own, then sections. Board edits and renames the board,
- * opens the Hosts window and says which addresses the tiles write out; Backup is the board's file
- * whole: download it, or put one back. Later settings join as sections of their own.
+ * opens the Hosts window and says which addresses the tiles write out; Appearance is
+ * this browser's light or dark; Backup is the board's file whole: download it, or put one back. Later settings join as sections of their own.
  */
-export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRename, onHosts, onRestore }: Props) {
+export function SettingsMenu({ addresses, onAddresses, theme, onTheme, onAdd, onEditBoard, onRename, onHosts, onRestore }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -147,7 +155,7 @@ export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRen
             </button>
           </div>
           {/* Stays open on a choice, so the tiles can be seen changing. A phone's tiles never show addresses. */}
-          <div className="menu-choice" role="group" aria-labelledby="settings-addresses">
+          <div className="menu-choice addresses-choice" role="group" aria-labelledby="settings-addresses">
             <span className="title" id="settings-addresses">
               <LinkIcon />
               Addresses on tiles
@@ -155,6 +163,21 @@ export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRen
             <div className="segments">
               {ADDRESS_CHOICES.map((c) => (
                 <button key={c.value} type="button" role="menuitemradio" aria-checked={addresses === c.value} aria-label={c.name} onClick={() => onAddresses(c.value)}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="menu-sep" role="separator" />
+          <span className="menu-heading">Appearance</span>
+          <div className="menu-choice" role="group" aria-labelledby="settings-theme">
+            <span className="title" id="settings-theme">
+              <ThemeIcon />
+              Theme
+            </span>
+            <div className="segments">
+              {THEMES.map((c) => (
+                <button key={c.value} type="button" role="menuitemradio" aria-checked={theme === c.value} onClick={() => onTheme(c.value)}>
                   {c.label}
                 </button>
               ))}

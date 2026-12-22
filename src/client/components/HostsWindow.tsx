@@ -164,7 +164,7 @@ function HostList({ hosts: saved, services, onOpen, onAdd, onClose, onChanged }:
                     <span className="name">{host.name}</span>
                     <span className="mono sub">{hostSub(host)}</span>
                     <span className="runs">{count(here)}</span>
-                    <PenIcon size={13} color="#BD93F9" />
+                    <PenIcon size={13} color="var(--primary)" />
                   </button>
                 </li>
               );

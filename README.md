@@ -226,6 +226,7 @@ is planned for later.
 - **Two ways to look at it**: by category, or by the machine each service runs on.
 - **Search** filters the board as you type, by name, section, host, IP or address. Press
   `/` to start and Escape to clear.
+- **Dark or light**, from the gear's menu. Each browser remembers its choice.
 - **Services are data**, kept in one file and edited from one small form.
 - **No account, anywhere.** It runs on the LAN: no sign-in, no avatar, no user menu.
 

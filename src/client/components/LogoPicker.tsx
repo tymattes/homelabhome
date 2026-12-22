@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '../api';
 import { filterIcons, MAX_SHOWN } from '../iconFilter';
+import { markDarkOnly } from '../logoPlate';
 
 let iconList: Promise<string[]> | null = null;
 /** The dashboard-icons names, fetched once per page. */
@@ -117,7 +118,7 @@ export function LogoPicker({ id, value, disabled, onChange }: Props) {
           inputRef.current?.focus();
         }}
       >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8B95C9" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
@@ -137,7 +138,7 @@ export function LogoPicker({ id, value, disabled, onChange }: Props) {
                 pick(name);
               }}
             >
-              <img src={`/api/logos/thumb/${encodeURIComponent(name)}`} alt="" loading="lazy" />
+              <img src={`/api/logos/thumb/${encodeURIComponent(name)}`} alt="" loading="lazy" onLoad={markDarkOnly} />
               <span className="mono">{name}</span>
             </li>
           ))}

@@ -107,12 +107,19 @@ piece at a time, only when it is missed.
   the gear's menu. The search field is in the middle of the window, whatever stands at either end. In edit mode the bar also shows a hint, Add
   service, Cancel and Done, since that is when they are wanted. An empty board keeps its large
   Add service button.
-- **Settings live behind the gear: for now Board and Backup.** It
+- **Settings live behind the gear: for now Board, Appearance and Backup.** It
   opens a small menu, not a page, so "no settings page" still holds for v1. Add service
   stands alone at the top, as what the menu is opened for most; Edit board is under Board,
   with the rest of what changes the board. Every row has an icon, so their words line up. Later settings join the menu as sections of their own, or the gear
   opens a Settings page of its own.
   A ⋯ was tried first and dropped, because it didn't say where restore was.
+- **Light mode is a choice in the menu** (2026-12-21). Appearance › Theme is Dark or Light;
+  dark is the default. It belongs to the browser, like the Categories and Hosts switch, not
+  to `services.yaml`: a wall screen and a laptop can differ. The menu stays open on a choice,
+  so the board can be seen changing. Logos are still picked to read on a dark tile, so in light
+  mode one that would vanish (most of its visible pixels near white or pale grey, under 1.5:1 on the tile, such as
+  Portainer's white P) keeps a dark plate under it. The page works that out itself
+  (`logoPlate.ts`), so it covers app icons and uploads too, which have no second variant.
 - **The board's name changes from the menu.** Board › *Rename board…* opens a small
   window with one field, filled with the name now and selected, so typing replaces it.
   Save writes the `name:` line in `services.yaml`, and the top bar and the browser tab
@@ -396,6 +403,31 @@ Non-text marks, against 3:1: the edit border `#815CD6` is 3.3:1 on a tile and 3.
 on a card; the checking dot `#6272A4` is 3.4:1 (it was 2.5:1). Borders and dividers are
 decoration, under 3:1 on purpose. Status is never colour alone: every state carries a
 word ("stopped", "restarting", "no reply", "external").
+
+### Light — Alucard
+
+Light mode is Alucard Classic, Dracula's own light theme, from the same spec. Each role above
+has a light value under the same variable name in `styles.css`; nothing else changes.
+
+| Role | Hex | From the spec |
+|---|---|---|
+| Page background, tiles | `#FFFBEB` | Background |
+| Card | `#F6F2E3` | *not in the spec*: between Background and Floating, so a tile and a menu each stand apart from it |
+| Top bar | `#ECE9DF` | Background Lighter |
+| Border | `#CECCC0` | Background Dark |
+| Divider; hover or active item | `#DEDCCF` | Background Light |
+| Floating surfaces, neutral pills | `#EFEDDC` | Floating elements |
+| Text; muted text | `#1F1F1F`; `#6C664B` | Foreground; Comment, which passes here |
+| Secondary text; muted text in a box | `#4A4633`; `#5A5540` | *not in the spec*: steps between the two |
+| Primary / Good / Warning / Bad / Info | `#644AC9` / `#14710A` / `#A34D14` / `#CB3A2A` / `#036A96` | Purple / Green / Orange / Red / Cyan |
+| Pink | `#A3144D` | Pink |
+| Yellow, primary and bad text on a tint | `#75610F`, `#5A41BA`, `#B23022` | *not in the spec*: Yellow, Purple and Red, darkened to pass on their tints |
+| Interactive border | `#815CD6` | Functional Purple, as in dark |
+| Hovered border, the checking dot | `#8A8468` | *not in the spec*: Comment, lightened |
+| Tints: primary `#E6DFF3`, good `#DCEBCF`, warning `#F8E5CB`, bad `#F9DFD6`, info `#D8E9EA`, pink `#F6DCDD`, yellow `#EFE6BE` | | *not in the spec*: each accent mixed into the background |
+
+Every text pair is at least 4.5:1 here too; the closest are warning on its tint (4.7:1) and
+muted text on the top bar (4.75:1). The checking dot is 3.6:1 on a tile.
 
 Type: **Space Grotesk** 500/600/700 for headings and numbers, **IBM Plex Sans** 400/500/600
 for body, **JetBrains Mono** 400/500 for hosts, ports and endpoints.

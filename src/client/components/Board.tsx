@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { IntegrationDefinition } from '../../shared/integration';
 import { reachOf, type Addressed } from '../../shared/reach';
 import type { AppState, SectionView, ServiceView, Status } from '../../shared/types';
-import { CARD_GAP, cardWidth, columnsOf, NARROW_COLUMNS, narrowTile, planNarrow, planSections, TILE, TILE_GAP } from '../layout';
+import { CARD_GAP, cardWidth, NARROW_COLUMNS, narrowTile, planNarrow, planSections, TILE, TILE_GAP } from '../layout';
 import { arrange, moveTo, withLanes, type Drop } from '../reorder';
-import { useBoardWidth } from '../useBoardWidth';
+import { spanOf } from '../span';
+import { tileStyle, useBoardRoom } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
 import { GripIcon } from './icons';
 import { ServiceTile } from './ServiceTile';
@@ -25,7 +26,7 @@ const order = (sections: SectionView[]) => JSON.stringify(sections.map((s) => [s
 const sameDrop = (a: Drop | null, b: Drop | null) => JSON.stringify(a) === JSON.stringify(b);
 
 export function Board({ state, editing, integrations, onEdit, onReorder }: Props) {
-  const { ref, width, boardWidth } = useBoardWidth();
+  const { ref, width, height, boardWidth } = useBoardRoom();
   const narrow = useNarrow();
   const [draft, setDraft] = useState<SectionView[] | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -45,8 +46,11 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
   // The stored lanes when cards have been arranged, else worked out. During a drag the
   // board keeps still; a section drag marks where the card will land.
   // On a phone: one lane, never planned, and the stored lanes left as they are.
-  const plan = useMemo(() => (narrow ? planNarrow(planned) : planSections(planned, width)), [narrow, planned, width]);
-  const tile = narrow ? narrowTile(boardWidth) : TILE;
+  const plan = useMemo(
+    () => (narrow ? planNarrow(planned) : planSections(planned, width, height, planned.map((s) => s.services.map((v) => spanOf(v, integrations))))),
+    [narrow, planned, width, height, integrations],
+  );
+  const tile = narrow ? narrowTile(boardWidth) : plan.tile;
   const names = planned.map((s) => s.name);
   const laneNames = plan.lanes.map((lane) => lane.map((i) => names[i]));
 
@@ -146,10 +150,9 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
     endSectionDrag();
   };
 
-  const renderSection = (name: string, stretch: boolean) => {
+  const renderSection = (name: string, cols: number, stretch: boolean) => {
     const sec = sections.find((s) => s.name === name);
     if (!sec) return null;
-    const cols = columnsOf(state.board.sections.find((s) => s.name === name) ?? sec);
     const mark = dropAt && 'target' in dropAt && dropAt.target === name ? ` drop-${dropAt.after ? 'after' : 'before'}` : '';
     return (
       <section
@@ -179,7 +182,7 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
           style={
             narrow
               ? { gridTemplateColumns: `repeat(${NARROW_COLUMNS}, minmax(0, 1fr))`, gridAutoRows: `${tile}px` }
-              : { gridTemplateColumns: `repeat(${cols}, minmax(${TILE}px, 1fr))` }
+              : { gridTemplateColumns: `repeat(${cols}, minmax(${tile}px, 1fr))` }
           }
           onDragOver={(e) => overSection(e, name)}
           onDrop={(e) => {
@@ -208,6 +211,12 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
     );
   };
 
+  // The New column box takes the margin right of the board, never more, so that picking a
+  // card up does not widen the page: a box with room for one, else a strip down the side.
+  const margin = (boardWidth - plan.metrics.reduce((w, m) => w + m.width, CARD_GAP * (plan.lanes.length - 1))) / 2;
+  const roomy = margin >= 130;
+  const newColumn = roomy ? { width: Math.min(160, margin - 20) } : { width: Math.max(6, margin - 10) };
+
   // Between lanes and at either end: a place to start a new lane, live during a section drag.
   const gap = (g: number) => {
     if (narrow) return null;
@@ -220,29 +229,32 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
         onDragOver={(e) => aim(e, { gap: g })}
         onDrop={drop}
       >
-        {sectionDrag && end && g > 0 ? <span>New column</span> : null}
+        {sectionDrag && end && g > 0 ? (
+          <span className={roomy ? undefined : 'strip'} style={newColumn}>
+            {roomy || margin >= 26 ? 'New column' : null}
+          </span>
+        ) : null}
       </div>
     );
   };
 
   return (
-    <div className={`board${narrow ? ' narrow' : ''}${sectionDrag ? ' arranging' : ''}`} ref={ref}>
+    <div className={`board${narrow ? ' narrow' : ''}${sectionDrag ? ' arranging' : ''}${!narrow && tile < TILE ? ' compact' : ''}`} ref={ref} style={narrow ? undefined : tileStyle(tile)}>
       <p className="visually-hidden" aria-live="polite">
         {announce}
       </p>
       {plan.lanes.flatMap((lane, li) => {
-        const sizes = lane.map((i) => ({ columns: columnsOf(planned[i]) }));
         const m = plan.metrics[li];
         const out = [gap(li)];
         out.push(
           <div className="lane" key={`lane-${li}`} style={narrow ? undefined : { width: m.width }} onDragOver={(e) => overLane(e, laneNames[li])} onDrop={drop}>
             {m.rows.map((row, ri) => {
-              const natural = row.reduce((s, i) => s + cardWidth(sizes[i].columns), 0) + CARD_GAP * (row.length - 1);
+              const natural = row.reduce((s, i) => s + cardWidth(m.columns[i], tile), 0) + CARD_GAP * (row.length - 1);
               // Stretch a row to its lane only by less than a tile, as Hosting / NAS is under the two above.
-              const stretch = narrow || m.width - natural < TILE + TILE_GAP;
+              const stretch = narrow || m.width - natural < tile + TILE_GAP;
               return (
                 <div className="lane-row" key={ri}>
-                  {row.map((i) => renderSection(names[lane[i]], stretch))}
+                  {row.map((i) => renderSection(names[lane[i]], m.columns[i], stretch))}
                 </div>
               );
             })}

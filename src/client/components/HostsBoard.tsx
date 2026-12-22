@@ -2,10 +2,10 @@ import { useMemo, type CSSProperties } from 'react';
 import { groupByHost, hostSub, OFF_NETWORK, type HostGroup } from '../../shared/hosts';
 import type { IntegrationDefinition } from '../../shared/integration';
 import type { AppState, Host, ServiceView } from '../../shared/types';
-import { planHosts, type HostSize, type PlacedHost, type Span } from '../hostLayout';
-import { liveViews } from '../integrations';
+import { fitHosts, type HostSize, type PlacedHost } from '../hostLayout';
 import { CARD_GAP, NARROW_COLUMNS, narrowTile, TILE, TILE_GAP } from '../layout';
-import { useBoardWidth } from '../useBoardWidth';
+import { spanOf } from '../span';
+import { tileStyle, useBoardRoom } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
 import { HostIcon, PenIcon } from './icons';
 import { ServiceTile } from './ServiceTile';
@@ -20,32 +20,22 @@ interface Props {
 
 type Group = HostGroup<ServiceView>;
 
-/**
- * The room a service's tile takes. A connected service keeps its live tile's room whether
- * or not its data is here, so the cards don't move when a fetch fails or edit mode opens.
- */
-function spanOf(svc: ServiceView, integrations: IntegrationDefinition[]): Span {
-  const type = svc.integration?.type;
-  if (!type || !liveViews[type] || svc.kind === 'shut-down') return { cols: 1, rows: 1 };
-  return { cols: 2, rows: integrations.find((m) => m.id === type)?.tile.size === 'large' ? 2 : 1 };
-}
-
 /** What the line under a card's name says. */
 const subOf = (g: Group) => (g.host ? hostSub(g.host) : g.name === OFF_NETWORK ? 'External services' : 'No host has their address');
 
 /** The board by machine (HostsBoard, HostsMobile): the same tiles, grouped by the host they run on. */
 export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }: Props) {
-  const { ref, width, boardWidth } = useBoardWidth();
+  const { ref, width, height, boardWidth } = useBoardRoom();
   const narrow = useNarrow();
   const { board } = state;
 
   const groups = useMemo(() => groupByHost(board.hosts ?? [], board.sections.flatMap((s) => s.services)), [board]);
   const sectionOf = useMemo(() => new Map(board.sections.flatMap((s) => s.services.map((v) => [v.id, s.name] as const))), [board]);
-  const lanes = useMemo(() => {
-    if (narrow) return [];
+  const { lanes, tile } = useMemo(() => {
+    if (narrow) return { lanes: [], tile: TILE };
     const size = (g: Group): HostSize => ({ tiles: g.services.map((s) => spanOf(s, integrations)), boxes: g.boxes.map(size) });
-    return planHosts(groups.map(size), width);
-  }, [groups, integrations, narrow, width]);
+    return fitHosts(groups.map(size), width, height);
+  }, [groups, integrations, narrow, width, height]);
 
   const pen = (host: Host | undefined) =>
     editing &&
@@ -62,7 +52,7 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
         style={
           narrow
             ? { gridTemplateColumns: `repeat(${NARROW_COLUMNS}, minmax(0, 1fr))`, gridAutoRows: `${narrowTile(boardWidth)}px` }
-            : { gridTemplateColumns: `repeat(${columns}, minmax(${TILE}px, 1fr))` }
+            : { gridTemplateColumns: `repeat(${columns}, minmax(${tile}px, 1fr))` }
         }
       >
         {g.services.map((svc) => (
@@ -121,7 +111,7 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
         )}
         {p?.beside ? (
           <div className="host-split">
-            <div style={{ width: p.columns * TILE + (p.columns - 1) * TILE_GAP }}>{tiles(g, p.columns)}</div>
+            <div style={{ width: p.columns * tile + (p.columns - 1) * TILE_GAP }}>{tiles(g, p.columns)}</div>
             {boxes}
           </div>
         ) : (
@@ -135,7 +125,7 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
   };
 
   return (
-    <div className={`board hosts${narrow ? ' narrow' : ''}`} ref={ref} style={narrow ? undefined : { gap: CARD_GAP }}>
+    <div className={`board hosts${narrow ? ' narrow' : ''}${tile < TILE ? ' compact' : ''}`} ref={ref} style={narrow ? undefined : { gap: CARD_GAP, ...tileStyle(tile) }}>
       {narrow ? (
         <div className="lane">{groups.map((g) => render(g, 0))}</div>
       ) : (

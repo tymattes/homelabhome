@@ -9,10 +9,17 @@
 //
 // Once cards have been arranged by dragging, each section carries its lane, and the
 // board draws those lanes as they are: each one a plain stack of cards, top to bottom
-// in file order. A section with no lane (one added since) joins the last lane. If the
-// stored lanes are wider than the window, the board falls back to working them out.
+// in file order, every card as wide as its lane. A section with no lane (one added
+// since) joins the last lane.
+//
+// Either way the board tries to fit the window without scrolling: tiles are drawn as
+// large as they can be, from TILE down to MIN_TILE, and lanes take more or fewer tiles
+// across to make that size larger. A window too small even for MIN_TILE scrolls, with
+// tiles back at full size. Stored lanes too wide for the window at any size are worked out.
 
 export const TILE = 150;
+/** The smallest a tile is drawn to keep a wide board on one screen. */
+export const MIN_TILE = 104;
 export const TILE_GAP = 10;
 export const CARD_PAD = 12;
 export const CARD_BORDER = 1.5;
@@ -21,11 +28,46 @@ export const CARD_GAP = 16;
 /** The most tiles across any card, and across a row of cards in a lane. */
 export const LANE_TILES = 4;
 
+/** How much of the grid one tile takes: 1×1, or 2×1 or 2×2 for a live one. */
+export interface Span {
+  cols: number;
+  rows: number;
+}
+
+/** How many rows the tiles take, packed as `grid-auto-flow: dense` packs them. */
+export function gridRows(tiles: Span[], columns: number): number {
+  const taken: boolean[][] = [];
+  for (const t of tiles) {
+    const cols = Math.min(t.cols, columns);
+    const free = (r: number, c: number) => {
+      for (let y = r; y < r + t.rows; y++) for (let x = c; x < c + cols; x++) if (taken[y]?.[x]) return false;
+      return true;
+    };
+    placing: for (let r = 0; ; r++) {
+      for (let c = 0; c + cols <= columns; c++) {
+        if (!free(r, c)) continue;
+        for (let y = r; y < r + t.rows; y++) for (let x = c; x < c + cols; x++) (taken[y] ??= [])[x] = true;
+        break placing;
+      }
+    }
+  }
+  return taken.length;
+}
+
 export interface SectionSize {
   /** Tiles across. */
   columns: number;
-  tiles: number;
+  tiles: Span[];
 }
+
+/** What planning needs of a section. */
+export interface Planned {
+  columns?: number;
+  lane?: number;
+  services: unknown[];
+}
+
+const single = (): Span => ({ cols: 1, rows: 1 });
 
 /** A section's width in tiles: its own `columns`, else 2–4 from how many it holds. */
 export function columnsOf(section: { columns?: number; services: unknown[] }): number {
@@ -33,13 +75,15 @@ export function columnsOf(section: { columns?: number; services: unknown[] }): n
   return Math.min(LANE_TILES, Math.max(2, section.services.length));
 }
 
-export function cardWidth(columns: number): number {
-  return columns * TILE + (columns - 1) * TILE_GAP + 2 * (CARD_PAD + CARD_BORDER);
+const FRAME = 2 * (CARD_PAD + CARD_BORDER);
+
+export function cardWidth(columns: number, tile = TILE): number {
+  return columns * tile + (columns - 1) * TILE_GAP + FRAME;
 }
 
-export function cardHeight(s: SectionSize): number {
-  const rows = Math.max(1, Math.ceil(s.tiles / s.columns));
-  return 2 * (CARD_PAD + CARD_BORDER) + CARD_HEADER + TILE_GAP + rows * TILE + (rows - 1) * TILE_GAP;
+export function cardHeight(s: SectionSize, tile = TILE): number {
+  const rows = Math.max(1, gridRows(s.tiles, s.columns));
+  return FRAME + CARD_HEADER + TILE_GAP + rows * tile + (rows - 1) * TILE_GAP;
 }
 
 /** Cards in a lane, packed into rows: indexes into the lane's sections. */
@@ -61,25 +105,31 @@ export interface LaneMetrics {
   width: number;
   height: number;
   rows: number[][];
+  /** Tiles across each of the lane's cards. */
+  columns: number[];
 }
 
-export function measureLane(sizes: SectionSize[]): LaneMetrics {
+export function measureLane(sizes: SectionSize[], tile = TILE): LaneMetrics {
   const rows = rowsOf(sizes);
-  let width = 0;
-  let height = 0;
-  rows.forEach((row, r) => {
-    const w = row.reduce((sum, i) => sum + cardWidth(sizes[i].columns), 0) + CARD_GAP * (row.length - 1);
-    width = Math.max(width, w);
-    height += Math.max(...row.map((i) => cardHeight(sizes[i]))) + (r ? CARD_GAP : 0);
-  });
-  return { width, height, rows };
+  const width = Math.max(...rows.map((row) => row.reduce((sum, i) => sum + cardWidth(sizes[i].columns, tile), 0) + CARD_GAP * (row.length - 1)));
+  // A card with a row to itself runs the lane's width, so it leaves no hole beside it.
+  const across = Math.floor((width - FRAME + TILE_GAP) / (tile + TILE_GAP));
+  const columns = sizes.map((s) => s.columns);
+  for (const row of rows) if (row.length === 1) columns[row[0]] = Math.max(columns[row[0]], across);
+  const height = rows.reduce((h, row, r) => h + Math.max(...row.map((i) => cardHeight({ ...sizes[i], columns: columns[i] }, tile))) + (r ? CARD_GAP : 0), 0);
+  return { width, height, rows, columns };
 }
 
 export interface Plan {
   /** Each lane: the indexes of its sections, in order. */
   lanes: number[][];
   metrics: LaneMetrics[];
+  /** A tile's height, and its least width. */
+  tile: number;
 }
+
+const widthOf = (metrics: LaneMetrics[]) => metrics.reduce((s, m) => s + m.width, 0) + CARD_GAP * (metrics.length - 1);
+const heightOf = (metrics: LaneMetrics[]) => Math.max(...metrics.map((m) => m.height));
 
 /** Every way to cut `n` items into `k` non-empty runs, as the start index of each run after the first. */
 function* cuts(n: number, k: number, from = 1): Generator<number[]> {
@@ -90,47 +140,122 @@ function* cuts(n: number, k: number, from = 1): Generator<number[]> {
   for (let c = from; c <= n - (k - 1); c++) for (const rest of cuts(n, k - 1, c + 1)) yield [c, ...rest];
 }
 
-export function planBoard(sizes: SectionSize[], available: number, maxLanes = 4): Plan {
-  if (!sizes.length) return { lanes: [], metrics: [] };
-  let best: { plan: Plan; tallest: number } | null = null;
-  for (let k = 1; k <= Math.min(maxLanes, sizes.length); k++) {
-    for (const c of cuts(sizes.length, k)) {
-      const bounds = [0, ...c, sizes.length];
-      const lanes = bounds.slice(0, -1).map((start, i) => Array.from({ length: bounds[i + 1] - start }, (_, j) => start + j));
-      const metrics = lanes.map((l) => measureLane(l.map((i) => sizes[i])));
-      const width = metrics.reduce((s, m) => s + m.width, 0) + CARD_GAP * (k - 1);
-      if (k > 1 && width > available) continue;
-      const tallest = Math.max(...metrics.map((m) => m.height));
-      if (!best || tallest < best.tallest) best = { plan: { lanes, metrics }, tallest };
+/** Every way to read the sections, in order, as 1 to `maxLanes` lanes. */
+function* splits(n: number, maxLanes: number): Generator<number[][]> {
+  for (let k = 1; k <= Math.min(maxLanes, n); k++) {
+    for (const c of cuts(n, k)) {
+      const bounds = [0, ...c, n];
+      yield bounds.slice(0, -1).map((start, i) => Array.from({ length: bounds[i + 1] - start }, (_, j) => start + j));
     }
   }
-  return best!.plan;
+}
+
+export function planBoard(sizes: SectionSize[], available: number, tile = TILE, maxLanes = 4): Plan {
+  let best: Plan | null = null;
+  for (const lanes of splits(sizes.length, maxLanes)) {
+    const metrics = lanes.map((l) => measureLane(l.map((i) => sizes[i]), tile));
+    if (lanes.length > 1 && widthOf(metrics) > available) continue;
+    if (!best || heightOf(metrics) < heightOf(best.metrics)) best = { lanes, metrics, tile };
+  }
+  return best ?? { lanes: [], metrics: [], tile };
+}
+
+/** A lane as a stack, one card to a row, every card `columns` across. */
+function stackLane(sizes: SectionSize[], columns: number, tile: number): LaneMetrics {
+  const height = sizes.reduce((h, s, j) => h + cardHeight({ ...s, columns }, tile) + (j ? CARD_GAP : 0), 0);
+  return { width: cardWidth(columns, tile), height, rows: sizes.map((_, j) => [j]), columns: sizes.map(() => columns) };
 }
 
 /**
- * The lanes as stored on the sections: each a stack, one card to a row. Null when no
- * section has a lane, or when the lanes do not fit side by side in `available`.
+ * These lanes as stacks, at one tile size, inside `available` by `height`. Each lane is as
+ * wide as its widest card would like, wider where it must be to fit the height, and
+ * narrower where the height can spare it and the width can't. Null when they don't fit.
  */
-export function planFromLanes(sizes: SectionSize[], lanes: (number | undefined)[], available: number): Plan | null {
-  if (!sizes.length || lanes.every((l) => !l)) return null;
-  const numbers = [...new Set(lanes.filter((l): l is number => !!l))].sort((a, b) => a - b);
-  const groups: number[][] = numbers.map(() => []);
-  lanes.forEach((l, i) => groups[l ? numbers.indexOf(l) : groups.length - 1].push(i));
-  const metrics = groups.map((g) => {
-    const rows = g.map((_, j) => [j]);
-    const width = Math.max(...g.map((i) => cardWidth(sizes[i].columns)));
-    const height = g.reduce((h, i, j) => h + cardHeight(sizes[i]) + (j ? CARD_GAP : 0), 0);
-    return { width, height, rows };
-  });
-  const width = metrics.reduce((s, m) => s + m.width, 0) + CARD_GAP * (groups.length - 1);
-  if (groups.length > 1 && width > available) return null;
-  return { lanes: groups, metrics };
+function fitLanes(sizes: SectionSize[], lanes: number[][], available: number, height: number, tile: number): Plan | null {
+  const options: LaneMetrics[][] = [];
+  const chosen: number[] = [];
+  for (const lane of lanes) {
+    const cards = lane.map((i) => sizes[i]);
+    const wanted = Math.max(...cards.map((c) => c.columns));
+    const units = (c: SectionSize) => c.tiles.reduce((n, t) => n + t.cols, 0);
+    const least = height === Infinity ? wanted : Math.max(Math.min(wanted, 2), ...cards.flatMap((c) => c.tiles.map((t) => t.cols)));
+    const most = Math.max(wanted, ...cards.map(units));
+    const fits: LaneMetrics[] = [];
+    let start = 0;
+    for (let c = least; c <= most; c++) {
+      const m = stackLane(cards, c, tile);
+      if (m.height > height) continue;
+      if (c <= wanted) start = fits.length;
+      fits.push(m);
+    }
+    if (!fits.length) return null;
+    options.push(fits);
+    chosen.push(start);
+  }
+  const metrics = () => options.map((o, i) => o[chosen[i]]);
+  while (widthOf(metrics()) > available) {
+    // The lane furthest above its narrowest gives up a column first.
+    const spare = Math.max(...chosen);
+    if (!spare) return null;
+    chosen[chosen.indexOf(spare)]--;
+  }
+  return { lanes, metrics: metrics(), tile };
 }
 
-/** The stored lanes when there are some that fit, otherwise the worked-out plan. */
-export function planSections(sections: { columns?: number; lane?: number; services: unknown[] }[], available: number): Plan {
-  const sizes = sections.map((s) => ({ columns: columnsOf(s), tiles: s.services.length }));
-  return planFromLanes(sizes, sections.map((s) => s.lane), available) ?? planBoard(sizes, available);
+/** The lanes as stored on the sections. Null when no section has one. */
+function storedLanes(sections: Planned[]): number[][] | null {
+  const numbers = [...new Set(sections.flatMap((s) => (s.lane ? [s.lane] : [])))].sort((a, b) => a - b);
+  if (!numbers.length) return null;
+  const groups: number[][] = numbers.map(() => []);
+  sections.forEach((s, i) => groups[s.lane ? numbers.indexOf(s.lane) : groups.length - 1].push(i));
+  return groups;
+}
+
+/** The plan `at` gives for the largest tile it has one for, found by halving: smaller tiles fit wherever larger ones do. */
+export function largestTile<T>(at: (tile: number) => T | null): T | null {
+  const full = at(TILE);
+  if (full) return full;
+  let best = at(MIN_TILE);
+  if (!best) return null;
+  let fits = MIN_TILE;
+  let over = TILE;
+  while (over - fits > 1) {
+    const tile = Math.floor((fits + over) / 2);
+    const plan = at(tile);
+    if (plan) {
+      best = plan;
+      fits = tile;
+    } else over = tile;
+  }
+  return best;
+}
+
+/**
+ * The board for a window with `available` by `height` px of room: the stored lanes, or
+ * worked-out ones, with the largest tiles that need no scrolling. `spans` is how much of
+ * the grid each section's tiles take, when they are not all 1×1.
+ */
+export function planSections(sections: Planned[], available: number, height = Infinity, spans?: Span[][]): Plan {
+  const sizes = sections.map((s, i) => ({ columns: columnsOf(s), tiles: spans?.[i] ?? s.services.map(single) }));
+  const stored = storedLanes(sections);
+  if (stored) {
+    const at = (h: number) => largestTile((tile) => fitLanes(sizes, stored, available, h, tile));
+    const plan = at(height) ?? at(Infinity);
+    if (plan) return plan;
+  }
+  const fitted =
+    height < Infinity &&
+    largestTile((tile) => {
+      const packed = planBoard(sizes, available, tile);
+      if (!sizes.length || (widthOf(packed.metrics) <= available && heightOf(packed.metrics) <= height)) return packed;
+      let best: Plan | null = null;
+      for (const lanes of splits(sizes.length, 4)) {
+        const plan = fitLanes(sizes, lanes, available, height, tile);
+        if (plan && (!best || heightOf(plan.metrics) < heightOf(best.metrics))) best = plan;
+      }
+      return best;
+    });
+  return fitted || planBoard(sizes, available);
 }
 
 // ---------------------------------------------------------------- on a phone
@@ -159,10 +284,8 @@ export function narrowTile(boardWidth: number): number {
  * lanes, they come lane after lane, left to right, each lane top to bottom; otherwise
  * in file order, which is how the worked-out columns read too.
  */
-export function planNarrow(sections: { columns?: number; lane?: number; services: unknown[] }[]): Plan {
-  if (!sections.length) return { lanes: [], metrics: [] };
-  const sizes = sections.map((s) => ({ columns: columnsOf(s), tiles: s.services.length }));
-  const stored = planFromLanes(sizes, sections.map((s) => s.lane), Infinity);
-  const lane = stored ? stored.lanes.flat() : sections.map((_, i) => i);
-  return { lanes: [lane], metrics: [{ width: 0, height: 0, rows: lane.map((_, j) => [j]) }] };
+export function planNarrow(sections: Planned[]): Plan {
+  if (!sections.length) return { lanes: [], metrics: [], tile: TILE };
+  const lane = storedLanes(sections)?.flat() ?? sections.map((_, i) => i);
+  return { lanes: [lane], metrics: [{ width: 0, height: 0, rows: lane.map((_, j) => [j]), columns: lane.map(() => NARROW_COLUMNS) }], tile: TILE };
 }

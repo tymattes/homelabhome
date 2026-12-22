@@ -14,7 +14,8 @@ export const SEED_YAML = `# HomeLabHome services. The add/edit form writes this 
 #           but off) or external (off the network); only tracked is requested
 #   host:   the host it runs on, by name; leave it out to have it placed by its address
 # At the top, addresses: name, direct or both writes those addresses on the tiles.
-# A section's columns is how many tiles across its card is (2 to 4).
+# A section's columns is how many tiles across its card would like to be (2 to 4); the
+# board may draw it wider or narrower to fit the window.
 # A section's lane is which board column its card sits in (1, 2, …). Dragging a card in
 # edit mode sets it on every section; leave it off every section to have the board
 # work the columns out.

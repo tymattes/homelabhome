@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { gridRows, planHosts, type HostLane, type HostSize, type PlacedHost, type Span } from '../src/client/hostLayout';
-import { CARD_GAP } from '../src/client/layout';
+import { fitHosts, planHosts, type HostLane, type HostSize, type PlacedHost } from '../src/client/hostLayout';
+import { CARD_GAP, gridRows, type Span } from '../src/client/layout';
 
 const plain = (n: number): Span[] => Array.from({ length: n }, () => ({ cols: 1, rows: 1 }));
 const card = (n: number, boxes: HostSize[] = []): HostSize => ({ tiles: plain(n), boxes });
@@ -39,6 +39,15 @@ describe('the Hosts view’s cards', () => {
       expect(indexes(lanes).flat(2)).toEqual(DEMO.map((_, i) => i));
       lanes.forEach((l) => l.rows.forEach((r) => r.forEach((p) => check(p, DEMO[p.index]))));
     }
+  });
+
+  it('shrink their tiles to fit the window’s height, and scroll at full size when they can’t', () => {
+    const { tile, lanes } = fitHosts(DEMO, 1384, 700);
+    expect(tile).toBeLessThan(150);
+    expect(total(lanes)).toBeLessThanOrEqual(1384);
+    lanes.forEach((l) => expect(l.height).toBeLessThanOrEqual(700));
+    expect(fitHosts(DEMO, 1384, 5000).tile).toBe(150);
+    expect(fitHosts(DEMO, 1384, 200)).toEqual({ tile: 150, lanes: planHosts(DEMO, 1384) });
   });
 
   it('give a live tile its two columns, even alone in the column beside the boxes', () => {

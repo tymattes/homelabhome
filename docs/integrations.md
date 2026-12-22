@@ -7,7 +7,8 @@ changes the form, the board or `services.yaml`. Jellyfin is the worked example; 
 The rules behind this are in `design/README.md` ("The integration contract" and
 "Tiles"). The short version:
 
-- **The address is shared.** A module never asks for it again.
+- **The address is shared.** A module never asks for it again. When the service has a
+  direct address, that is the one the module is given, so live data outlasts a proxy.
 - **Secrets stay on the server.** The browser never calls the service; the server does,
   and hands the page only what the tile draws. Images go through the server too.
 - **Live data never decides the dot.** The dot is still the address check. A failed

@@ -1,17 +1,33 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import type { AddressDisplay } from '../../shared/types';
 import { GearIcon, PenIcon, TrayArrowIcon } from './icons';
 
+const ADDRESS_CHOICES: { value: AddressDisplay; label: string; name: string }[] = [
+  { value: 'none', label: 'None', name: 'No addresses' },
+  { value: 'name', label: 'Name', name: 'The address' },
+  { value: 'direct', label: 'IP', name: 'The direct address' },
+  { value: 'both', label: 'Both', name: 'Both addresses' },
+];
+
+interface Props {
+  addresses: AddressDisplay;
+  onAddresses: (a: AddressDisplay) => void;
+  onRename: () => void;
+  onRestore: () => void;
+}
+
 /**
- * The gear beside Edit: settings. Board renames the board; Backup is the board's file
+ * The gear beside Edit: settings. Board renames the board and
+ * says which addresses the tiles write out; Backup is the board's file
  * whole: download it, or put one back. Later settings join as sections of their own.
  */
-export function SettingsMenu({ onRename, onRestore }: { onRename: () => void; onRestore: () => void }) {
+export function SettingsMenu({ addresses, onAddresses, onRename, onRestore }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const items = () => [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+  const items = () => [...(menuRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
 
   useEffect(() => {
     if (!open) return;
@@ -34,9 +50,9 @@ export function SettingsMenu({ onRename, onRestore }: { onRename: () => void; on
     if (e.key === 'Escape') {
       e.preventDefault();
       close();
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    } else if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) {
       e.preventDefault();
-      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
       all[(at + step + all.length) % all.length]?.focus();
     } else if (e.key === 'Tab') {
       setOpen(false);
@@ -78,6 +94,19 @@ export function SettingsMenu({ onRename, onRestore }: { onRename: () => void; on
                 <span className="help">The name in the top bar and the tab</span>
               </span>
             </button>
+          </div>
+          {/* Stays open on a choice, so the tiles can be seen changing. A phone's tiles never show addresses. */}
+          <div className="menu-choice" role="group" aria-labelledby="settings-addresses">
+            <span className="title" id="settings-addresses">
+              Addresses on tiles
+            </span>
+            <div className="segments">
+              {ADDRESS_CHOICES.map((c) => (
+                <button key={c.value} type="button" role="menuitemradio" aria-checked={addresses === c.value} aria-label={c.name} onClick={() => onAddresses(c.value)}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="menu-sep" role="separator" />
           <span className="menu-heading" id="settings-backup">

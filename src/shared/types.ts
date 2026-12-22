@@ -12,8 +12,15 @@ export const SERVICE_KINDS: readonly ServiceKind[] = ['tracked', 'shut-down', 'e
 /** What a tile shows: an address check's result for a tracked service, or the service's kind. */
 export type Status = 'up' | 'down' | 'checking' | 'shut-down' | 'external';
 
-/** The result of an address check, for a tracked service. */
-export type CheckResult = 'up' | 'down';
+/**
+ * The result of one address check. A gateway reply (502, 503, 504) is a reply, so it counts
+ * as up on its own; beside a direct address it says the proxy can't reach the app.
+ */
+export type CheckResult = 'up' | 'gateway' | 'down';
+
+/** Which addresses the tiles write out: none, the address, the direct address, or both. */
+export type AddressDisplay = 'none' | 'name' | 'direct' | 'both';
+export const ADDRESS_DISPLAYS: readonly AddressDisplay[] = ['none', 'name', 'direct', 'both'];
 
 /** A service's integration settings, as kept in services.yaml. */
 export interface ServiceIntegration {
@@ -27,6 +34,11 @@ export interface Service {
   id: string;
   name: string;
   url: string;
+  /**
+   * The app's own address, for a service whose `url` goes through a proxy. Checked too: it
+   * decides whether the app is up, and is what the tile opens while `url` doesn't answer.
+   */
+  direct?: string;
   /** A dashboard-icons name. Empty means "find one from the address". */
   icon?: string;
   /** An uploaded image, relative to the logo folder (`uploads/<file>`). Overrides `icon`. */
@@ -50,6 +62,8 @@ export interface Section {
 
 export interface Board {
   name: string;
+  /** Which addresses the tiles write out. Unset means none. */
+  addresses?: AddressDisplay;
   sections: Section[];
 }
 
@@ -80,6 +94,7 @@ export interface SectionView extends Omit<Section, 'services'> {
 
 export interface BoardView {
   name: string;
+  addresses?: AddressDisplay;
   sections: SectionView[];
 }
 
@@ -98,6 +113,7 @@ export type LiveData = { ok: true; data: unknown; at: string } | { ok: false; er
 export interface ServiceInput {
   name: string;
   url: string;
+  direct?: string;
   icon?: string;
   logo?: string;
   /** Left out, it is tracked. */

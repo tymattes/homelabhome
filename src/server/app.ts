@@ -9,7 +9,7 @@ import { matchIntegration } from '../shared/integration.js';
 import { applyRestore, backupFilename, makeBackup, MAX_BACKUP_BYTES, planRestore } from './backup.js';
 import type { IntegrationModule } from './integrations/types.js';
 import { definitionOf } from './integrations/types.js';
-import { contextFor, LiveRunner } from './live.js';
+import { contextFor, liveAddress, LiveRunner } from './live.js';
 import { fetchImage, LogoResolver } from './logos.js';
 import { StatusMonitor } from './status.js';
 import { BoardError, normaliseUrl, Store } from './store.js';
@@ -27,6 +27,7 @@ export interface AppDeps {
 export function viewOf(board: Board, logos: LogoResolver, modules: IntegrationModule[]): BoardView {
   return {
     name: board.name,
+    ...(board.addresses ? { addresses: board.addresses } : {}),
     sections: board.sections
       .filter((s) => s.services.length > 0)
       .map((s) => ({
@@ -74,7 +75,7 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
   const onBoard = (board: Board) => {
     const services = board.sections.flatMap((s) => s.services);
     // Only tracked services are requested; shut-down and external ones never are.
-    monitor.setUrls(services.filter((s) => s.kind === 'tracked').map((s) => s.url));
+    monitor.setUrls(services.filter((s) => s.kind === 'tracked').flatMap((s) => (s.direct ? [s.url, s.direct] : [s.url])));
     live.sync(board);
     // Logos are found when a service arrives, by the form or by hand, and cached.
     for (const s of services) void logos.resolve(s).catch(() => {});
@@ -135,7 +136,9 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
   });
 
   app.put('/api/board', async (c) => {
-    store.rename((await c.req.json<{ name?: unknown }>()).name);
+    const input = await c.req.json<{ name?: unknown; addresses?: unknown }>();
+    if (input.addresses !== undefined) store.showAddresses(input.addresses);
+    if (input.name !== undefined || input.addresses === undefined) store.rename(input.name);
     return c.json(state());
   });
 
@@ -269,7 +272,7 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
     const mod = svc?.integration && modules.find((m) => m.id === svc.integration!.type);
     if (!svc?.integration || !mod?.image || svc.kind === 'shut-down') return c.body(null, 404);
     try {
-      const img = await mod.image(contextFor(svc.url, svc.integration.fields, mod), c.req.param('ref'));
+      const img = await mod.image(contextFor(liveAddress(svc), svc.integration.fields, mod), c.req.param('ref'));
       if (!img.type.startsWith('image/')) return c.body(null, 404);
       return c.body(img.body, 200, {
         'content-type': img.type,

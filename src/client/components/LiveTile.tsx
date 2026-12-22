@@ -4,7 +4,7 @@ import type { ResolvedLogo, Status } from '../../shared/types';
 import type { LiveView, LiveViewProps } from '../integrations/types';
 import { ExpandPanel } from './ExpandPanel';
 import { ExternalIcon } from './icons';
-import { Logo, StatusMark, WORD } from './Tile';
+import { Addresses, Logo, stateWords, StatusMark } from './Tile';
 
 export interface LiveTileProps {
   view: LiveView<unknown>;
@@ -15,6 +15,8 @@ export interface LiveTileProps {
   url: string;
   logo: ResolvedLogo;
   status: Status;
+  viaDirect?: boolean;
+  addresses?: string[];
 }
 
 export function imageUrl(serviceId: string, ref: string): string {
@@ -38,10 +40,17 @@ export function LiveTile(p: LiveTileProps) {
 
   return (
     <div ref={tile} className={`lt ${p.size}${p.status === 'down' ? ' down' : ''}`}>
-      <a className="lt-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${WORD[p.status]}: ${summary}`} />
+      <a className="lt-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}: ${summary}`} />
       <div className="lt-head">
         <Logo name={p.name} logo={p.logo} small />
-        <span className="lt-name">{p.name}</span>
+        {p.addresses?.length ? (
+          <span className="lt-named">
+            <span className="lt-name">{p.name}</span>
+            <Addresses name={p.name} urls={p.addresses} />
+          </span>
+        ) : (
+          <span className="lt-name">{p.name}</span>
+        )}
         <span className="lt-summary">{summary}</span>
         {more && (
           <button type="button" className="lt-more" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
@@ -53,7 +62,7 @@ export function LiveTile(p: LiveTileProps) {
       <div className="lt-body">
         <Body {...props} />
       </div>
-      <StatusMark status={p.status} />
+      <StatusMark status={p.status} viaDirect={p.viaDirect} />
       {open && Expanded && tile.current && (
         <ExpandPanel anchor={tile.current} label={`${p.name}: ${summary}`} onClose={close}>
           <div className="lt-head panel-head">

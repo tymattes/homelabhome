@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
+import { namesDown } from '../shared/reach';
 import type { AppState, SectionView, ServiceView } from '../shared/types';
 import { api } from './api';
 import { Board, statusOf } from './components/Board';
@@ -60,6 +61,10 @@ export function App() {
 
   const sections = state.board.sections.map((s) => s.name);
   const empty = state.board.sections.every((s) => s.services.length === 0);
+  const viaCount = namesDown(
+    state.board.sections.flatMap((s) => s.services),
+    state.status,
+  );
   let hint: string | null = null;
   if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
   else if (problem) hint = problem;
@@ -91,6 +96,11 @@ export function App() {
           </button>
         )}
         <SettingsMenu
+          addresses={state.board.addresses ?? 'none'}
+          onAddresses={(a) => {
+            setProblem(null);
+            api.showAddresses(a).then(setState, (e) => setProblem(e.message));
+          }}
           onRename={() => setForm({ mode: 'rename' })}
           onRestore={() => {
             setEditing(false);
@@ -98,6 +108,14 @@ export function App() {
           }}
         />
       </header>
+
+      <div role="status">
+        {viaCount > 0 && (
+          <p className="names-down">
+            <strong>Your reverse proxy or DNS looks down.</strong> {viaCount} services are up but not answering at their usual address, so their tiles open the direct one.
+          </p>
+        )}
+      </div>
 
       {empty ? (
         <div className="empty">

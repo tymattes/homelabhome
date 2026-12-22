@@ -26,10 +26,28 @@ to it in `/data/logos`. Unless you give it your own board (below), that first
 `services.yaml` is a demo board: 23 common self-hosted apps at documentation addresses
 (`192.0.2.x`, `*.example.lan`), so none of them answer and most dots read "no reply".
 
-The gear beside Edit opens Settings, which for now is Backup: it downloads the whole board as one JSON file (services, integration
+The gear beside Edit opens Settings: rename the board, choose which addresses the tiles
+write out (none, the name, the IP or both), and Backup, which downloads the whole board as one JSON file (services, integration
 keys and uploaded logos, so keep it somewhere safe) and restores one. A restore shows what
 the file holds before it changes anything, and copies the current `services.yaml` to
 `/data/backups/` first, keeping the last 10.
+
+### Behind a reverse proxy
+
+A service opened by a name that goes through a proxy (Caddy, Traefik, nginx) can also have
+a **direct address**, the app's own IP and port:
+
+```yaml
+      - name: Jellyfin
+        url: https://jellyfin.example.lan
+        direct: http://192.0.2.10:8096
+```
+
+Both are checked. The direct address decides whether the app is up, since a proxy answers
+502 for an app that is gone. While the name gives no reply or a 502, 503 or 504, the tile
+says "via IP" and opens the direct address; when that happens to several at once, a line
+under the top bar says the proxy or DNS looks down. HomeLabHome itself is best opened by
+its IP, so that it is there when the proxy isn't.
 
 | Setting | Default | |
 |---|---|---|

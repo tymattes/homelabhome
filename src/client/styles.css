@@ -57,6 +57,9 @@ input, select { font: inherit; color: inherit; }
   .btn-quiet:hover { border-color: #6272a4; }
   .link:hover { color: var(--text); text-decoration: underline; }
   .menu [role='menuitem']:hover { background: var(--float-active); }
+  .tile.addressed:hover { border-color: #6272a4; }
+  .tile.addressed.down:hover { border-color: #8a3a46; }
+  .addresses a:hover { color: var(--text); text-decoration: underline; }
 }
 
 /* ---------------------------------------------------------------- top bar */
@@ -81,10 +84,19 @@ input, select { font: inherit; color: inherit; }
 .menu [role='menuitem'] > span { display: flex; flex-direction: column; gap: 2px; }
 .menu [role='menuitem']:focus-visible { background: var(--float-active); outline: none; }
 .menu [role='group'] { display: flex; flex-direction: column; gap: 2px; }
+.menu-choice { padding: 9px 10px; display: flex; flex-direction: column; gap: 8px; }
+.segments { display: flex; gap: 2px; padding: 3px; background: var(--page); border-radius: 9px; }
+.segments button { flex: 1; height: 28px; border-radius: 7px; font-size: 12.5px; color: var(--text-2); }
+.menu .segments [aria-checked='true'] { background: var(--primary); color: var(--page); font-weight: 600; }
+.menu .segments button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .menu-sep { height: 1.5px; margin: 4px 6px; background: var(--border); }
 .menu-heading { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); }
 .menu .title { font-size: 13.5px; font-weight: 500; }
 .menu .help { font-size: 12px; color: var(--text-2); line-height: 1.4; }
+
+/* several services answer only at their direct address: one cause, said once */
+.names-down { padding: 10px max(28px, env(safe-area-inset-right)) 10px max(28px, env(safe-area-inset-left)); background: #3b2e1e; font-size: 13px; line-height: 1.45; text-align: center; }
+.names-down strong { color: #ffb86c; font-weight: 600; }
 
 /* ---------------------------------------------------------------- the board */
 
@@ -139,8 +151,21 @@ input, select { font: inherit; color: inherit; }
 .kind-pill { position: absolute; right: 9px; bottom: 8px; display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 500; }
 .kind-pill.shut-down { background: var(--float); color: var(--text-2); }
 .kind-pill.external { background: var(--info-tint); color: var(--info); }
+/* Up, but only at its direct address: still green, and says which way in it is using. */
+.kind-pill.via { background: var(--float); color: var(--text-2); }
+.kind-pill.via::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
 .tile.shut-down .tile-name { color: var(--muted); }
 .tile.shut-down .tile-logo, .tile.shut-down .monogram { filter: grayscale(1); opacity: 0.45; }
+
+/* the addresses written out (settings): a smaller logo and one line of name make the room.
+   The tile's own link lies under everything; only the addresses sit above it. */
+.tile.addressed { gap: 7px; }
+.tile.addressed .tile-name { display: block; white-space: nowrap; flex-shrink: 0; }
+.tile.addressed .tile-logo, .tile.addressed .monogram { width: 46px; height: 46px; }
+.tile.addressed .monogram { border-radius: 12px; font-size: 16px; }
+.tile-link { position: absolute; inset: 0; z-index: 1; border-radius: 12px; }
+.addresses { position: relative; z-index: 2; pointer-events: none; display: flex; flex-direction: column; align-items: center; max-width: 100%; min-width: 0; font-family: var(--mono); font-size: 10px; line-height: 14px; }
+.addresses a { pointer-events: auto; max-width: 100%; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* edit mode: the tile becomes a handle to drag and a way into its form */
 .tile.editing { border: 1.5px dashed #815cd6; cursor: grab; }
@@ -166,6 +191,13 @@ input, select { font: inherit; color: inherit; }
 .lt-logo { width: 28px; height: 28px; flex-shrink: 0; object-fit: contain; }
 .monogram.lt-logo { border-radius: 9px; font-size: 11px; }
 .lt-name { font-size: 13px; font-weight: 600; flex-shrink: 0; white-space: nowrap; }
+.lt-named { display: flex; flex-direction: column; min-width: 0; flex: 0 1 auto; }
+.lt-named .lt-name { line-height: 15px; }
+.lt-named .addresses { flex-direction: row; gap: 8px; line-height: 13px; }
+.lt-named .addresses a { min-width: 0; }
+/* short of room, the name is cut first: the summary and the IP are what is read */
+.lt-named .addresses a:last-child:not(:first-child) { flex-shrink: 0; }
+.lt-named ~ .lt-summary { flex: 1 0 auto; max-width: 45%; }
 .lt-summary { font-size: 11px; color: var(--muted); flex-grow: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lt-more { pointer-events: auto; flex-shrink: 0; height: 26px; padding: 0 8px 0 9px; border-radius: 8px; background: var(--primary-tint); color: var(--primary-text); font-size: 11.5px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
 .lt-more:hover { background: #3a3356; }
@@ -355,6 +387,8 @@ select.input { padding: 0 10px; font-size: 14px; }
   .menu { top: 50px; width: min(280px, calc(100vw - 16px)); }
   .menu [role='menuitem'] { min-height: 48px; }
   .menu .title { font-size: 14.5px; }
+  /* a phone's tiles never write addresses out, so it isn't offered there */
+  .menu-choice { display: none; }
   .menu .help { font-size: 12.5px; }
 
   /* the board: one column of full-width cards, tiles three across (layout.ts narrowTile) */

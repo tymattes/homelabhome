@@ -28,10 +28,24 @@ body { margin: 0; }
       <sc-if value="{{noLogo}}" hint-placeholder-val="{{ false }}">
         <div style="width: {{logo}}; height: {{logo}}; flex-shrink: 0; border-radius: {{logoRadius}}; background: {{t.bg}}; color: {{t.fg}}; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: {{markSize}}; font-weight: 700; filter: {{logoFilter}}; opacity: {{logoOpacity}}">{{t.mark}}</div>
       </sc-if>
+      <!-- the addresses written out, when the settings menu asks for them: the logo shrinks to make room. in the product each is a link of its own -->
+      <sc-if value="{{showAddresses}}" hint-placeholder-val="{{ false }}">
+        <span style="max-width: 100%; display: flex; flex-direction: column; align-items: center; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; line-height: 14px; color: #8B95C9">
+          <sc-for list="{{addresses}}" as="a" hint-placeholder-count="2">
+            <span style="max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a}}</span>
+          </sc-for>
+        </span>
+      </sc-if>
       <div style="flex-grow: 1"></div>
       <!-- up is the quiet default: a dot. anything else says so in words -->
       <sc-if value="{{t.up}}" hint-placeholder-val="{{ true }}">
         <span style="position: absolute; right: {{dotInset}}; bottom: {{dotInset}}; width: 8px; height: 8px; border-radius: 50%; background: #50FA7B"></span>
+      </sc-if>
+      <!-- up, but only at its direct address: the proxy or DNS is what failed. still green, and the click goes to the direct address -->
+      <sc-if value="{{t.via}}" hint-placeholder-val="{{ false }}">
+        <span style="position: absolute; right: {{pillRight}}; bottom: {{pillBottom}}; display: flex; align-items: center; gap: 4px; height: {{pillH}}; padding: 0 7px; border-radius: 6px; background: #343746; color: #C6CBE3; font-size: 11px; font-weight: 500">
+          <span style="width: 6px; height: 6px; border-radius: 50%; background: #50FA7B"></span>via IP
+        </span>
       </sc-if>
       <!-- the first check has not come back yet: a faint dot, so it is not mistaken for a tile that is never checked -->
       <sc-if value="{{t.checking}}" hint-placeholder-val="{{ false }}">
@@ -77,7 +91,7 @@ body { margin: 0; }
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"tile":{"editor":null},"state":{"editor":"enum","options":["up","checking","down","shut-down","external"],"default":"up"},"editing":{"editor":"boolean","default":false},"compact":{"editor":"boolean","default":false},"$preview":{"width":150,"height":150}}'>
+<script type="text/x-dc" data-dc-script data-props='{"tile":{"editor":null},"state":{"editor":"enum","options":["up","via","checking","down","shut-down","external"],"default":"up"},"addresses":{"editor":"boolean","default":false},"editing":{"editor":"boolean","default":false},"compact":{"editor":"boolean","default":false},"$preview":{"width":150,"height":150}}'>
 class Component extends DCLogic {
   renderVals() {
     // on its own, the state tweak picks which state the tile shows; on the board, each tile carries its own
@@ -85,7 +99,7 @@ class Component extends DCLogic {
     const t = this.props.tile ?? {
       mark: 'JF', name: 'Jellyfin', url: 'http://192.0.2.10:8096', logo: '/_blob/1fcf3885954b14fd811ba7ced290ee78',
       bg: '#352C4D', fg: '#BD93F9',
-      up: state === 'up', down: state === 'down', checking: state === 'checking', shutDown: state === 'shut-down', external: state === 'external'
+      up: state === 'up', via: state === 'via', addresses: this.props.addresses ? ['jellyfin.example.lan', '192.0.2.10:8096'] : [], down: state === 'down', checking: state === 'checking', shutDown: state === 'shut-down', external: state === 'external'
     };
     const editing = !!(this.props.editing ?? false);
     // compact: the phone tile, three across a 390px screen (about 109px). the same tile, smaller: name, logo, dot or words
@@ -93,10 +107,15 @@ class Component extends DCLogic {
     const size = compact
       ? { h: '109px', pad: '8px 7px 7px', radius: '12px', gap: '5px', nameSize: '12px', nameLH: '1.2', logo: '40px', logoRadius: '11px', markSize: '15px', dotInset: '9px', pillRight: '6px', pillBottom: '6px', pillH: '18px' }
       : { h: '150px', pad: '12px 10px 10px', radius: '13px', gap: '10px', nameSize: '13px', nameLH: '1.25', logo: '66px', logoRadius: '17px', markSize: '22px', dotInset: '11px', pillRight: '9px', pillBottom: '8px', pillH: '20px' };
-    const word = t.up ? 'up' : t.down ? 'no reply' : t.checking ? 'checking' : t.shutDown ? 'stopped' : 'external';
+    // a phone's tile has no room for an address
+    const addresses = compact ? [] : (t.addresses || []);
+    if (addresses.length) Object.assign(size, { gap: '7px', logo: '46px', logoRadius: '12px', markSize: '16px' });
+    const word = t.up ? 'up' : t.via ? 'up at its direct address' : t.down ? 'no reply' : t.checking ? 'checking' : t.shutDown ? 'stopped' : 'external';
     return {
       ...size,
       t,
+      addresses,
+      showAddresses: addresses.length > 0,
       hasLogo: !!t.logo,
       noLogo: !t.logo,
       editing,

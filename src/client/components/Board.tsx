@@ -3,7 +3,7 @@ import type { IntegrationDefinition } from '../../shared/integration';
 import { reachOf, type Addressed } from '../../shared/reach';
 import type { AppState, SectionView, ServiceView, Status } from '../../shared/types';
 import { CARD_GAP, cardWidth, NARROW_COLUMNS, narrowTile, planFromKey, planKey, TILE, TILE_GAP } from '../layout';
-import { arrange, moveTo, withLanes, type Drop } from '../reorder';
+import { arrange, moveBeside, moveTo, withLanes, type Drop } from '../reorder';
 import { spanOf } from '../span';
 import { tileStyle, useBoardRoom } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
@@ -59,9 +59,12 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder }
 
   // Set while a drag is live, so drop and dragend (both fire) commit it only once.
   const dragging = useRef(false);
+  // Where the pointer was when a tile last gave way to the dragged one.
+  const movedAt = useRef('');
 
   const startDrag = (e: DragEvent, id: string) => {
     dragging.current = true;
+    movedAt.current = '';
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', id);
     setDragId(id);
@@ -76,17 +79,20 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder }
     setDragId(null);
   };
 
-  const overTile = (e: DragEvent, section: string, index: number) => {
+  // A tile's left half lands before it, its right half after it. Tiles differ in width, so
+  // a move can slide another tile under the pointer: nothing more moves until the pointer does.
+  const overTile = (e: DragEvent, target: string) => {
     if (!dragId) return;
     e.preventDefault();
     e.stopPropagation();
-    setDraft((d) => {
-      const cur = d ?? state.board.sections;
-      const sec = cur.find((s) => s.name === section);
-      if (sec?.services[index]?.id === dragId) return cur;
-      const next = moveTo(cur, dragId, section, index);
-      return order(next) === order(cur) ? cur : next;
-    });
+    const at = `${e.clientX},${e.clientY}`;
+    if (at === movedAt.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const cur = draft ?? state.board.sections;
+    const next = moveBeside(cur, dragId, target, e.clientX > r.left + r.width / 2);
+    if (next === cur) return;
+    movedAt.current = at;
+    setDraft(next);
   };
 
   const overSection = (e: DragEvent, section: string) => {
@@ -197,19 +203,20 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder }
             endDrag();
           }}
         >
-          {services.map((svc, i) => (
+          {services.map((svc) => (
             <ServiceTile
               key={svc.id}
               svc={svc}
               state={state}
               integrations={integrations}
               narrow={narrow}
+              columns={narrow ? NARROW_COLUMNS : cols}
               editing={editing}
               dragging={dragId === svc.id}
               onEdit={() => onEdit(svc, name)}
               onDragStart={(e) => startDrag(e, svc.id)}
               onDragEnd={endDrag}
-              onDragOver={(e) => overTile(e, name, i)}
+              onDragOver={(e) => overTile(e, svc.id)}
             />
           ))}
         </div>

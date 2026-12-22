@@ -1,6 +1,7 @@
 import type { IntegrationDefinition } from '../../shared/integration';
 import { reachOf, shownAddresses } from '../../shared/reach';
 import type { AppState, ServiceView } from '../../shared/types';
+import { spanOf } from '../span';
 import { Tile, type TileProps } from './Tile';
 
 interface Props extends Pick<TileProps, 'editing' | 'movable' | 'dragging' | 'onEdit' | 'onDragStart' | 'onDragEnd' | 'onDragOver'> {
@@ -8,12 +9,16 @@ interface Props extends Pick<TileProps, 'editing' | 'movable' | 'dragging' | 'on
   state: AppState;
   integrations: IntegrationDefinition[];
   narrow: boolean;
+  /** Tiles across the grid it is in. */
+  columns: number;
 }
 
 /** A service's tile as either view draws it: its status, live data and addresses from the state. */
-export function ServiceTile({ svc, state, integrations, narrow, ...edit }: Props) {
+export function ServiceTile({ svc, state, integrations, narrow, columns, ...edit }: Props) {
   const integ = svc.integration?.type;
   const reach = reachOf(svc, state.status);
+  // A tile dragged into a card one tile across is drawn that wide until it is dropped.
+  const span = spanOf(svc, integrations);
   return (
     <Tile
       serviceId={svc.id}
@@ -27,6 +32,7 @@ export function ServiceTile({ svc, state, integrations, narrow, ...edit }: Props
       integration={integ}
       live={state.live[svc.id]}
       liveSize={integrations.find((m) => m.id === integ)?.tile.size}
+      span={{ ...span, cols: Math.min(span.cols, columns) }}
       {...edit}
     />
   );

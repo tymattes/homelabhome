@@ -24,6 +24,19 @@ export function moveTo<S extends { id: string }, T extends Movable<S>>(sections:
   });
 }
 
+/**
+ * Move a service to just before or after another, in a copy of the sections. Returns the
+ * same array when it is there already.
+ */
+export function moveBeside<S extends { id: string }, T extends Movable<S>>(sections: T[], id: string, target: string, after: boolean): T[] {
+  if (id === target) return sections;
+  const section = sections.find((s) => s.services.some((v) => v.id === target));
+  if (!section) return sections;
+  const at = section.services.filter((v) => v.id !== id).findIndex((v) => v.id === target) + (after ? 1 : 0);
+  if (section.services[at]?.id === id) return sections;
+  return moveTo(sections, id, section.name, at);
+}
+
 /** Where a dragged card lands: before or after another card, or as a new lane at a gap. */
 export type Drop = { target: string; after: boolean } | { gap: number };
 

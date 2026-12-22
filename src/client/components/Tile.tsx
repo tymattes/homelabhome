@@ -1,9 +1,10 @@
-import type { DragEvent } from 'react';
+import type { CSSProperties, DragEvent } from 'react';
 import type { TileSize } from '../../shared/integration';
 import type { LiveData, ResolvedLogo, Status } from '../../shared/types';
 import { hostOf } from '../../shared/reach';
 import { liveViews } from '../integrations';
 import { fitText } from '../fitText';
+import type { Span } from '../layout';
 import { LiveTile } from './LiveTile';
 import { Marked } from './Marked';
 import { markDarkOnly } from '../logoPlate';
@@ -25,6 +26,8 @@ export interface TileProps {
   /** In edit mode, whether it can be dragged too. The Hosts view's tiles can't. */
   movable?: boolean;
   dragging?: boolean;
+  /** In edit mode, the room it takes: what its live tile does on the board. */
+  span?: Span;
   /** The integration type, and its latest data, when the service is connected. */
   integration?: string;
   live?: LiveData;
@@ -99,10 +102,13 @@ const TILE_STATE: Partial<Record<Status, string>> = { down: ' down', 'shut-down'
 export function Tile(p: TileProps) {
   if (p.editing) {
     const movable = p.movable ?? true;
+    const { cols, rows } = p.span ?? { cols: 1, rows: 1 };
+    const style: CSSProperties | undefined = cols > 1 || rows > 1 ? { gridColumn: `span ${cols}`, gridRow: `span ${rows}` } : undefined;
     return (
       <button
         type="button"
         className={`tile editing${p.dragging ? ' dragging' : ''}${movable ? '' : ' fixed'}`}
+        style={style}
         aria-label={`Edit ${p.name}`}
         draggable={movable}
         onClick={p.onEdit}

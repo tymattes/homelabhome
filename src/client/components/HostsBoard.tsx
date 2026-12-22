@@ -73,6 +73,7 @@ export function HostsBoard({ state, editing, found, integrations, onEdit, onEdit
             state={state}
             integrations={integrations}
             narrow={narrow}
+            columns={columns}
             editing={editing}
             movable={false}
             onEdit={() => onEdit(svc, sectionOf.get(svc.id)!)}

@@ -87,7 +87,9 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   picks its section, and a new section name makes a new card.
 - **Add and edit are one small form**: name, address, secondary address, logo, section, and what it is
   (tracked, stopped or external). Edit board turns each tile into a handle you drag to reorder and
-  click to edit. There is no settings page and no first-run wizard; an empty board
+  click to edit, at the size it has on the board, so a live tile is as wide there as when it
+  shows data. A tile dropped on another's left half lands before it, on its right half after
+  it. There is no settings page and no first-run wizard; an empty board
   shows Add service.
 - **The board fits the window when it can** (2026-12-21). Both views draw tiles as large as
   the window allows without scrolling, from 150px down to 104px, and a column takes more

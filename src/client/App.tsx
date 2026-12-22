@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
 import { namesDown } from '../shared/reach';
 import type { AppState, SectionView, ServiceView } from '../shared/types';
@@ -7,7 +7,7 @@ import { Board, statusOf } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
 import { HostsWindow, type HostsScreen } from './components/HostsWindow';
 import { SettingsMenu } from './components/SettingsMenu';
-import { BrandMark, HostIcon, PenIcon, PlusIcon } from './components/icons';
+import { BrandMark, HostIcon, PenIcon, PlusIcon, UndoIcon } from './components/icons';
 import { RenameWindow } from './components/RenameWindow';
 import { RestoreWindow } from './components/RestoreWindow';
 import { SearchQuery } from './components/Marked';
@@ -60,7 +60,7 @@ export function App() {
     if (state) document.title = state.board.name;
   }, [state?.board.name]);
 
-  // Edit mode's moves are kept here until Done writes them; Cancel forgets them. `base` is
+  // Edit mode's moves are kept here until Done writes them; Undo moves forgets them. `base` is
   // the saved board they were made on, so a change saved meanwhile can be told from a move.
   const [moves, setMoves] = useState<{ base: SectionView[]; sections: SectionView[] } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -78,9 +78,12 @@ export function App() {
   }, [unsaved]);
 
   // Edit board and the buttons it brings take each other's place, so focus is handed over once
-  // the other is drawn: to the name on the way in, and back to Edit board on the way out.
+  // the other is drawn: to the name on the way in, and back to Edit board on the way out. Only
+  // for the keyboard (a click with no detail): after a mouse the ring would look like a field
+  // waiting to be typed in.
   const editButton = useRef<HTMLButtonElement>(null);
   const nameButton = useRef<HTMLButtonElement>(null);
+  const doneButton = useRef<HTMLButtonElement>(null);
   const handFocus = useRef(false);
   useEffect(() => {
     if (!handFocus.current) return;
@@ -88,34 +91,38 @@ export function App() {
     (editing ? nameButton : editButton).current?.focus();
   }, [editing]);
 
-  const startEditing = () => {
-    handFocus.current = true;
+  const startEditing = (e: MouseEvent) => {
+    handFocus.current = e.detail === 0;
     setQuery('');
     setEditing(true);
   };
 
-  const stopEditing = () => {
-    handFocus.current = true;
+  const undoMoves = (e: MouseEvent) => {
     setMoves(null);
     setProblem(null);
-    setEditing(false);
+    // The button goes dim with nothing left to undo, which would drop the keyboard's place.
+    if (e.detail === 0) doneButton.current?.focus();
   };
 
-  const finishEditing = async () => {
+  const finishEditing = async (e: MouseEvent) => {
+    const byKeyboard = e.detail === 0;
     if (unsaved) {
       setSaving(true);
       setProblem(null);
       try {
         setState(await api.layout({ sections: layoutOf(arranged!.board.sections) }));
-      } catch (e) {
-        // Still in edit mode, with the moves kept, to try again or cancel.
-        setProblem(`Your moves aren't saved. ${(e as Error).message}`);
+      } catch (err) {
+        // Still in edit mode, with the moves kept, to try again or undo.
+        setProblem(`Your moves aren't saved. ${(err as Error).message}`);
         return;
       } finally {
         setSaving(false);
       }
     }
-    stopEditing();
+    handFocus.current = byKeyboard;
+    setMoves(null);
+    setProblem(null);
+    setEditing(false);
   };
 
   // Never in edit mode: a move made on part of the board would be saved as the whole of it.
@@ -135,8 +142,8 @@ export function App() {
   let hint: string | null = null;
   if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
   else if (problem) hint = problem;
-  else if (editing && view === 'hosts') hint = 'Click a tile or a host to edit it. Drag tiles in Categories.';
-  else if (editing) hint = 'Drag a tile, or a section by its header, to move it. Click a tile to edit it.';
+  else if (editing && view === 'hosts') hint = 'Click to edit. Drag tiles in Categories.';
+  else if (editing) hint = 'Drag to move, click to edit';
 
   const hintLine = hint && (
     <span className={connected && !problem ? 'hint edit-hint' : 'hint'} title={hint}>
@@ -179,15 +186,10 @@ export function App() {
               state.board.name
             )}
           </h1>
-          {!editing && hintLine}
-        </div>
-        {!narrow && search}
-        <div className="bar-end">
-          <div className="spacer" />
-          {editing && hintLine}
-          {/* Everything that changes the board is here. The windows save as they go; moves wait for Done. */}
+          {/* What changes the board, beside its name. The windows save as they go; moves wait for Done. */}
           {editing && (
             <>
+              <span className="bar-line" aria-hidden="true" />
               <button type="button" className="btn btn-add" title="Add a service" onClick={add}>
                 <PlusIcon />
                 <span className="btn-label">Add service</span>
@@ -196,20 +198,14 @@ export function App() {
                 <HostIcon />
                 <span className="btn-label">Manage hosts</span>
               </button>
-              <button
-                type="button"
-                className="btn btn-cancel"
-                disabled={saving}
-                title="Puts moved tiles and sections back. Added services, renames and host changes are already saved, and stay."
-                onClick={stopEditing}
-              >
-                Cancel
-              </button>
-              <button type="button" className="btn btn-done" disabled={saving} onClick={finishEditing}>
-                Done
-              </button>
+              <div className="spacer" />
             </>
           )}
+          {hintLine}
+        </div>
+        {!narrow && search}
+        <div className="bar-end">
+          <div className="spacer" />
           {!narrow && !empty && !editing && (
             <button type="button" ref={editButton} className="btn btn-bar" title="Edit board" onClick={startEditing}>
               <PenIcon />
@@ -217,6 +213,25 @@ export function App() {
             </button>
           )}
           {!narrow && viewSwitch}
+          {/* The way out, at the far end. */}
+          {editing && (
+            <>
+              <span className="bar-line" aria-hidden="true" />
+              <button
+                type="button"
+                className="btn btn-bar"
+                disabled={!unsaved || saving}
+                title="Undo moves: puts moved tiles and sections back. Anything else is already saved, and stays."
+                onClick={undoMoves}
+              >
+                <UndoIcon />
+                <span className="btn-label">Undo moves</span>
+              </button>
+              <button type="button" ref={doneButton} className="btn btn-done" disabled={saving} onClick={finishEditing}>
+                Done
+              </button>
+            </>
+          )}
           {/* Gone while editing: it makes room, and keeps Restore away from moves not saved yet. */}
           {!editing && (
             <SettingsMenu

@@ -1,4 +1,4 @@
-// The integration contract (design/README.md, "The integration contract").
+// The integration contract (docs/design.md, "The integration contract").
 //
 // An integration is one self-contained module. This is the part of it the page can
 // see: its identity, its fields and its tile size. The server half (fetch and test)

@@ -3,6 +3,6 @@ dist
 data
 data.before-*
 local
-design
+docs
 .git
 .DS_Store

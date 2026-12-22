@@ -22,7 +22,7 @@ function check(p: PlacedHost, h: HostSize, depth = 0) {
 }
 
 describe('the Hosts view’s cards', () => {
-  it('come out as the canvas draws them at 1440px', () => {
+  it('come out as designed at 1440px', () => {
     const lanes = planHosts(DEMO, 1384);
     expect(indexes(lanes)).toEqual([[[0], [1, 2, 3]], [[4], [5], [6], [7]]]);
     expect(lanes.map((l) => l.width)).toEqual([1023, 337]);

@@ -212,23 +212,9 @@ Portainer uses the loaded image instead of asking a registry for it.
 
 ## Design
 
-Start with **[`design/README.md`](design/README.md)**. Its first section is v1, the
-scope built here; the rest is the fuller design kept for later: theme tokens, the
-tile catalogue, and the integration tiers with illustrative probe results. The
-wireframes themselves are in `design/wireframes/`.
-
-### What's in `design/`
-
-| Path | What it is |
-|---|---|
-| `design/README.md` | Theme tokens, tile catalogue, integration tiers, the decisions and why |
-| `design/wireframes/` | The v1 board, tile and add/edit form, and the Hosts view, wide and on a phone, plus the Later artboards: first run, the board with live tiles, settings, the pre-v1 phone layout and the tile catalogue. `design/README.md` has the tables |
-| `design/wireframes/canvas.json` | Board positions, sizes and the sticky notes, which carry the open questions |
-
-The `.dc.html` files are authored for the design canvas runtime and reference a
-`support.js` that isn't in the repo, so they don't render standalone in a browser.
-Read them as design source — the markup, inline styles and data shapes are real and
-directly portable. The canvas link in `design/README.md` shows them rendered.
+**[`docs/design.md`](docs/design.md)** holds the decisions and why they were made: v1, the
+Hosts view, the integration contract, the theme's colours, how tiles are drawn, and what
+is planned for later.
 
 ## Shape of it
 

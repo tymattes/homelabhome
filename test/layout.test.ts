@@ -6,7 +6,7 @@ import { SEED_YAML } from '../src/server/seed';
 const sizes = parseBoard(SEED_YAML).sections.map((s) => ({ columns: columnsOf(s), tiles: s.services.map(() => ({ cols: 1, rows: 1 })) }));
 
 describe('board layout', () => {
-  it('draws the canvas arrangement at 1440: Network and Home Automation over Hosting / NAS, Tools beside', () => {
+  it('draws the designed arrangement at 1440: Network and Home Automation over Hosting / NAS, Tools beside', () => {
     const plan = planBoard(sizes, 1440 - 56);
     expect(plan.lanes).toEqual([[0, 1, 2], [3]]);
     expect(plan.metrics[0].rows).toEqual([[0, 1], [2]]);

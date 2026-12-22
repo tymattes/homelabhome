@@ -1,6 +1,5 @@
 // The first services.yaml, written when the volume has none and no SEED_BACKUP or
-// SEED_FILE is given (see seed-data.ts): a made-up demo board in the shape of the v1
-// board (design/wireframes/V1Board.dc.html). Its addresses are documentation addresses
+// SEED_FILE is given (see seed-data.ts): a made-up demo board. Its addresses are documentation addresses
 // (RFC 5737, 192.0.2.0/24) and example.lan names, so none of them answer.
 export const SEED_YAML = `# HomeLabHome services. The add/edit form writes this file, and hand edits work too:
 # HomeLabHome picks up changes within a couple of seconds.

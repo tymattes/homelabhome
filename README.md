@@ -15,8 +15,8 @@ fresh install most of its tiles say "no reply".*
 - **Group by category or by host**: the same tiles by section, or by the machine they run on.
 - **Search** filters the board as you type, by name, section, host, IP or address. Press `/`.
 - **Live tiles** for Jellyfin (what is playing, and why a stream is transcoding), Pi-hole 6
-  (whether it is blocking, and how much) and Portainer 2 (which containers are in trouble,
-  and why).
+  (whether it is blocking, and how much), Portainer 2 (which containers are in trouble,
+  and why) and TrueNAS 24.10 or later (the room left in each pool, and what is wrong).
 - **Two addresses per service**, for an app behind a reverse proxy: the tile opens the first
   that works.
 - **Everything is in one file**, `services.yaml`. Edit it by hand or from the page.
@@ -181,6 +181,34 @@ connection, when it finds one of these apps at the address:
 | `jellyfin` | `apiKey` | Dashboard › API Keys |
 | `pihole` | `password` | Pi-hole 6, Settings › Web interface / API, in Expert mode › Configure app password |
 | `portainer` | `token` | My account › Access tokens. It can do whatever its user can; HomeLabHome only reads |
+| `truenas` | `apiKey` | [Below](#a-truenas-key-that-can-only-read). It is only sent over HTTPS |
+
+#### A TrueNAS key that can only read
+
+**On 25.04 or later**, a key can do what its user can, so make a user for it:
+
+1. Credentials › Groups: add a group with the **Read-Only Administrator** privilege.
+2. Credentials › Users: add a user in that group.
+3. On that user's row, View API Keys › **Add**.
+
+**On 24.10**, a key made on its pages can do anything. One that can only make the four calls the tile
+needs is made in its shell, as an administrator. The answer holds the key, which is shown once:
+
+```sh
+midclt call api_key.create '{"name": "homelabhome", "allowlist": [
+  {"method": "CALL", "resource": "alert.list"},
+  {"method": "CALL", "resource": "pool.query"},
+  {"method": "CALL", "resource": "pool.dataset.query"},
+  {"method": "CALL", "resource": "system.info"}]}'
+```
+
+Updating to 25.04 or later revokes a key like that, so make a new one then, as above.
+
+**The key only travels over HTTPS**, as TrueNAS revokes one that arrives without it. An address such
+as `http://192.0.2.10` is asked at `https://192.0.2.10`, and its self-signed certificate is fine. If
+HTTPS is on another port, give that address: `https://192.0.2.10:8443`. Behind a proxy, add
+TrueNAS's own IP as the secondary address: a proxy that passes the key on over HTTP gets it
+revoked too, and HomeLabHome can't tell.
 
 **A host**
 

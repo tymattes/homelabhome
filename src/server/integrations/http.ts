@@ -6,6 +6,15 @@ export function defaultApiBase(address: string): string {
   return `${u.origin}${u.pathname}`.replace(/\/+$/, '');
 }
 
+/** The same place over HTTPS, for a module whose key must not travel in the clear. */
+export function secureBase(base: string): string {
+  const u = new URL(base);
+  if (u.protocol === 'https:') return base;
+  // Which port HTTPS is on is anyone's guess beside a port of its own.
+  if (u.port) throw new IntegrationError('needs an https:// address');
+  return `https://${u.host}${u.pathname}`.replace(/\/+$/, '');
+}
+
 export function joinPath(base: string, path: string): string {
   return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }

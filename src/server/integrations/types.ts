@@ -9,6 +9,18 @@ export interface RequestOptions {
   timeoutMs?: number;
 }
 
+/** An open WebSocket that carries JSON, for an app with no HTTP API to poll. */
+export interface JsonSocket {
+  /** False once either end has closed it. */
+  readonly open: boolean;
+  /**
+   * Send `message` and resolve with the first message to arrive that `isAnswer` says yes to.
+   * Rejects in words, as `json` does: "no reply" after `timeoutMs` (default 8 s), "connection lost".
+   */
+  ask<M>(message: unknown, isAnswer: (m: M) => boolean, timeoutMs?: number): Promise<M>;
+  close(): void;
+}
+
 /** What a module is handed: the service's own address, and the values of its fields. */
 export interface IntegrationContext {
   address: string;
@@ -24,6 +36,11 @@ export interface IntegrationContext {
   json<T = unknown>(path: string, options?: RequestOptions): Promise<T>;
   /** As `json`, for an image or other file: its bytes and content type. */
   bytes(path: string, options?: RequestOptions): Promise<{ body: ArrayBuffer; type: string }>;
+  /**
+   * Open a WebSocket at `path`, as `json` reads it. Keep it with `every(key, Infinity, …)` and
+   * close it in the module's `close`. It never reconnects by itself: look at `open`.
+   */
+  socket(path: string, timeoutMs?: number): Promise<JsonSocket>;
   /**
    * Run `fn` at most once every `seconds` for this service, and hand back the last
    * result in between. For the parts of a fetch that change slowly (library counts,
@@ -65,6 +82,12 @@ export interface HomePage {
 export interface IntegrationModule<Data = unknown> extends IntegrationDefinition {
   /** Where the API lives, from the address the tile opens. Default: the address without query or fragment. */
   apiBase?(address: string): string;
+  /**
+   * For an app whose key must not travel in the clear. `json`, `bytes` and `socket` then only
+   * use HTTPS: an http:// address without a port is asked at https:// on the same host, and one
+   * with a port is refused in words. Detection sends no key, so it still uses the address as it is.
+   */
+  secure?: boolean;
   /** Fetch: how to get the data, and how often. Return only what the tile draws. */
   fetch: {
     intervalSeconds: number;

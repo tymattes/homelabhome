@@ -308,6 +308,9 @@ Rules that hold for every module:
   none at all (a garage-door controller), a login that returns a session or a JWT
   (AdGuard Home, UniFi), and an OAuth client (Tailscale). Zigbee2MQTT, with no REST
   API, is the case that may need a module to own a connection (MQTT) rather than poll.
+- **A key that must not travel in the clear doesn't** (2026-12-22, with TrueNAS). A module says so
+  with `secure`, and its requests then only go over HTTPS, or not at all. Self-signed certificates
+  are still accepted, so this keeps a key from being read on the way, not from an impostor.
 - **A session is kept, and handed back** (2026-12-22, with Pi-hole). An app that signs in
   rather than taking a key has few sessions to give (Pi-hole: 16, shared with everyone on
   its pages). A module keeps one between runs, signs in again once when the app ends it,
@@ -413,7 +416,7 @@ Two principles hold either way: **draw the thing, not a bar about the thing**, a
 | Kind | Size | Used by |
 |---|---|---|
 | Plain | 1×1 | Every service that isn't connected |
-| Connected, small | 2×1 | Jellyfin, Pi-hole, Portainer |
+| Connected, small | 2×1 | Jellyfin, Pi-hole, Portainer, TrueNAS |
 | Connected, large | 2×2 | None yet |
 
 **Jellyfin** (2026-12-20) is small: two streams with a bar each, transcodes first, in orange and
@@ -452,6 +455,29 @@ problems first, then the latest changes in whatever is left, so it is never blan
 - The page gets names, stacks, states and ages, never labels or environment variables, and
   every request is a GET. Portainer's community edition has no read-only token: one can do
   whatever its user can.
+
+**TrueNAS** (2026-12-22) is small. The question is *is my storage healthy, and how much room is
+left*. On an ordinary day each pool has its free space and a bar; with three or more the bars go and
+the fullest are shown, and with one its last scrub takes the second row. Problems take the rows
+first, the broken before the worrying.
+
+- *A problem has its reason*: "degraded" with "sdd faulted, 14 read errors", "91% full", or an
+  alert's own words.
+- *TrueNAS decides what is a problem*: a pool it calls unhealthy, and its alerts from warning up. There
+  are no thresholds here, which would sooner or later disagree with its own. An alert about a pool is
+  told in that pool's row, dismissed ones are left out, and notices are only in the panel.
+- *The panel* has each alert in full, then every pool with its disks in trouble and its last scrub.
+- *Free space is what files can use*, from the pool's root dataset; the pool's own size counts what
+  its redundancy takes. It is in TiB, as TrueNAS writes it.
+- *Left out:* processor and memory. A number for this second answers nothing you'd open TrueNAS for,
+  and ZFS fills the memory on purpose. They were what the large size was for. Disk temperatures too:
+  TrueNAS raises an alert for one that is too hot.
+- *One connection is kept*, over its WebSocket API, as TrueNAS logs every sign-in and allows 20 a
+  minute. It is asked once a minute. A dropped connection is made again once in the same run, and a
+  refused key waits five minutes. 24.10 has only the older form of that API, so both are spoken. The
+  REST one would be simpler, but is gone in 27.
+- *The key never travels over plain HTTP*, where TrueNAS revokes it (from 25.04). An `http://` address
+  is asked at `https://` on the same host; with a port of its own it is refused, rather than guess.
 
 An integration earns the large size the same way it earns live data at all: only
 if the extra room answers a question you'd otherwise open the app for. With one answer,

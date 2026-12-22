@@ -2,7 +2,8 @@ import { EventEmitter } from 'node:events';
 import { fetch as undiciFetch } from 'undici';
 import { liveAddress } from '../shared/reach.js';
 import type { Board, LiveData } from '../shared/types.js';
-import { defaultApiBase, requestBytes, requestJson } from './integrations/http.js';
+import { defaultApiBase, requestBytes, requestJson, secureBase } from './integrations/http.js';
+import { openSocket } from './integrations/socket.js';
 import type { IntegrationContext, IntegrationModule } from './integrations/types.js';
 import { insecureAgent } from './status.js';
 
@@ -19,16 +20,20 @@ export type RunCache = Map<string, { at: number; value: unknown }>;
 export function contextFor(
   address: string,
   fields: Record<string, string>,
-  mod?: Pick<IntegrationModule<unknown>, 'apiBase'>,
+  mod?: Pick<IntegrationModule<unknown>, 'apiBase' | 'secure'>,
   cache: RunCache = new Map(),
 ): IntegrationContext {
-  const base = () => (mod?.apiBase ?? defaultApiBase)(address);
+  const base = () => {
+    const at = (mod?.apiBase ?? defaultApiBase)(address);
+    return mod?.secure ? secureBase(at) : at;
+  };
   return {
     address,
     fields,
     fetch: moduleFetch,
-    json: (path, options) => requestJson(moduleFetch, base(), path, options),
-    bytes: (path, options) => requestBytes(moduleFetch, base(), path, options),
+    json: async (path, options) => requestJson(moduleFetch, base(), path, options),
+    bytes: async (path, options) => requestBytes(moduleFetch, base(), path, options),
+    socket: async (path, timeoutMs) => openSocket(base(), path, timeoutMs),
     async every(key, seconds, fn) {
       const hit = cache.get(key);
       if (hit && Date.now() - hit.at < seconds * 1000) return hit.value as never;

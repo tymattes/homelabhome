@@ -8,6 +8,7 @@ import { spanOf } from '../span';
 import { tileStyle, useBoardRoom } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
 import { GripIcon } from './icons';
+import { Marked } from './Marked';
 import { ServiceTile } from './ServiceTile';
 
 export function statusOf(svc: Addressed, status: AppState['status']): Status {
@@ -17,6 +18,8 @@ export function statusOf(svc: Addressed, status: AppState['status']): Status {
 interface Props {
   state: AppState;
   editing: boolean;
+  /** The services a search leaves, by id; null when not searching. The plan is still the whole board's, so they keep their size and place. */
+  found: Set<string> | null;
   integrations: IntegrationDefinition[];
   onEdit: (svc: ServiceView, section: string) => void;
   onReorder: (sections: SectionView[]) => void;
@@ -25,7 +28,7 @@ interface Props {
 const order = (sections: SectionView[]) => JSON.stringify(sections.map((s) => [s.name, s.lane ?? 0, s.services.map((v) => v.id)]));
 const sameDrop = (a: Drop | null, b: Drop | null) => JSON.stringify(a) === JSON.stringify(b);
 
-export function Board({ state, editing, integrations, onEdit, onReorder }: Props) {
+export function Board({ state, editing, found, integrations, onEdit, onReorder }: Props) {
   const { ref, width, height, boardWidth } = useBoardRoom();
   const narrow = useNarrow();
   const [draft, setDraft] = useState<SectionView[] | null>(null);
@@ -150,9 +153,12 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
     endSectionDrag();
   };
 
+  const hidden = new Set(found ? sections.filter((s) => !s.services.some((v) => found.has(v.id))).map((s) => s.name) : []);
+
   const renderSection = (name: string, cols: number, stretch: boolean) => {
     const sec = sections.find((s) => s.name === name);
     if (!sec) return null;
+    const services = found ? sec.services.filter((v) => found.has(v.id)) : sec.services;
     const mark = dropAt && 'target' in dropAt && dropAt.target === name ? ` drop-${dropAt.after ? 'after' : 'before'}` : '';
     return (
       <section
@@ -173,8 +179,10 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
           </div>
         ) : (
           <div className="section-head">
-            <h2>{name}</h2>
-            <span className="mono count">{sec.services.length}</span>
+            <h2>
+              <Marked text={name} />
+            </h2>
+            <span className="mono count">{services.length}</span>
           </div>
         )}
         <div
@@ -191,7 +199,7 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
             endDrag();
           }}
         >
-          {sec.services.map((svc, i) => (
+          {services.map((svc, i) => (
             <ServiceTile
               key={svc.id}
               svc={svc}
@@ -248,10 +256,13 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
         const out = [gap(li)];
         out.push(
           <div className="lane" key={`lane-${li}`} style={narrow ? undefined : { width: m.width }} onDragOver={(e) => overLane(e, laneNames[li])} onDrop={drop}>
-            {m.rows.map((row, ri) => {
+            {m.rows.map((full, ri) => {
+              // A card with nothing found goes, and a row with no cards left goes with it.
+              const row = full.filter((i) => !hidden.has(names[lane[i]]));
+              if (!row.length) return null;
               const natural = row.reduce((s, i) => s + cardWidth(m.columns[i], tile), 0) + CARD_GAP * (row.length - 1);
               // Stretch a row to its lane only by less than a tile, as Hosting / NAS is under the two above.
-              const stretch = narrow || m.width - natural < tile + TILE_GAP;
+              const stretch = narrow || (row.length === full.length && m.width - natural < tile + TILE_GAP);
               return (
                 <div className="lane-row" key={ri}>
                   {row.map((i) => renderSection(names[lane[i]], m.columns[i], stretch))}

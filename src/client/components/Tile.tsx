@@ -5,6 +5,7 @@ import { hostOf } from '../../shared/reach';
 import { liveViews } from '../integrations';
 import { fitText } from '../fitText';
 import { LiveTile } from './LiveTile';
+import { Marked } from './Marked';
 import { monogramOf } from '../monogram';
 import { ExternalIcon, GripIcon, PenIcon, PowerIcon } from './icons';
 
@@ -85,7 +86,7 @@ export function Addresses({ name, urls, oneLine }: { name: string; urls: string[
     <span className="addresses" style={oneLine ? fitText(hosts.join('  ')) : fitText(...hosts)}>
       {urls.map((u) => (
         <a key={u} href={u} target="_blank" rel="noreferrer" title={u} aria-label={`Open ${name} at ${hostOf(u)}`}>
-          {hostOf(u)}
+          <Marked text={hostOf(u)} />
         </a>
       ))}
     </span>
@@ -141,7 +142,9 @@ export function Tile(p: TileProps) {
     return (
       <div className={`tile addressed${TILE_STATE[p.status] ?? ''}`}>
         <a className="tile-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}`} />
-        <span className="tile-name">{p.name}</span>
+        <span className="tile-name">
+          <Marked text={p.name} />
+        </span>
         <Logo name={p.name} logo={p.logo} />
         {error || <Addresses name={p.name} urls={p.addresses} />}
         <StatusMark status={p.status} viaDirect={p.viaDirect} />
@@ -157,7 +160,9 @@ export function Tile(p: TileProps) {
       rel="noreferrer"
       aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}`}
     >
-      <span className="tile-name">{p.name}</span>
+      <span className="tile-name">
+        <Marked text={p.name} />
+      </span>
       <Logo name={p.name} logo={p.logo} />
       {error}
       <StatusMark status={p.status} viaDirect={p.viaDirect} />

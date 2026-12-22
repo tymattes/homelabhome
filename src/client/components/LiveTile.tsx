@@ -5,6 +5,7 @@ import type { LiveView, LiveViewProps } from '../integrations/types';
 import { ExpandPanel } from './ExpandPanel';
 import { ExpandButton } from './ExpandButton';
 import { ExternalIcon } from './icons';
+import { Marked } from './Marked';
 import { Addresses, Logo, stateWords, StatusMark } from './Tile';
 
 export interface LiveTileProps {
@@ -51,7 +52,9 @@ export function LiveTile(p: LiveTileProps) {
         <Logo name={p.name} logo={p.logo} small />
         <div className="lt-lines">
           <div className="lt-line">
-            <span className="lt-name">{p.name}</span>
+            <span className="lt-name">
+              <Marked text={p.name} />
+            </span>
             <span className="lt-summary">{summary}</span>
             {more && (
               <ExpandButton open={open} onClick={expand}>

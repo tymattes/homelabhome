@@ -224,6 +224,8 @@ is planned for later.
   dot. A click opens its address, and that is all a click does.
 - **HomeLabHome checks each address itself** once a minute. No Uptime Kuma is needed.
 - **Two ways to look at it**: by category, or by the machine each service runs on.
+- **Search** filters the board as you type, by name, section, host, IP or address. Press
+  `/` to start and Escape to clear.
 - **Services are data**, kept in one file and edited from one small form.
 - **No account, anywhere.** It runs on the LAN: no sign-in, no avatar, no user menu.
 
@@ -235,4 +237,4 @@ is planned for later.
   app for. Adding a service of an existing type never requires code; adding a type is
   one module ([docs/integrations.md](docs/integrations.md)). Jellyfin is done.
 - **Uptime Kuma** as an optional, better source of status.
-- Notifications, off-site services and search, when they are missed.
+- Notifications and off-site services, when they are missed.

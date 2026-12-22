@@ -38,6 +38,16 @@ export function GripIcon() {
   );
 }
 
+/** A magnifying glass: the search field. */
+export function SearchIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M16.5 16.5L21 21" />
+    </svg>
+  );
+}
+
 export function CloseIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C6CBE3" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">

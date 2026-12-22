@@ -101,8 +101,8 @@ piece at a time, only when it is missed.
   buttons. Clicking the dimmed board does nothing, so a stray click never throws away
   what was typed: Close, Cancel and Escape are the ways out. (An opaque backdrop hid the
   board you were adding to, and was dropped in v1.1.)
-- **The top bar holds the name, the view switch and the gear, and nothing else**
-  (2026-12-21). This is deliberate and replaces v1's Add and Edit buttons: both are
+- **The top bar holds the name, the search field, the view switch and the gear, and
+  nothing else** (2026-12-21). This is deliberate and replaces v1's Add and Edit buttons: both are
   occasional, while the switch is used every day and needed the room. They are now the
   first two items in the gear's menu. In edit mode the bar also shows a hint, Add
   service, Cancel and Done, since that is when they are wanted. An empty board keeps its large
@@ -164,7 +164,7 @@ piece at a time, only when it is missed.
   Server" could never be connected; then it was a list on every service, which offered
   Jellyfin for apps that aren't.
 
-The first-run wizard, connecting Uptime Kuma, notifications, off-site services, search
+The first-run wizard, connecting Uptime Kuma, notifications, off-site services
 and most live tiles are **Later**. Where a decision about them below conflicts with v1,
 v1 wins for now.
 
@@ -206,6 +206,23 @@ it run on", which is the question when a machine is down.
   Hosts view then says "No hosts yet" and offers to add one.
 - **Left out on purpose:** lines between hosts, network discovery, services without an
   address, and dragging between hosts.
+
+## Search — the board, filtered
+
+Built 2026-12-21, as decided under Later: it filters the board in place.
+
+- **Every word typed must be somewhere in what the board knows of a service**: its name,
+  its section, its address and direct address, or the host it runs on (name, address and
+  detail) and whatever that host is inside. So an IP, a port, a machine or a name all
+  work, and `nas media` narrows one by the other. Schemes are not searched, since "http"
+  would match everything. What matched is marked where the board shows it.
+- **What is left keeps its size and its place.** The columns are still planned from the
+  whole board, so nothing jumps as you type. A section, host or box with nothing left
+  goes. The same query holds in both views.
+- **`/` goes to the field, Escape clears it.** Nothing is remembered between visits.
+- **Not in edit mode.** Saving a drag made on part of the board would save that part as
+  the whole.
+- **On a phone** the field is under the view switch and scrolls away with it.
 
 ## The integration contract
 

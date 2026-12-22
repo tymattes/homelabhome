@@ -31,6 +31,11 @@ export interface IntegrationContext {
    * kept: the next run tries again.
    */
   every<T>(key: string, seconds: number, fn: () => Promise<T>): Promise<T>;
+  /**
+   * Drop what `every` kept under `key` before its time, so the next `every` runs again, and
+   * hand it back (undefined when there was nothing). For a session the app has ended.
+   */
+  forget<T>(key: string): T | undefined;
 }
 
 /** A failure a module reports, in words the tile shows after "can't read <name>: ". */
@@ -39,6 +44,8 @@ export class IntegrationError extends Error {
   constructor(
     message: string,
     readonly temporary = false,
+    /** The HTTP status it answered with, when it answered. */
+    readonly status?: number,
   ) {
     super(message);
   }
@@ -85,6 +92,12 @@ export interface IntegrationModule<Data = unknown> extends IntegrationDefinition
    * module put in its own data; it must check it and refuse anything else.
    */
   image?(ctx: IntegrationContext, ref: string): Promise<{ body: ArrayBuffer; type: string }>;
+  /**
+   * Optional: hand back what the runs kept open (a session), when the service is removed,
+   * stopped or its connection changed, and when HomeLabHome stops. `ctx` is the one the runs
+   * had, so `forget` gives what they kept. Never called while a run is still going.
+   */
+  close?(ctx: IntegrationContext): Promise<void>;
 }
 
 /** The part of a module that is safe to send to the page. */

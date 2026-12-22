@@ -42,13 +42,17 @@ const server = serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => 
   console.log(`HomeLabHome on http://localhost:${info.port} — services in ${store.path}`);
 });
 
-const shutdown = () => {
+let stopping = false;
+const shutdown = async () => {
+  if (stopping) return;
+  stopping = true;
   monitor.stop();
-  live.stop();
   detector.stop();
+  // Sessions are handed back to the apps, but one that doesn't answer can't hold up the stop.
+  await Promise.race([live.stop(), new Promise((r) => setTimeout(r, 4000))]);
   store.close();
   server.close();
   process.exit(0);
 };
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+process.on('SIGTERM', () => void shutdown());
+process.on('SIGINT', () => void shutdown());

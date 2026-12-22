@@ -24,8 +24,8 @@ For an app with id `<id>` (lower case, as in `pihole`, `uptime-kuma`):
 | File | What it holds |
 |---|---|
 | `src/shared/integrations/<id>.ts` | The data type the server hands the tile. Only what the tile draws. |
-| `src/server/integrations/<id>.ts` | The module: identity, fields, tile size, `test`, `fetch`, optionally `image` and `apiBase`. Listed in `src/server/integrations/index.ts`. |
-| `src/client/integrations/<id>.tsx` | The view: `summary`, `Body`, and optionally `more` and `Expanded`. Listed in `src/client/integrations/index.ts` under the same id. |
+| `src/server/integrations/<id>.ts` | The module: identity, fields, tile size, `test`, `fetch`, optionally `image`, `apiBase` and `close`. Listed in `src/server/integrations/index.ts`. |
+| `src/client/integrations/<id>.tsx` | The view: `summary`, `Body`, and optionally `warn`, `more` and `Expanded`. Listed in `src/client/integrations/index.ts` under the same id. |
 | `test/<id>.test.ts` | The module against a fake of the app (`test/helpers/fake-service.ts`), and the view's small functions. |
 
 `test/integrations.test.ts` fails if a module has no view, a view has no module, or a
@@ -73,6 +73,9 @@ What `ctx` gives a module:
 - `ctx.every(key, seconds, fn)`: run `fn` at most every `seconds` for this service and
   reuse the last answer in between. Use it for what changes slowly (counts, versions,
   recently played) so the fast part of the fetch stays cheap.
+- `ctx.forget(key)`: drop what `every` kept before its time, and get it back. For an app that
+  signs in: keep the session with `every(key, Infinity, signIn)`, `forget` it on a 401 and
+  sign in again once. An `IntegrationError` carries the `status` the app answered with.
 - `ctx.fields`: the saved field values, secrets included. Nothing else ever sees them.
 
 `detect` is how the form knows to offer the integration, whatever the service is called. Give
@@ -97,6 +100,10 @@ Optional parts:
   page loads `/api/live/<service>/image/<ref>`, and the server calls `image`. Check
   `ref` strictly and refuse anything else.
 
+- `close(ctx)`: hand back what the runs kept open. It is called with the runs' own `ctx`
+  when the service is removed, stopped or changed and when the server stops, never during a
+  run. Pi-hole signs out here. `test` has a `ctx` of its own, so it signs out itself.
+
 Make the parts of a fetch the tile can live without non-fatal (`.catch(() => null)`),
 so one failing endpoint doesn't blank the tile.
 
@@ -108,6 +115,7 @@ Check endpoint and field names against the app's own API document if it has one
 ```tsx
 export const myappView = defineView<MyAppData>({
   summary: (d) => `${d.items.length} queued`,                 // the header's few words
+  warn: (d) => d.stuck > 0,                                   // optional: the summary in orange
   more: (d) => moreLabel(d.items.length, 2),                  // "+3 more", or null
   Body: ({ data }) => …,                                      // what fits in the tile
   Expanded: ({ data, image }) => …,                           // the panel

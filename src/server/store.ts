@@ -319,12 +319,12 @@ export class Store extends EventEmitter {
       svc.host = host;
     }
     if (input.integration?.type) {
-      const fields: Record<string, string> = {};
+      // A field left empty, or not sent at all as the form does with one nobody typed in, keeps
+      // the value already saved, so secrets never need sending back.
+      const fields: Record<string, string> = prev?.integration?.type === input.integration.type ? { ...prev.integration.fields } : {};
       for (const [k, v] of Object.entries(input.integration.fields ?? {})) {
         const value = String(v ?? '').trim();
-        // An empty value keeps the one already saved, so secrets never need sending back.
         if (value) fields[k] = value;
-        else if (prev?.integration?.type === input.integration.type && prev.integration.fields[k]) fields[k] = prev.integration.fields[k];
       }
       svc.integration = { type: input.integration.type, fields };
     }

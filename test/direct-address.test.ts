@@ -181,6 +181,29 @@ describe('the file and the API', () => {
   });
 });
 
+describe('editing a connected service', () => {
+  const yaml = `sections:\n  - name: A\n    services:\n      - { name: X, url: "${NAME}", direct: "${DIRECT}", integration: { type: demo, token: s3cret } }\n`;
+  const edit = async (fields: Record<string, string>, type = 'demo') => {
+    const { live, app, store } = setup(yaml, [demo([]), { ...demo([]), id: 'other' }]);
+    live.stop();
+    const id = store.board.sections[0].services[0].id;
+    const res = await app.request(`/api/services/${id}`, send('PUT', { name: 'X', url: DIRECT, direct: NAME, section: 'A', integration: { type, fields } }));
+    expect(res.status).toBe(200);
+    live.stop();
+    return store.board.sections[0].services[0].integration;
+  };
+
+  // The page never holds a saved secret, so the form sends no field at all until one is typed in.
+  it.each([['not sent', {}], ['sent empty', { token: '' }]])('keeps the saved secret when it is %s', async (_, fields) => {
+    expect(await edit(fields as Record<string, string>)).toEqual({ type: 'demo', fields: { token: 's3cret' } });
+  });
+
+  it('replaces it when a new one is typed, and never hands it to another app', async () => {
+    expect((await edit({ token: 'new' }))?.fields).toEqual({ token: 'new' });
+    expect(await edit({}, 'other')).toEqual({ type: 'other', fields: {} });
+  });
+});
+
 describe('the tile and the form', () => {
   const tile = (p: Partial<TileProps>) => renderToStaticMarkup(createElement(Tile, { name: 'Jellyfin', url: NAME, logo: { src: null, source: 'monogram' }, status: 'up', ...p }));
 

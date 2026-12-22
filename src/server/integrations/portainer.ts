@@ -30,6 +30,8 @@ interface DockerDetail {
 
 /** Docker directly, through an agent, and through an edge agent. The others are Azure and Kubernetes. */
 const DOCKER_TYPES = [1, 2, 4];
+/** The role of Portainer's administrators, who see every environment. */
+const ADMIN = 1;
 /** 0, and stopped by the signal `docker stop` sends, which many apps don't turn into a 0. */
 const STOPPED_ON_PURPOSE = [0, 143];
 /** A container running for no longer than this may be between two crashes. */
@@ -109,11 +111,19 @@ async function statusOf(ctx: IntegrationContext): Promise<string> {
   return s.Version;
 }
 
+/** Why there is no Docker to read, naming the token's user: it is easily made while signed in as another. */
+async function whyNone(ctx: IntegrationContext, others: number): Promise<string> {
+  if (others) return 'the environments this token sees are not Docker';
+  const me = await ctx.json<{ Username?: string; Role?: number } | null>('/api/users/me', as(ctx, 5000)).catch(() => null);
+  if (me?.Role === ADMIN) return 'Portainer has no environments yet';
+  return `${me?.Username ? `the user "${me.Username}"` : "this token's user"} has no access to an environment in Portainer`;
+}
+
 async function environmentsOf(ctx: IntegrationContext): Promise<Endpoint[]> {
   const all = await ctx.json<Endpoint[] | null>('/api/endpoints?excludeSnapshots=true', as(ctx));
   if (!Array.isArray(all)) throw new IntegrationError("answered, but doesn't look like Portainer");
   const docker = all.filter((e) => DOCKER_TYPES.includes(e.Type));
-  if (!docker.length) throw new IntegrationError("this token's user sees no Docker environment");
+  if (!docker.length) throw new IntegrationError(await whyNone(ctx, all.length));
   return docker;
 }
 

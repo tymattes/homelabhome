@@ -80,7 +80,16 @@ describe('the Portainer module', () => {
     await expect(portainer.test(context('wrong'))).rejects.toThrow(/^key refused$/);
     expect(await portainer.test(context(''))).toMatchObject({ ok: false });
     svc.set('GET /api/endpoints', locked([endpoint(7, 'cluster', 5)]));
-    await expect(portainer.test(context())).rejects.toThrow('sees no Docker environment');
+    await expect(portainer.test(context())).rejects.toThrow('are not Docker');
+  });
+
+  it('names the user when the token sees no environment', async () => {
+    svc.set('GET /api/endpoints', locked([]));
+    await expect(portainer.test(context())).rejects.toThrow("this token's user has no access to an environment");
+    svc.set('GET /api/users/me', locked({ Id: 4, Username: 'homelabhome', Role: 2 }));
+    await expect(portainer.test(context())).rejects.toThrow('the user "homelabhome" has no access to an environment');
+    svc.set('GET /api/users/me', locked({ Id: 1, Username: 'admin', Role: 1 }));
+    await expect(portainer.test(context())).rejects.toThrow('Portainer has no environments yet');
   });
 
   it('does not connect to another app, nor send it the token', async () => {

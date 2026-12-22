@@ -17,6 +17,7 @@ import { ViewSwitch } from './components/ViewSwitch';
 import { layoutOf, rebase } from './reorder';
 import { searchBoard } from './search';
 import { useNarrow } from './useNarrow';
+import { currentTheme, setTheme, type Theme } from './theme';
 import { savedView, saveView, type View } from './view';
 
 type FormState = { mode: 'add' } | { mode: 'edit'; service: ServiceView; section: string } | { mode: 'restore' } | { mode: 'rename' } | { mode: 'hosts'; start: HostsScreen } | null;
@@ -45,6 +46,7 @@ export function App() {
   const empty = !state || state.board.sections.every((s) => s.services.length === 0);
   const editing = editingWide && !narrow && !empty;
   const [view, setView] = useState<View>(savedView);
+  const [theme, setThemeState] = useState<Theme>(currentTheme);
   const [query, setQuery] = useState('');
   const [form, setForm] = useState<FormState>(null);
   const [integrations, setIntegrations] = useState<IntegrationDefinition[]>([]);
@@ -173,6 +175,11 @@ export function App() {
             onAddresses={(a) => {
               setProblem(null);
               api.showAddresses(a).then(setState, (e) => setProblem(e.message));
+            }}
+            theme={theme}
+            onTheme={(t) => {
+              setTheme(t);
+              setThemeState(t);
             }}
             onAdd={() => setForm({ mode: 'add' })}
             onEditBoard={

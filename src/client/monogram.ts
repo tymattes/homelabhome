@@ -1,13 +1,14 @@
 // The tinted monogram a tile falls back to when no logo is found (V1Board's `tint`).
+// Theme variables (styles.css), so it follows light and dark.
 const TINTS = [
-  { bg: '#1E3B44', fg: '#8BE9FD' }, // cyan
-  { bg: '#352C4D', fg: '#BD93F9' }, // purple
-  { bg: '#24402C', fg: '#50FA7B' }, // green
-  { bg: '#3B2E1E', fg: '#FFB86C' }, // orange
-  { bg: '#3A3A22', fg: '#F1FA8C' }, // yellow
-  { bg: '#3D2129', fg: '#FF6E6E' }, // red
-  { bg: '#3E2438', fg: '#FF79C6' }, // pink
-  { bg: '#343746', fg: '#C6CBE3' }, // grey
+  { bg: 'var(--info-tint)', fg: 'var(--info)' }, // cyan
+  { bg: 'var(--mono-purple-tint)', fg: 'var(--primary)' }, // purple
+  { bg: 'var(--good-tint)', fg: 'var(--good)' }, // green
+  { bg: 'var(--warn-tint)', fg: 'var(--warn)' }, // orange
+  { bg: 'var(--yellow-tint)', fg: 'var(--yellow)' }, // yellow
+  { bg: 'var(--bad-tint)', fg: 'var(--bad-text)' }, // red
+  { bg: 'var(--pink-tint)', fg: 'var(--pink)' }, // pink
+  { bg: 'var(--float)', fg: 'var(--text-2)' }, // grey
 ];
 
 /** "Home Assistant" → HA, "TrueNAS" → TN, "ratgdo" → RA. The tint follows the name, so it is stable. */

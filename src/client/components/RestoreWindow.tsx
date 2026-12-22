@@ -102,7 +102,7 @@ export function RestoreWindow({ onClose, onRestored }: Props) {
 
           {read.step === 'reading' && (
             <div className="file-chip" aria-live="polite">
-              <FileIcon color="#BD93F9" />
+              <FileIcon color="var(--primary)" />
               <span className="grow">
                 <span className="mono">{read.file.name}</span>
                 <span className="help">Reading…</span>
@@ -113,7 +113,7 @@ export function RestoreWindow({ onClose, onRestored }: Props) {
           {read.step === 'review' && (
             <>
               <div className="file-chip">
-                <FileIcon color="#BD93F9" />
+                <FileIcon color="var(--primary)" />
                 <span className="grow">
                   <span className="mono">{read.file.name}</span>
                   <span className="help">{describe(read.file, read.summary)}</span>

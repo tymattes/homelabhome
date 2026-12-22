@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { automaticPlace, hostRows, placeName } from '../../shared/hosts';
 import type { IntegrationDefinition, TestResult } from '../../shared/integration';
-import { hostOf } from '../../shared/reach';
+import { hostOf, liveAddress } from '../../shared/reach';
 import type { AppState, Host, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { api } from '../api';
 import { BoltIcon, CloseIcon } from './icons';
@@ -76,11 +76,11 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const [disconnected, setDisconnected] = useState(false);
   const [manual, setManual] = useState<string | null>(null);
   const [detected, setDetected] = useState<{ address: string; id: string | null; replied: boolean } | null>(null);
-  // The address live data is read from: the direct one when there is one.
-  const liveAt = direct.trim() || url.trim();
+  // The address live data is read from, worked out as the server does.
+  const liveAt = liveAddress({ url, direct });
   const askAt = useDebounced(liveAt, 500);
   const answer = detected?.address === liveAt ? detected : null;
-  const remembered = service && liveAt === (service.direct ?? service.url) ? service.app : undefined;
+  const remembered = service && liveAt === liveAddress(service) ? service.app : undefined;
   const type = saved && !disconnected ? saved.type : (answer?.id ?? remembered ?? manual ?? '');
   const integ = integrations.find((m) => m.id === type);
   const isSaved = !!integ && !disconnected && saved?.type === integ.id;
@@ -163,7 +163,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
     if (!integ) return;
     setTest('testing');
     try {
-      setTest(await api.testIntegration(integ.id, { url: direct.trim() || url, fields, serviceId: service?.id }));
+      setTest(await api.testIntegration(integ.id, { url: liveAt, fields, serviceId: service?.id }));
     } catch (e) {
       setTest({ ok: false, error: (e as Error).message });
     }
@@ -211,7 +211,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
     } catch (e) {
       const msg = (e as Error).message;
       if (/^Not saved\. Can't connect/.test(msg)) setProblem(msg);
-      else if (/direct address/i.test(msg)) setDirectProblem(msg);
+      else if (/secondary address/i.test(msg)) setDirectProblem(msg);
       else if (/address/i.test(msg)) setUrlProblem(msg);
       else setProblem(msg);
     } finally {
@@ -274,7 +274,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
             </div>
 
             <div className="field">
-              <label htmlFor="f-direct">Direct address (optional)</label>
+              <label htmlFor="f-direct">Secondary address (optional)</label>
               <input
                 id="f-direct"
                 className="input mono"
@@ -287,7 +287,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                 onChange={(e) => setDirect(e.target.value)}
               />
               <span id="f-direct-help" className={directProblem ? 'error' : 'help'}>
-                {directProblem ?? "The app's own IP and port, if the address above goes through a reverse proxy. It decides whether the app is up, and the tile opens it when the address above doesn't answer."}
+                {directProblem ?? "Another way to reach the same app, such as its IP and port. The tile opens it when the address above doesn't answer."}
               </span>
             </div>
 

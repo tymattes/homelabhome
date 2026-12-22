@@ -28,21 +28,29 @@ piece at a time, only when it is missed.
   `check: false` so an older HomeLabHome still leaves them unchecked. A file or backup
   from before kinds, with only `check: false`, reads as external, which is what the old
   checkbox told you to turn it off for.
-- **A service can have a direct address beside its address** (2026-12-21). Behind a reverse
-  proxy one address answers for two things: with the proxy down every tile read "no
-  reply" while the apps were fine, and with an app down the proxy's 502 counted as up. So
-  a tracked service may add the app's own IP and port (`direct:` in `services.yaml`), and
-  both are checked. The direct one decides up or "no reply". The name only decides what a
-  click opens: if it gives no reply, or a 502, 503 or 504 the app itself doesn't give, the
-  tile keeps its green dot in a grey "via IP" pill and opens the direct address. The name
-  stays first because sign-ins and certificates belong to it. It is typed, not found: DNS
-  for the name only leads to the proxy. Live data reads the direct address.
-- **One cause is said once.** When two or more services, and at least half of those that
-  could tell, answer only at their direct address, an amber line under the top bar says
-  the reverse proxy or DNS looks down and how many tiles are affected.
-  It names both, since from here they look the same.
-- **Tiles can write their addresses out**, off by default: none, the name, the IP or both,
-  for the whole board, under Appearance in the gear's menu (`addresses:`). Each is a link of its
+- **A service can have a secondary address** (2026-12-22): another way to reach the same
+  app, such as its IP and port beside a name that goes through a reverse proxy. Both are
+  checked, and there is one rule: **the tile is up if either works, and it opens the first
+  one that does.** While only the secondary works, the green dot sits in a grey "2nd
+  address" pill, which explains why a click lands somewhere different. The two can be typed
+  in either order. It is `direct:` in `services.yaml`, the name it had first, so existing
+  boards and backups work unchanged.
+  - *One exception.* A 502, 503 or 504 from the main address doesn't count as working while
+    the secondary gives no reply: that is a proxy answering for an app that is gone. With
+    the secondary answering, or none set, it counts like any reply.
+  - *What it replaces.* On 2026-12-21 this was the "direct address", the app's own IP and
+    port, and it alone decided up or "no reply". Nobody would guess that from a form.
+  - *What it costs.* An app that is down behind a proxy that still answers with a login page
+    or a 404 shows as up. A rule people can predict is worth that.
+  - *Said on each tile, not once.* An amber line under the bar used to say the proxy or DNS
+    looked down when several names failed at once. It was a guess, and is gone: a failed
+    proxy now shows as many "2nd address" pills.
+  - *What reads the app itself goes to the IP.* Live data and app detection use whichever
+    address is an IP, then the secondary, as a name may lead only to the proxy.
+- **Tiles can write their addresses out**, off by default: none, the main one, the second or both,
+  for the whole board, under Appearance in the gear's menu (`addresses:`, whose saved values are
+  still `none`, `name`, `direct` and `both`). A service with only an IP writes it for Second
+  too. Each is a link of its
   own, so either way in is one click. The logo shrinks to make room, and the name is one
   line. A phone's tiles are too small for it, so they never do, and its menu leaves it out.
   A live tile writes them side by side on a line of their own, under its name and summary.
@@ -65,7 +73,7 @@ piece at a time, only when it is missed.
 - **Sections are cards**, laid out in columns: Network and Home Automation
   side by side over Hosting / NAS, with Tools beside them. They are data: a service
   picks its section, and a new section name makes a new card.
-- **Add and edit are one small form**: name, address, direct address, logo, section, and what it is
+- **Add and edit are one small form**: name, address, secondary address, logo, section, and what it is
   (tracked, stopped or external). Edit board turns each tile into a handle you drag to reorder and
   click to edit. There is no settings page and no first-run wizard; an empty board
   shows Add service.
@@ -169,7 +177,7 @@ piece at a time, only when it is missed.
   that file and hand-editing it works too.
 - **Live data grows one integration at a time, and the app says which it is** (2026-12-21).
   Nobody picks a type, and the service's name decides nothing: HomeLabHome reads the home
-  page at the address (the direct one when there is one), which narrows the list, and the
+  page at the address (of two, the IP, then the secondary), which narrows the list, and the
   likely apps are asked something only they would answer. No key is sent. The form asks as
   the address is typed, and the server keeps asking a tracked service once a minute until
   something answers. The answer is remembered (`apps.json` on the volume), so an outage or a
@@ -203,7 +211,7 @@ it run on", which is the question when a machine is down.
   right; when there isn't room, and on a phone, the boxes go under them.
 - **Services find their host by address, and never by DNS.** In order: the service's own
   `host:`, if that host exists; *Off network* for an external service; the host whose
-  address is the one in `direct`, or in `url` without one; *Unplaced*. Names behind a
+  address is in either `url` or `direct`, an IP before a name and then `direct` first; *Unplaced*. Names behind a
   reverse proxy are not looked up, since they all lead to the proxy. A box has no address
   of its own, so what runs in it is ticked in the Hosts window or picked under Runs on.
 - **Only hosts with something on them are drawn.** The same goes for Off network and
@@ -234,7 +242,7 @@ it run on", which is the question when a machine is down.
 Built 2026-12-21, as decided under Later: it filters the board in place.
 
 - **Every word typed must be somewhere in what the board knows of a service**: its name,
-  its section, its address and direct address, or the host it runs on (name, address and
+  its section, its address and secondary address, or the host it runs on (name, address and
   detail) and whatever that host is inside. So an IP, a port, a machine or a name all
   work, and `nas media` narrows one by the other. Schemes are not searched, since "http"
   would match everything. What matched is marked where the board shows it.
@@ -264,7 +272,7 @@ Each module declares four things:
 Rules that hold for every module:
 
 - **The address is shared.** A module never asks for the address again; it reads the
-  one the tile opens, or the direct address when there is one. A field may override it only where the API lives elsewhere.
+  one the tile opens or, of two, the one likelier to be the app itself (the IP, then the secondary). A field may override it only where the API lives elsewhere.
 - **Secrets stay on the server.** A `secret` field is written once, never sent back to
   the browser, and shown as *Saved*. The browser never calls a service's API; the
   container does, and hands the browser only what the tile draws.

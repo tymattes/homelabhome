@@ -14,11 +14,11 @@ export type Status = 'up' | 'down' | 'checking' | 'shut-down' | 'external';
 
 /**
  * The result of one address check. A gateway reply (502, 503, 504) is a reply, so it counts
- * as up on its own; beside a direct address it says the proxy can't reach the app.
+ * as up; beside a secondary address that gives no reply, it says the proxy can't reach the app.
  */
 export type CheckResult = 'up' | 'gateway' | 'down';
 
-/** Which addresses the tiles write out: none, the address, the direct address, or both. */
+/** Which addresses the tiles write out: none, the main one (name), the secondary (direct), or both. */
 export type AddressDisplay = 'none' | 'name' | 'direct' | 'both';
 export const ADDRESS_DISPLAYS: readonly AddressDisplay[] = ['none', 'name', 'direct', 'both'];
 
@@ -35,8 +35,8 @@ export interface Service {
   name: string;
   url: string;
   /**
-   * The app's own address, for a service whose `url` goes through a proxy. Checked too: it
-   * decides whether the app is up, and is what the tile opens while `url` doesn't answer.
+   * The secondary address: another way to reach the same app, such as its IP and port. Checked
+   * too, and opened while `url` doesn't answer (reach.ts).
    */
   direct?: string;
   /** A dashboard-icons name. Empty means "find one from the address". */

@@ -12,35 +12,27 @@ export interface Reach {
   status: Status;
   /** What a click opens. */
   href: string;
-  /** Up, but only at its direct address: the name (a proxy or DNS) is what failed. */
+  /** Up, but only at its secondary address, so that is what a click opens. */
   viaDirect: boolean;
 }
 
 /**
- * With a direct address, that decides whether the app is up, because a proxy answers 502
- * for an app that is gone. The name only decides which address a click opens.
+ * A service is up if either of its addresses works, and a click opens the first one that does.
+ * Any reply is working, with one exception: a 502, 503 or 504 from the main address, while the
+ * secondary one gives no reply, is a proxy answering for an app that is gone. The secondary
+ * address is `direct` here and in services.yaml, from when it had to be the app's own.
  */
 export function reachOf(svc: Addressed, results: Record<string, CheckResult>): Reach {
   const at = (status: Status): Reach => ({ status, href: svc.url, viaDirect: false });
   if (svc.kind !== 'tracked') return at(svc.kind);
-  const name = results[svc.url];
-  if (!svc.direct) return at(!name ? 'checking' : name === 'down' ? 'down' : 'up');
-  const direct = results[svc.direct];
-  if (!direct) return at('checking');
-  if (direct === 'down') return at('down');
-  // A gateway error at both addresses is the app's own answer, passed on by the proxy.
-  if (name === 'down' || (name === 'gateway' && direct === 'up')) return { status: 'up', href: svc.direct, viaDirect: true };
-  return at('up');
-}
-
-/**
- * How many services are open only at their direct address, when that looks like one shared
- * cause (the proxy, or DNS): two or more, and at least half of those that could tell. 0 otherwise.
- */
-export function namesDown(services: Addressed[], results: Record<string, CheckResult>): number {
-  const telling = services.filter((s) => s.kind === 'tracked' && s.direct && results[s.url] && reachOf(s, results).status === 'up');
-  const via = telling.filter((s) => reachOf(s, results).viaDirect).length;
-  return via >= 2 && via * 2 >= telling.length ? via : 0;
+  const main = results[svc.url];
+  if (!svc.direct) return at(!main ? 'checking' : main === 'down' ? 'down' : 'up');
+  const second = results[svc.direct];
+  if (main === 'up') return at('up');
+  if (main === 'gateway') return at(!second ? 'checking' : second === 'down' ? 'down' : 'up');
+  // The secondary works: up, but it is opened only once the main one is known not to answer.
+  if (second && second !== 'down') return main ? { status: 'up', href: svc.direct, viaDirect: true } : at('up');
+  return at(main && second ? 'down' : 'checking');
 }
 
 /** An address as a tile writes it: the host and port, without the scheme or path. */
@@ -54,11 +46,23 @@ export function hostOf(url: string): string {
 
 const isIp = (url: string) => /^(\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:.]+\])(:\d+)?$/i.test(hostOf(url));
 
+/**
+ * A service's addresses, the likeliest to be the app itself first: an IP before a name, which
+ * may lead to a proxy, and then the secondary before the main one. They may be typed in either order.
+ */
+export function appAddresses(svc: { url: string; direct?: string }): string[] {
+  const both = [svc.direct?.trim(), svc.url.trim()].filter((a): a is string => !!a);
+  return [...both.filter(isIp), ...both.filter((a) => !isIp(a))];
+}
+
+/** Where live data is read and the app is asked what it is, so a proxy being down doesn't matter. */
+export const liveAddress = (svc: { url: string; direct?: string }): string => appAddresses(svc)[0] ?? '';
+
 /** The addresses a tile writes out, for the board's setting. */
 export function shownAddresses(svc: { url: string; direct?: string }, display: AddressDisplay = 'none'): string[] {
   if (display === 'none') return [];
   if (display === 'name') return [svc.url];
-  // A service whose only address is an IP has that as its direct one.
+  // A service whose only address is an IP has that written out here too.
   if (display === 'direct') return svc.direct ? [svc.direct] : isIp(svc.url) ? [svc.url] : [];
   return svc.direct ? [svc.url, svc.direct] : [svc.url];
 }

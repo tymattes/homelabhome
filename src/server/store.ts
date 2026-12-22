@@ -40,7 +40,21 @@ export function kindOf(raw: { kind?: unknown; check?: unknown }): ServiceKind {
   return raw.check === false ? 'external' : 'tracked';
 }
 
-/** A direct address as the file has it. One that isn't an address is left out, not fatal. */
+/** A service's addresses from the form, or the reason one of them can't be saved. */
+export function addressesOf(input: { url?: string; direct?: string }): { url: string; direct?: string } {
+  const url = normaliseUrl(input.url ?? '');
+  if (!input.direct?.trim()) return { url };
+  let direct: string;
+  try {
+    direct = normaliseUrl(input.direct);
+  } catch {
+    // The form puts this under the field it names (ServiceForm.tsx).
+    throw new BoardError(`The secondary address "${input.direct.trim()}" is not an http:// or https:// address.`);
+  }
+  return direct === url ? { url } : { url, direct };
+}
+
+/** A secondary address as the file has it. One that isn't an address is left out, not fatal. */
 function directOf(raw: unknown, url: string): string | undefined {
   const s = str(raw);
   if (!s) return undefined;
@@ -295,16 +309,7 @@ export class Store extends EventEmitter {
     if (!name) throw new BoardError('A name is needed.');
     const legacy = input as ServiceInput & { check?: unknown };
     if (input.kind !== undefined && !isKind(input.kind)) throw new BoardError(`"${String(input.kind)}" is not a kind of service: it is tracked, shut-down or external.`);
-    const svc: Service = { id: prev?.id ?? '', name, url: normaliseUrl(input.url ?? ''), kind: input.kind ?? kindOf(legacy) };
-    if (input.direct?.trim()) {
-      let direct: string;
-      try {
-        direct = normaliseUrl(input.direct);
-      } catch {
-        throw new BoardError(`The direct address "${input.direct.trim()}" is not an http:// or https:// address.`);
-      }
-      if (direct !== svc.url) svc.direct = direct;
-    }
+    const svc: Service = { id: prev?.id ?? '', name, ...addressesOf(input), kind: input.kind ?? kindOf(legacy) };
     if (input.icon?.trim()) svc.icon = input.icon.trim();
     if (input.logo?.trim()) svc.logo = input.logo.trim();
     const host = str(input.host);

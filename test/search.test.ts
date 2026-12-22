@@ -28,7 +28,7 @@ describe('searching the board', () => {
     expect(find('http://')).toBeNull();
   });
 
-  it('finds a service by name, section, address, port or direct address', () => {
+  it('finds a service by name, section, address, port or secondary address', () => {
     expect(find('JELLY')).toEqual(['Jellyfin']);
     expect(find('network')).toEqual(['Pi-hole', 'Tailscale']);
     expect(find('photos.example')).toEqual(['Immich']);

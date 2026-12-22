@@ -20,7 +20,7 @@ export function useBoardRoom() {
       setHeight(Math.floor(window.innerHeight - top - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)));
     };
     measure();
-    // What stands above the board moves its top: the proxy-down line comes and goes.
+    // What stands above the board moves its top.
     const ro = new ResizeObserver(measure);
     for (const sibling of el.parentElement?.children ?? [el]) ro.observe(sibling);
     window.addEventListener('resize', measure);

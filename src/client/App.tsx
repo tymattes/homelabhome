@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
-import { namesDown } from '../shared/reach';
 import type { AppState, SectionView, ServiceView } from '../shared/types';
 import { api } from './api';
 import { Board, statusOf } from './components/Board';
@@ -128,10 +127,6 @@ export function App() {
   const sections = state.board.sections.map((s) => s.name);
   const hosts = state.board.hosts ?? [];
   const total = state.board.sections.reduce((n, s) => n + s.services.length, 0);
-  const viaCount = namesDown(
-    state.board.sections.flatMap((s) => s.services),
-    state.status,
-  );
   let hint: string | null = null;
   if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
   else if (problem) hint = problem;
@@ -236,14 +231,6 @@ export function App() {
           )}
         </div>
       </header>
-
-      <div role="status">
-        {viaCount > 0 && (
-          <p className="names-down">
-            <strong>Your reverse proxy or DNS looks down.</strong> {viaCount} services are up but not answering at their usual address, so their tiles open the direct one.
-          </p>
-        )}
-      </div>
 
       {/* On a phone the switch and the search are the page's first rows, and scroll away with it. */}
       {narrow && (

@@ -34,7 +34,7 @@ and an empty board have no edit mode, so there Add service, Rename and Hosts are
 gear's menu.
 
 The gear at the right of the top bar holds the settings: Appearance, which is dark or light
-and which addresses the tiles write out (none, the name, the IP or both), and
+and which addresses the tiles write out (none, the main one, the second or both), and
 Backup, which downloads the whole board as one JSON file (services, hosts, integration
 keys and uploaded logos, so keep it somewhere safe) and restores one. A restore shows what
 the file holds before it changes anything, and copies the current `services.yaml` to
@@ -42,8 +42,8 @@ the file holds before it changes anything, and copies the current `services.yaml
 
 ### Behind a reverse proxy
 
-A service opened by a name that goes through a proxy (Caddy, Traefik, nginx) can also have
-a **direct address**, the app's own IP and port:
+A service can also have a **secondary address**, another way to reach the same app. Behind a
+proxy (Caddy, Traefik, nginx) that is its own IP and port, written `direct:` in the file:
 
 ```yaml
       - name: Jellyfin
@@ -51,10 +51,10 @@ a **direct address**, the app's own IP and port:
         direct: http://192.0.2.10:8096
 ```
 
-Both are checked. The direct address decides whether the app is up, since a proxy answers
-502 for an app that is gone. While the name gives no reply or a 502, 503 or 504, the tile
-says "via IP" and opens the direct address; when that happens to several at once, a line
-under the top bar says the proxy or DNS looks down. HomeLabHome itself is best opened by
+Both are checked. The tile is up if either works and opens the first one that does; when
+that is the secondary, it says "2nd address". One exception: a 502, 503 or 504 from the main
+address doesn't count while the secondary gives no reply, since a proxy answers that for an
+app that is gone. The two can be in either order. HomeLabHome itself is best opened by
 its IP, so that it is there when the proxy isn't.
 
 ### Hosts: the board by machine
@@ -94,13 +94,13 @@ A service goes to the first of these that fits:
 1. its own `host:`, if there is a host of that name (**Runs on** in its form, or a tick
    under **What runs here** in the host's);
 2. **Off network**, if it is external;
-3. the host whose `address` is the one in its `direct:`, or in its `url:` when it has no
-   `direct:`;
+3. the host whose `address` is in either its `url:` or its `direct:`. If they match two
+   hosts, an IP beats a name, and then `direct:` beats `url:`;
 4. **Unplaced**.
 
 Addresses are compared as written and names are never looked up: behind a reverse proxy
-they would all lead to the proxy. So a service opened by a proxied name needs a `direct:`
-or a `host:` to be placed. Hosts with nothing on them are not drawn. A `host:` or `in:`
+they would all lead to the proxy. So a service opened by a proxied name needs its IP as
+`direct:` or a `host:` to be placed. Hosts with nothing on them are not drawn. A `host:` or `in:`
 that names no host is ignored and kept in the file, and `hosts:` is optional altogether.
 
 | Setting | Default | |

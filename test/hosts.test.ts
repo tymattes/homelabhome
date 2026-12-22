@@ -45,9 +45,21 @@ describe('placing a service', () => {
     expect(place({ kind: 'shut-down' })).toBe('NAS');
   });
 
-  it('goes by the direct address when there is one, and only then by the address', () => {
+  it('goes by either address, in either order', () => {
     expect(place({ url: 'https://jellyfin.example.lan', direct: 'http://192.0.2.10:8096' })).toBe('NAS');
-    expect(place({ url: 'http://192.0.2.10', direct: 'http://192.0.2.77:80' })).toBe('Unplaced');
+    expect(place({ url: 'http://192.0.2.10:8096', direct: 'https://jellyfin.example.lan' })).toBe('NAS');
+    expect(place({ url: 'http://192.0.2.10', direct: 'http://192.0.2.77:80' })).toBe('NAS');
+    expect(place({ url: 'https://jellyfin.example.lan', direct: 'http://192.0.2.77' })).toBe('Unplaced');
+  });
+
+  it('takes an IP over a name, then the secondary, when both are hosts', () => {
+    // A name behind a proxy may be the proxy's machine; the IP is the app's.
+    expect(place({ url: 'http://192.0.2.10', direct: 'https://pi.example.lan' })).toBe('NAS');
+    expect(place({ url: 'https://pi.example.lan', direct: 'http://192.0.2.10' })).toBe('NAS');
+    expect(place({ url: 'http://192.0.2.10', direct: 'http://192.0.2.11' }, [{ name: 'A', address: '192.0.2.10' }, { name: 'B', address: '192.0.2.11' }])).toBe('B');
+  });
+
+  it('reads a name with a port and a path', () => {
     expect(place({ url: 'https://PI.example.lan:9443/admin' })).toBe('Pi');
   });
 

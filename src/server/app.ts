@@ -4,11 +4,11 @@ import { Hono } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
-import type { AppState, Board, BoardView, HostInput, LayoutInput, ServiceInput } from '../shared/types.js';
-import { matchIntegration } from '../shared/integration.js';
+import type { AppState, Board, BoardView, HostInput, LayoutInput, ServiceInput, ServiceIntegration } from '../shared/types.js';
 import { applyRestore, backupFilename, makeBackup, MAX_BACKUP_BYTES, planRestore } from './backup.js';
+import { AppDetector } from './detect.js';
 import type { IntegrationModule } from './integrations/types.js';
-import { definitionOf } from './integrations/types.js';
+import { definitionOf, IntegrationError } from './integrations/types.js';
 import { contextFor, liveAddress, LiveRunner } from './live.js';
 import { fetchImage, LogoResolver } from './logos.js';
 import { StatusMonitor } from './status.js';
@@ -19,12 +19,14 @@ export interface AppDeps {
   monitor: StatusMonitor;
   logos: LogoResolver;
   live: LiveRunner;
+  /** Left out, apps are found only when the form asks, and not remembered. */
+  detector?: AppDetector;
   modules: IntegrationModule[];
   clientDir?: string;
 }
 
 /** The board as the page sees it: logos from the cache, secrets left out. */
-export function viewOf(board: Board, logos: LogoResolver, modules: IntegrationModule[]): BoardView {
+export function viewOf(board: Board, logos: LogoResolver, modules: IntegrationModule[], detector?: AppDetector): BoardView {
   return {
     name: board.name,
     ...(board.addresses ? { addresses: board.addresses } : {}),
@@ -34,7 +36,8 @@ export function viewOf(board: Board, logos: LogoResolver, modules: IntegrationMo
       .map((s) => ({
         ...s,
         services: s.services.map(({ integration, ...svc }) => {
-          const view = { ...svc, resolvedLogo: logos.peek(svc) };
+          const app = detector?.appAt(liveAddress(svc));
+          const view = { ...svc, resolvedLogo: logos.peek(svc), ...(app ? { app } : {}) };
           if (!integration) return view;
           const mod = modules.find((m) => m.id === integration.type);
           const fields: Record<string, string> = {};
@@ -51,11 +54,11 @@ export function viewOf(board: Board, logos: LogoResolver, modules: IntegrationMo
   };
 }
 
-export function createApp({ store, monitor, logos, live, modules, clientDir }: AppDeps) {
+export function createApp({ store, monitor, logos, live, modules, detector = new AppDetector(modules), clientDir }: AppDeps) {
   const app = new Hono();
 
   const state = (): AppState => ({
-    board: viewOf(store.board, logos, modules),
+    board: viewOf(store.board, logos, modules, detector),
     status: monitor.snapshot(),
     live: live.snapshot(),
   });
@@ -78,6 +81,7 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
     // Only tracked services are requested; shut-down and external ones never are.
     monitor.setUrls(services.filter((s) => s.kind === 'tracked').flatMap((s) => (s.direct ? [s.url, s.direct] : [s.url])));
     live.sync(board);
+    detector.sync(board);
     // Logos are found when a service arrives, by the form or by hand, and cached.
     for (const s of services) void logos.resolve(s).catch(() => {});
     broadcast();
@@ -86,6 +90,7 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
   monitor.on('change', broadcast);
   logos.on('change', broadcast);
   live.on('change', broadcast);
+  detector.on('change', broadcast);
   onBoard(store.board);
 
   // ------------------------------------------------------------ the API
@@ -117,8 +122,45 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
     }),
   );
 
+  /** A module's fields as typed, with a secret left empty read from the saved service. */
+  const mergedFields = (mod: IntegrationModule, typed: Record<string, string>, saved?: ServiceIntegration) => {
+    const out: Record<string, string> = {};
+    for (const f of mod.fields) {
+      const v = typed[f.id]?.trim() || (saved?.type === mod.id ? saved.fields[f.id] : '') || '';
+      if (v) out[f.id] = v;
+    }
+    return out;
+  };
+
+  /**
+   * A new or changed connection is saved only once the app has accepted it and said it is
+   * that app, so a tile can't be connected as the wrong one. An app that is down can't say,
+   * which stops a new connection but not a change to one that already worked.
+   */
+  const checkConnection = async (input: ServiceInput, id?: string) => {
+    const mod = modules.find((m) => m.id === input.integration?.type);
+    if (!mod || input.kind === 'shut-down') return;
+    const was = id ? store.find(id)?.service : undefined;
+    const saved = was?.integration?.type === mod.id ? was.integration : undefined;
+    const address = normaliseUrl(input.direct?.trim() || input.url);
+    const fields = mergedFields(mod, input.integration!.fields ?? {}, saved);
+    const same = saved && liveAddress(was!) === address && mod.fields.every((f) => (fields[f.id] ?? '') === (saved.fields[f.id] ?? ''));
+    if (same) return;
+    let error: string;
+    try {
+      const result = await mod.test(contextFor(address, fields, mod));
+      if (result.ok) return;
+      error = result.error;
+    } catch (e) {
+      if (saved && e instanceof IntegrationError && e.temporary) return;
+      error = (e as Error).message;
+    }
+    throw new BoardError(`Not saved. Can't connect to ${mod.name}: ${error}`);
+  };
+
   app.post('/api/services', async (c) => {
     const input = await c.req.json<ServiceInput>();
+    await checkConnection(input);
     const svc = store.add(input);
     await logos.resolve(svc).catch(() => {});
     return c.json(state(), 201);
@@ -126,6 +168,7 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
 
   app.put('/api/services/:id', async (c) => {
     const input = await c.req.json<ServiceInput>();
+    await checkConnection(input, c.req.param('id'));
     const svc = store.update(c.req.param('id'), input);
     await logos.resolve(svc).catch(() => {});
     return c.json(state());
@@ -261,9 +304,16 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
 
   app.get('/api/integrations', (c) => c.json(modules.map(definitionOf)));
 
-  app.get('/api/integrations/match', (c) => {
-    const m = matchIntegration(c.req.query('name') ?? '', modules);
-    return c.json(m ? definitionOf(m) : null);
+  /** Which integration's app is at an address, asked of the app itself and without a key. `replied` is whether it said. */
+  app.get('/api/integrations/detect', async (c) => {
+    let address: string;
+    try {
+      address = normaliseUrl(c.req.query('url') ?? '');
+    } catch {
+      return c.json({ id: null, replied: false });
+    }
+    const replied = await detector.look(address);
+    return c.json({ id: detector.appAt(address) ?? null, replied });
   });
 
   /** Test connection. A secret left empty is read from the saved service. */
@@ -272,13 +322,8 @@ export function createApp({ store, monitor, logos, live, modules, clientDir }: A
     if (!mod) return c.json({ ok: false, error: 'No such integration.' }, 404);
     const { url, fields = {}, serviceId } = await c.req.json<{ url: string; fields?: Record<string, string>; serviceId?: string }>();
     const saved = serviceId ? store.find(serviceId)?.service.integration : undefined;
-    const merged: Record<string, string> = {};
-    for (const f of mod.fields) {
-      const v = fields[f.id]?.trim() || (saved?.type === mod.id ? saved.fields[f.id] : '') || '';
-      if (v) merged[f.id] = v;
-    }
     try {
-      return c.json(await mod.test(contextFor(url, merged, mod)));
+      return c.json(await mod.test(contextFor(normaliseUrl(url), mergedFields(mod, fields, saved), mod)));
     } catch (e) {
       return c.json({ ok: false, error: (e as Error).message });
     }

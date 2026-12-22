@@ -45,6 +45,7 @@ piece at a time, only when it is missed.
   for the whole board, under Board in the gear's menu (`addresses:`). Each is a link of its
   own, so either way in is one click. The logo shrinks to make room, and the name is one
   line. A phone's tiles are too small for it, so they never do, and its menu leaves it out.
+  A live tile writes them side by side on a line of their own, under its name and summary.
 - **Up is a quiet green dot. Anything else says so in words** ("no reply"), with a red
   ring on the tile. This loosens the "status is never colour alone" rule for the one
   state you see 20 times over, and keeps it for the state that matters.
@@ -144,14 +145,24 @@ piece at a time, only when it is missed.
   up) keeps the wide board, with tighter padding.
 - **Services are data, kept in one file** on the container's volume. The form writes
   that file and hand-editing it works too.
-- **Live data grows one integration at a time, and is offered, never chosen.** There
-  is no basic/advanced switch. Most services will never have an integration, and the
-  form already knows from the name whether one exists. When one matches, a Live data
-  section appears under the fields with that integration's own fields, a Test
-  connection button and its result. Leaving the key empty keeps a plain tile, and Edit
-  can connect it later. When nothing matches, the section is not there at all and a
-  side note says so. A small **Type** select in the section corrects a wrong match;
-  Generic is the default and stays first-class.
+- **Live data grows one integration at a time, and the app says which it is** (2026-12-21).
+  Nobody picks a type, and the service's name decides nothing: HomeLabHome reads the home
+  page at the address (the direct one when there is one), which narrows the list, and the
+  likely apps are asked something only they would answer. No key is sent. The form asks as
+  the address is typed, and the server keeps asking a tracked service once a minute until
+  something answers. The answer is remembered (`apps.json` on the volume), so an outage or a
+  login page doesn't lose it; only another app identifying itself replaces it.
+  - *Recognised:* a Live data section with that integration's own fields, a Test connection
+    button and its result. Leaving the key empty keeps a plain tile. Disconnect is a button.
+  - *Not recognised:* one line saying so, with "Connect it anyway" for an app that hides who
+    it is until you log in. It is the only place an app is picked by hand.
+  - *Either way* a new or changed connection is saved only once the app has accepted the key
+    and said it is that app, so a tile can't be connected as the wrong one. An app that is
+    down stops a new connection, not an edit to one that already worked.
+
+  Before this the section appeared when the name matched, so a Jellyfin called "Media
+  Server" could never be connected; then it was a list on every service, which offered
+  Jellyfin for apps that aren't.
 
 The first-run wizard, connecting Uptime Kuma, notifications, off-site services, search
 and most live tiles are **Later**. Where a decision about them below conflicts with v1,
@@ -206,10 +217,10 @@ Each module declares four things:
 
 | Part | What it declares | Jellyfin, for example |
 |---|---|---|
-| **Identity** | `id`, display name, logo name, and the service names it matches on | `jellyfin`; matches `jellyfin` |
+| **Identity** | `id`, display name, logo name, and how to recognise the app without a key: by its home page, by something only it answers, or both | `jellyfin`; the page mentions Jellyfin and `/System/Info/Public` says "Jellyfin Server" |
 | **Fields** | What it needs beyond the address: each with an id, label, kind (`text`, `secret`, `url`, `number`), whether it is required, and a hint saying where to find it | `apiKey`, secret, required, "In Jellyfin: Dashboard › API Keys, then +" |
 | **Tile** | Its one size (`small` 2×1 or `large` 2×2, see *Tiles* below), how it draws the data it fetched, and, when it cuts a list, what the expand panel shows | small; two streams with a bar each, the rest in the panel |
-| **Fetch** | How to get the data from the address and fields, how often (slow parts less often), and how to test a connection (returning the app's version on success) | `/Sessions` and `/ScheduledTasks` every 10 s, counts and recently added every 5 min; test reads `/System/Info` |
+| **Fetch** | How to get the data from the address and fields, how often (slow parts less often), and how to test a connection (returning the app's version on success) | `/Sessions` and `/ScheduledTasks` every 10 s, counts every 5 min, recently played every 2; test reads `/System/Info` |
 
 Rules that hold for every module:
 
@@ -383,12 +394,17 @@ data fills**. Nobody picks a size, so there is nothing to resize on the board.
 
 **The expand panel** (2026-12-20, with Jellyfin) is how a tile shows more without
 growing. When a tile cuts its list, its header's count becomes a button ("+3 more"); it
-opens the full view in a panel grown from the tile's corner, over the dimmed board, so
-nothing on the board moves (a sheet from the bottom on a phone). Escape, a click outside
+opens the full view in a panel grown from the tile's corner, over the board, so
+nothing on the board moves (a sheet from the bottom on a phone). It is a quick look, not a
+step to finish, so the board is dimmed only behind the phone's sheet (2026-12-21). Escape, a click outside
 or its close button put it away. Growing the tile itself was turned down: with data
 every 10 s, the board would reflow under the pointer. The panel is one shared component;
 an integration only supplies what goes in it. Because of it, prefer **small**: Jellyfin
 was drawn large and is built small, its posters and devices moved to the panel.
+
+**One rule for clicks** (2026-12-21): the tile opens the app, and anything that does something
+else looks like a button or a link and lights up by itself. Posters on the tile are part of
+the tile; the panel has one look for its button wherever it sits.
 
 Two principles hold either way: **draw the thing, not a bar about the thing**, and
 **when a list is too long, show the exceptions and count the rest**.
@@ -396,7 +412,7 @@ Two principles hold either way: **draw the thing, not a bar about the thing**, a
 | Kind | Size | Examples |
 |---|---|---|
 | Generic | 1×1 | Its address, its Kuma dot and a launch button — what every service is until a type is picked |
-| Enriched, small | 2×1 | Jellyfin (built): two streams with a bar each, transcodes first in orange; a library scan, or the counts and last added, when nothing plays. Immich: a block per phone, and which one is still uploading |
+| Enriched, small | 2×1 | Jellyfin (built): two streams with a bar each, transcodes first in orange; the counts beside the posters of what was last played when nothing plays, with a Recent button. A library scan is a few words in the header ("scanning 66%"), its bar in the panel: it is routine, and takes minutes. Immich: a block per phone, and which one is still uploading |
 | Enriched, large | 2×2 | TrueNAS (all three meters and uptime), Portainer (the misbehaving containers named, the rest counted), Uptime Kuma (the strip, with the failures named) |
 
 An integration earns the large size the same way it earns an enriched tile at all: only

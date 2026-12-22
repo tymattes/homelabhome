@@ -101,7 +101,7 @@ that names no host is ignored and kept in the file, and `hosts:` is optional alt
 | Setting | Default | |
 |---|---|---|
 | `PORT` | `7171` | |
-| `DATA_DIR` | `/data` | `services.yaml` and the logo cache |
+| `DATA_DIR` | `/data` | `services.yaml`, the logo cache, and which app was found at each address (`apps.json`) |
 | `CHECK_INTERVAL_SECONDS` | `60` | how often each address is requested |
 | `SEED_BACKUP` | | a backup file to fill an empty volume from (below) |
 | `SEED_FILE` | | a `services.yaml` to fill an empty volume from (below) |
@@ -149,7 +149,7 @@ examples use `192.0.2.x` and `*.example.lan`, and real boards stay in `local/`.
 
 | Path | What it is |
 |---|---|
-| `src/server` | Hono: `services.yaml` (`store.ts`), the address check (`status.ts`), logos (`logos.ts`), backup and restore (`backup.ts`), the API (`app.ts`) |
+| `src/server` | Hono: `services.yaml` (`store.ts`), the address check (`status.ts`), which app is at an address (`detect.ts`), logos (`logos.ts`), backup and restore (`backup.ts`), the API (`app.ts`) |
 | `src/client` | React: the board by category and by host, its tiles, and the add/edit, hosts and restore windows |
 | `src/shared` | Types both sides use, which host a service belongs to (`hosts.ts`), and the integration contract |
 | `src/server/integrations`, `src/client/integrations`, `src/shared/integrations` | Integration modules, one per app: Jellyfin so far. [docs/integrations.md](docs/integrations.md) says how to add one |

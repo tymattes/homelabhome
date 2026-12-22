@@ -146,7 +146,7 @@ describe('the file and the API', () => {
   it('reads live data from the direct address', async () => {
     const seen: string[] = [];
     const mod: IntegrationModule = {
-      id: 'demo', name: 'Demo', logo: 'demo', matches: ['demo'], pitch: '', fields: [], tile: { size: 'small' },
+      id: 'demo', name: 'Demo', logo: 'demo', detect: {}, pitch: '', fields: [], tile: { size: 'small' },
       fetch: { intervalSeconds: 60, run: async (ctx) => void seen.push(ctx.address) },
       test: async () => ({ ok: true, version: '1' }),
     };

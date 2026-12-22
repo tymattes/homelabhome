@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { automaticPlace, hostRows, placeName } from '../../shared/hosts';
-import { matchIntegration, type IntegrationDefinition, type TestResult } from '../../shared/integration';
+import type { IntegrationDefinition, TestResult } from '../../shared/integration';
 import { hostOf } from '../../shared/reach';
 import type { AppState, Host, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { api } from '../api';
@@ -69,22 +69,48 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const [removeArmed, setRemoveArmed] = useState(false);
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
 
-  // Live data: offered only when an integration matches the name.
-  const matched = matchIntegration(name, integrations);
-  const [type, setType] = useState(service?.integration?.type ?? '');
-  const [typeTouched, setTypeTouched] = useState(!!service?.integration);
-  const [fields, setFields] = useState<Record<string, string>>(service?.integration?.fields ?? {});
-  const [test, setTest] = useState<TestResult | 'testing' | null>(null);
+  // Live data is offered for the app that answers at the address (server/detect.ts), whatever
+  // the service is called. `manual` is the way round for an app that can't be recognised: null
+  // until it is asked for, then the app picked. The server checks either one on save.
+  const saved = service?.integration;
+  const [disconnected, setDisconnected] = useState(false);
+  const [manual, setManual] = useState<string | null>(null);
+  const [detected, setDetected] = useState<{ address: string; id: string | null; replied: boolean } | null>(null);
+  // The address live data is read from: the direct one when there is one.
+  const liveAt = direct.trim() || url.trim();
+  const askAt = useDebounced(liveAt, 500);
+  const answer = detected?.address === liveAt ? detected : null;
+  const remembered = service && liveAt === (service.direct ?? service.url) ? service.app : undefined;
+  const type = saved && !disconnected ? saved.type : (answer?.id ?? remembered ?? manual ?? '');
   const integ = integrations.find((m) => m.id === type);
-  const showLive = !!matched || !!service?.integration;
+  const isSaved = !!integ && !disconnected && saved?.type === integ.id;
+  // Kept with the app they were typed for, so one app's key is never handed to another.
+  const [typed, setTyped] = useState<{ type: string; fields: Record<string, string> }>({ type: saved?.type ?? '', fields: saved?.fields ?? {} });
+  const fields = typed.type === type ? typed.fields : {};
+  const [test, setTest] = useState<TestResult | 'testing' | null>(null);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => nameRef.current?.focus(), []);
 
+  // A result, or a save refused over one, is about one app at one address with these fields.
   useEffect(() => {
-    if (!typeTouched) setType(matched?.id ?? '');
-  }, [matched?.id, typeTouched]);
+    setTest(null);
+    setProblem(null);
+  }, [type, liveAt, typed]);
+
+  // Ask the app at the address what it is. A stopped service has nothing to ask.
+  useEffect(() => {
+    if (!askAt || kind === 'shut-down') return;
+    let live = true;
+    api
+      .detectIntegration(askAt)
+      .then((a) => live && setDetected({ address: askAt, ...a }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [askAt, kind]);
 
   // The logo name fills itself in from the name until it is typed over.
   const debouncedName = useDebounced(name, 250);
@@ -147,8 +173,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
     const sectionValue = sectionName === NEW_SECTION ? newSection.trim() : sectionName;
     const out: ServiceInput = { name: name.trim(), url: url.trim(), direct: direct.trim() || undefined, icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue, host: host || undefined };
     // Leaving the fields empty keeps a plain tile.
-    if (integ) {
-      const filled = integ.fields.some((f) => fields[f.id]?.trim() || service?.integration?.saved.includes(f.id));
+    if (integ && !(saved && disconnected)) {
+      const filled = integ.fields.some((f) => fields[f.id]?.trim() || (isSaved && saved?.saved.includes(f.id)));
       if (filled) out.integration = { type: integ.id, fields };
     }
     return out;
@@ -176,16 +202,16 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
         setKind('tracked');
         setHost('');
         setResolved(null);
-        setFields({});
-        setType('');
-        setTypeTouched(false);
-        setTest(null);
+        setTyped({ type: '', fields: {} });
+        setManual(null);
+        setDetected(null);
         if (sectionName === NEW_SECTION) setSectionName(body.section);
         nameRef.current?.focus();
       } else onClose();
     } catch (e) {
       const msg = (e as Error).message;
-      if (/direct address/i.test(msg)) setDirectProblem(msg);
+      if (/^Not saved\. Can't connect/.test(msg)) setProblem(msg);
+      else if (/direct address/i.test(msg)) setDirectProblem(msg);
       else if (/address/i.test(msg)) setUrlProblem(msg);
       else setProblem(msg);
     } finally {
@@ -349,35 +375,42 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
               ))}
             </fieldset>
 
-            {/* Only when an integration matches the name. Its fields come from the module's own definition. */}
-            {showLive && (
+            {/* Live data, for an app with an integration. Its fields come from the module's own definition. */}
+            {saved && disconnected ? (
+              <p className="live-line">
+                Live data is disconnected when you save.{' '}
+                <button type="button" className="link" onClick={() => setDisconnected(false)}>
+                  Keep it
+                </button>
+              </p>
+            ) : integ || manual !== null ? (
               <div className="live">
                 <div className="live-head">
                   <BoltIcon />
-                  <span className="title">Live data</span>
-                  <label htmlFor="f-type">Type</label>
-                  <select
-                    id="f-type"
-                    value={type}
-                    onChange={(e) => {
-                      setType(e.target.value);
-                      setTypeTouched(true);
-                      setTest(null);
-                    }}
-                  >
-                    <option value="">Generic, no live data</option>
-                    {integrations.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="title">{integ && type !== manual ? `Live data from ${integ.name}` : 'Live data'}</span>
+                  {type === manual && (
+                    <>
+                      <label htmlFor="f-type">App</label>
+                      <select id="f-type" value={manual} onChange={(e) => setManual(e.target.value)}>
+                        <option value="">Pick the app…</option>
+                        {integrations.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
                 </div>
-                {integ && (
+                {integ ? (
                   <>
-                    <p>{integ.pitch}</p>
+                    <p>
+                      {!isSaved && type !== manual && `Found ${integ.name} at this address. `}
+                      {isSaved ? 'Connected.' : integ.pitch} The tile {isSaved ? 'is' : 'becomes'} two columns wide{integ.tile.size === 'large' ? ' and two rows tall' : ''}.
+                      {type === manual && ` It only connects if the app accepts this and says it is ${integ.name}.`}
+                    </p>
                     {integ.fields.map((f) => {
-                      const saved = service?.integration?.type === integ.id && service.integration.saved.includes(f.id);
+                      const kept = isSaved && saved!.saved.includes(f.id);
                       return (
                         <div className="field" key={f.id}>
                           <label htmlFor={`f-int-${f.id}`}>{f.label}</label>
@@ -386,11 +419,11 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                             className="input mono"
                             type={f.kind === 'secret' ? 'password' : f.kind === 'number' ? 'number' : 'text'}
                             value={fields[f.id] ?? ''}
-                            placeholder={saved ? 'Saved' : (f.placeholder ?? '')}
+                            placeholder={kept ? 'Saved' : (f.placeholder ?? '')}
                             autoComplete="off"
-                            onChange={(e) => setFields({ ...fields, [f.id]: e.target.value })}
+                            onChange={(e) => setTyped({ type, fields: { ...fields, [f.id]: e.target.value } })}
                           />
-                          <span className="help">{saved ? 'Saved. Leave it empty to keep it.' : f.hint}</span>
+                          <span className="help">{kept ? 'Saved. Leave it empty to keep it.' : f.hint}</span>
                         </div>
                       );
                     })}
@@ -402,11 +435,43 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                         <span className={`result ${test.ok ? 'ok' : 'bad'}`}>{test.ok ? `Connected · ${integ.name} ${test.version}` : test.error}</span>
                       )}
                       <span className="grow" />
-                      <span className="skip">{service?.integration ? 'Set Type to Generic to disconnect' : 'Leave it empty for a plain tile'}</span>
+                      {isSaved ? (
+                        <button type="button" className="link" onClick={() => setDisconnected(true)}>
+                          Disconnect
+                        </button>
+                      ) : type === manual ? (
+                        <button type="button" className="link" onClick={() => setManual(null)}>
+                          Never mind
+                        </button>
+                      ) : (
+                        <span className="skip">Leave it empty for a plain tile</span>
+                      )}
                     </div>
                   </>
+                ) : (
+                  <div className="live-actions">
+                    <span className="skip">If it isn't in the list, HomeLabHome can't show live data for it yet.</span>
+                    <span className="grow" />
+                    <button type="button" className="link" onClick={() => setManual(null)}>
+                      Never mind
+                    </button>
+                  </div>
                 )}
               </div>
+            ) : (
+              answer &&
+              kind !== 'shut-down' &&
+              integrations.length > 0 &&
+              (answer.replied ? (
+                <p className="live-line">
+                  No live data: this isn't an app HomeLabHome recognises.{' '}
+                  <button type="button" className="link" onClick={() => setManual('')}>
+                    Connect it anyway
+                  </button>
+                </p>
+              ) : (
+                kind === 'tracked' && <p className="live-line">Nothing answers at this address yet. HomeLabHome keeps asking, and offers live data here if it knows the app.</p>
+              ))
             )}
           </div>
 
@@ -414,26 +479,6 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
             <span className="label">On the board</span>
             <div className="preview">
               <Tile name={shownName} url={url || '#'} logo={shown} status={previewStatus} />
-            </div>
-            <div className="note">
-              {integ ? (
-                <>
-                  <span className="label">Its tile</span>
-                  <span className="help">
-                    Connected, this becomes the {integ.tile.size} {integ.name} tile: two columns by {integ.tile.size === 'large' ? 'two rows' : 'one row'}. Not connected, it stays
-                    the plain tile above.
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="label">Live data</span>
-                  <span className="help">
-                    {matched
-                      ? `Type is Generic, so ${shownName} stays a plain tile.`
-                      : `None yet for ${name.trim() || 'this service'}, so it is a plain tile. When ${name.trim() || 'it'} gets an integration, this form will offer it here.`}
-                  </span>
-                </>
-              )}
             </div>
           </div>
         </div>

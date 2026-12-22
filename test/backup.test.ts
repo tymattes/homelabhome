@@ -18,7 +18,7 @@ const jellyfin: IntegrationModule = {
   id: 'jellyfin',
   name: 'Jellyfin',
   logo: 'jellyfin',
-  matches: ['jellyfin'],
+  detect: {},
   pitch: '',
   fields: [{ id: 'apiKey', label: 'API key', kind: 'secret', required: true, hint: '' }],
   tile: { size: 'large' },

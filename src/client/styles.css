@@ -63,6 +63,11 @@ input, select { font: inherit; color: inherit; }
   .menu [role='menuitem']:hover { background: var(--float-active); }
   .tile.addressed:hover { border-color: #6272a4; }
   .tile.addressed.down:hover { border-color: #8a3a46; }
+  /* the tile opens the app; what does something else lights up by itself */
+  .lt:hover { border-color: #6272a4; }
+  .lt.down:hover { border-color: #8a3a46; }
+  .lt:has(.lt-more:hover, .addresses a:hover) { border-color: var(--border); }
+  .lt.down:has(.lt-more:hover, .addresses a:hover) { border-color: #6b2f38; }
   .addresses a:hover { color: var(--text); text-decoration: underline; }
 }
 
@@ -247,26 +252,34 @@ input, select { font: inherit; color: inherit; }
 .lt-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .lt-head, .lt-body { position: relative; z-index: 1; pointer-events: none; min-width: 0; }
 .lt-head { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
-.lt-body { flex-grow: 1; min-height: 0; display: flex; flex-direction: column; }
+.lt-body { flex-grow: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
 .lt-logo { width: 28px; height: 28px; flex-shrink: 0; object-fit: contain; }
 .monogram.lt-logo { border-radius: 9px; font-size: 11px; }
 .lt-name { font-size: 13px; font-weight: 600; flex-shrink: 0; white-space: nowrap; }
-.lt-named { display: flex; flex-direction: column; min-width: 0; flex: 0 1 auto; }
-.lt-named .lt-name { line-height: 15px; }
-.lt-named .addresses { flex-direction: row; gap: 8px; line-height: 13px; }
-.lt-named .addresses a { min-width: 0; }
-/* short of room, the name is cut first: the summary and the IP are what is read */
-.lt-named .addresses a:last-child:not(:first-child) { flex-shrink: 0; }
-.lt-named ~ .lt-summary { flex: 1 0 auto; max-width: 45%; }
+.lt-lines { flex: 1 1 0; min-width: 0; container-type: inline-size; }
+.lt-line { display: flex; align-items: center; gap: 9px; }
+/* The addresses get a line of their own, the width of the tile, drawn smaller before it is cut
+   (fitText.ts). The line above is kept short, so a 104px tile's body still has its room. */
+.lt-head.addressed .lt-line { height: 17px; }
+.lt-head.addressed .lt-more { height: 17px; border-radius: 6px; }
+.lt-lines .addresses { flex-direction: row; gap: 2ch; line-height: 13px; font-size: clamp(8px, calc(100cqw / (var(--chars) * 0.605)), 10px); }
+.lt-lines .addresses a { min-width: 0; }
+/* the smallest tiles: the button gives up its icon so the summary stays whole */
+@container (max-width: 200px) {
+  .lt-head.addressed .lt-line { gap: 5px; }
+  .lt-head.addressed .lt-more { padding: 0 5px; font-size: 11px; }
+  .lt-head.addressed .lt-more svg { display: none; }
+}
 .lt-summary { font-size: 11px; color: var(--muted); flex-grow: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lt-more { pointer-events: auto; flex-shrink: 0; height: 26px; padding: 0 8px 0 9px; border-radius: 8px; background: var(--primary-tint); color: var(--primary-text); font-size: 11.5px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
 .lt-more:hover { background: #3a3356; }
 .lt-more:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .lt .grow { flex-grow: 1; }
 
-/* What a tile left out, over the dimmed board (ExpandPanel). Nothing on the board moves. */
-.expand-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(14, 15, 20, 0.55); }
-.expand-panel { position: fixed; z-index: 41; padding: 14px; background: var(--float); border: 1.5px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; outline: none; color: var(--text); }
+/* What a tile left out, over the board (ExpandPanel). Nothing on the board moves. It is a quick
+   look, so the board is not dimmed: the scrim only catches the click outside. */
+.expand-scrim { position: fixed; inset: 0; z-index: 40; }
+.expand-panel { position: fixed; z-index: 41; padding: 14px; background: var(--float); border: 1.5px solid #6272a4; border-radius: 14px; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; outline: none; color: var(--text); }
 .expand-panel.sheet { left: 0; right: 0; bottom: 0; max-height: 80vh; border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: 22px; }
 .expand-panel .lt-head { pointer-events: auto; }
 .expand-panel .lt-summary { text-align: left; color: var(--text-2); font-size: 11.5px; }
@@ -289,11 +302,23 @@ input, select { font: inherit; color: inherit; }
 .jf-bar > div.transcode { background: #ffb86c; }
 .jf-bar > div.info { background: var(--info); }
 .jf-idle { flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
-.jf-counts { display: flex; gap: 18px; }
+.jf-library { flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: 12px; }
+/* Wrapping hides a poster that doesn't fit whole: it lands on a second line, out of sight. */
+.jf-posters { flex: 1 1 0; min-width: 0; height: 100%; max-height: 57px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 5px; }
+.jf-posters .jf-poster { width: auto; height: 100%; }
+.jf-counts { display: flex; gap: 14px; flex-shrink: 0; }
 .jf-count { display: flex; flex-direction: column; }
 .jf-count span:first-child { font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1.15; }
 .jf-count span:last-child, .jf-foot { font-size: 11px; color: var(--muted); }
 .jf-foot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 18px; }
+.jf-last { display: flex; align-items: center; flex-shrink: 0; overflow: visible; }
+.jf-last-title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.jf-last .lt-more { height: 20px; margin: -3px 0 -3px 8px; border-radius: 6px; font-size: 11px; }
+@container (max-width: 230px) {
+  .jf-last .lt-more { padding: 0 7px; }
+  .jf-last .lt-more svg { display: none; }
+}
+.lt.pill .jf-foot { padding-right: 76px; }
 .jf-expanded { display: flex; flex-direction: column; gap: 12px; }
 .jf-expanded .jf-bar { background: var(--card); }
 .jf-expanded .jf-title { font-size: 12.5px; }
@@ -305,11 +330,11 @@ input, select { font: inherit; color: inherit; }
 .jf-poster { width: 30px; aspect-ratio: 2 / 3; flex-shrink: 0; border-radius: 4px; background: var(--primary-tint); overflow: hidden; }
 .jf-poster.big { width: 100%; border-radius: 5px; }
 .jf-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.jf-latest { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
-.jf-latest h3 { font-family: var(--sans); font-size: 11.5px; font-weight: 600; color: var(--text-2); }
-.jf-latest-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.jf-latest-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.jf-latest-title { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jf-played { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.jf-played h3 { font-family: var(--sans); font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.jf-played-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.jf-played-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.jf-played-title { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------------------------------------------------------------- a window over the dimmed board (V1AddService, V1Restore) */
 
@@ -361,6 +386,9 @@ select.input { padding: 0 10px; font-size: 14px; }
 .kinds .check.chosen { border-color: #815cd6; }
 
 .live { display: flex; flex-direction: column; gap: 13px; padding: 14px; background: var(--page); border: 1.5px solid #4a3f6b; border-radius: 12px; }
+/* no live data to offer, or it is about to go: a line, not a box */
+.live-line { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.live-line .link { text-decoration: underline; }
 .live-head { display: flex; align-items: center; gap: 10px; }
 .live-head .title { font-size: 13.5px; font-weight: 600; flex-grow: 1; }
 .live-head label { font-size: 12px; color: var(--muted); }
@@ -378,11 +406,8 @@ select.input { padding: 0 10px; font-size: 14px; }
 .result.bad { background: var(--bad-tint); color: var(--bad-text); }
 .result.bad::before { background: var(--bad); }
 
-.aside { width: 196px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; }
+.aside { width: 150px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; }
 .aside .preview { width: 150px; }
-.note { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1.5px dashed var(--border); border-radius: 12px; }
-.note .label { font-size: 12.5px; }
-.note .help { font-size: 12px; color: var(--muted); line-height: 1.45; }
 
 .window-foot { display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1.5px solid var(--divider); flex-shrink: 0; }
 .window-foot .grow { flex-grow: 1; }
@@ -522,6 +547,9 @@ select.input { padding: 0 10px; font-size: 14px; }
   .board .jf-row { gap: 3px; }
   .board .jf-count span:first-child { font-size: 17px; }
   .lt-more { height: 32px; }
+  .jf-last .lt-more { height: 24px; }
+  /* the panel is a sheet over most of the screen, so here the board behind it is dimmed */
+  .expand-scrim { background: rgba(14, 15, 20, 0.55); }
 
   /* a window becomes a sheet that fills the screen; its body scrolls, its buttons stay at the bottom */
   .scrim { padding: 0; align-items: stretch; }
@@ -536,9 +564,8 @@ select.input { padding: 0 10px; font-size: 14px; }
   .foot-btn { height: 44px; font-size: 14px; padding: 0 12px; }
   .foot-save { padding: 0 20px; }
 
-  /* the tile preview moves above the fields, beside its note */
-  .aside { order: -1; width: auto; flex-direction: row; align-items: flex-start; gap: 14px; }
-  .aside > .label { display: none; }
+  /* the tile preview moves above the fields */
+  .aside { order: -1; width: auto; gap: 7px; }
   .aside .preview { width: 109px; flex-shrink: 0; }
   .aside .preview .tile { height: 109px; padding: 8px 7px 7px; gap: 5px; border-radius: 12px; }
   .aside .preview .tile-name { font-size: 12px; line-height: 1.2; }
@@ -546,7 +573,6 @@ select.input { padding: 0 10px; font-size: 14px; }
   .aside .preview .monogram { border-radius: 11px; font-size: 15px; }
   .aside .preview .dot { right: 9px; bottom: 9px; }
   .aside .preview .no-reply, .aside .preview .kind-pill { right: 6px; bottom: 6px; height: 18px; padding: 0 6px; }
-  .aside .note { flex-grow: 1; min-width: 0; padding: 0; border: 0; }
 
   .pair, .fields .pair { flex-direction: column; gap: 18px; }
   .hosts-window .window-body.stack, .hosts-window .host-form .window-body.stack { padding-top: 16px; }

@@ -78,10 +78,11 @@ export function StatusMark({ status, viaDirect }: { status: Status; viaDirect?: 
 /** What a tile's link says of its status. */
 export const stateWords = (status: Status, viaDirect?: boolean) => (viaDirect ? `${WORD[status]} at its direct address` : WORD[status]);
 
-/** The addresses a tile writes out. The tile's own link lies under them. */
-export function Addresses({ name, urls }: { name: string; urls: string[] }) {
+/** The addresses a tile writes out, a line each or side by side. The tile's own link lies under them. */
+export function Addresses({ name, urls, oneLine }: { name: string; urls: string[]; oneLine?: boolean }) {
+  const hosts = urls.map(hostOf);
   return (
-    <span className="addresses" style={fitText(...urls.map(hostOf))}>
+    <span className="addresses" style={oneLine ? fitText(hosts.join('  ')) : fitText(...hosts)}>
       {urls.map((u) => (
         <a key={u} href={u} target="_blank" rel="noreferrer" title={u} aria-label={`Open ${name} at ${hostOf(u)}`}>
           {hostOf(u)}

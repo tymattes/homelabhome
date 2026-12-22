@@ -4,15 +4,16 @@ import { Hono } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
+import { liveAddress } from '../shared/reach.js';
 import type { AppState, Board, BoardView, HostInput, LayoutInput, ServiceInput, ServiceIntegration } from '../shared/types.js';
 import { applyRestore, backupFilename, makeBackup, MAX_BACKUP_BYTES, planRestore } from './backup.js';
 import { AppDetector } from './detect.js';
 import type { IntegrationModule } from './integrations/types.js';
 import { definitionOf, IntegrationError } from './integrations/types.js';
-import { contextFor, liveAddress, LiveRunner } from './live.js';
+import { contextFor, LiveRunner } from './live.js';
 import { fetchImage, LogoResolver } from './logos.js';
 import { StatusMonitor } from './status.js';
-import { BoardError, normaliseUrl, Store } from './store.js';
+import { addressesOf, BoardError, normaliseUrl, Store } from './store.js';
 
 export interface AppDeps {
   store: Store;
@@ -142,7 +143,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     if (!mod || input.kind === 'shut-down') return;
     const was = id ? store.find(id)?.service : undefined;
     const saved = was?.integration?.type === mod.id ? was.integration : undefined;
-    const address = normaliseUrl(input.direct?.trim() || input.url);
+    const address = liveAddress(addressesOf(input));
     const fields = mergedFields(mod, input.integration!.fields ?? {}, saved);
     const same = saved && liveAddress(was!) === address && mod.fields.every((f) => (fields[f.id] ?? '') === (saved.fields[f.id] ?? ''));
     if (same) return;

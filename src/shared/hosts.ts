@@ -2,6 +2,7 @@
 // window all go by. Nothing here resolves DNS, on purpose: names behind a reverse proxy
 // all point at the proxy, so looking them up would put every service on its machine.
 
+import { appAddresses } from './reach.js';
 import type { Host, ServiceKind } from './types.js';
 
 /** What placement needs to know of a service. */
@@ -36,12 +37,15 @@ export function hostnameOf(address: string | undefined): string | null {
   }
 }
 
-/** Where a service goes when nobody has said: by what it is, then by its address. */
+/** Where a service goes when nobody has said: by what it is, then by whichever of its addresses is a host's. */
 export function automaticPlace(svc: Placeable, hosts: Host[]): Place {
   if (svc.kind === 'external') return { at: 'off-network' };
-  const at = hostnameOf(svc.direct || svc.url);
-  const match = at ? hosts.find((h) => hostnameOf(h.address) === at) : undefined;
-  return match ? { at: 'host', name: match.name } : { at: 'unplaced' };
+  for (const address of appAddresses(svc)) {
+    const at = hostnameOf(address);
+    const match = at ? hosts.find((h) => hostnameOf(h.address) === at) : undefined;
+    if (match) return { at: 'host', name: match.name };
+  }
+  return { at: 'unplaced' };
 }
 
 /** Where a service goes: its own `host:` when there is such a host, otherwise automatic. */

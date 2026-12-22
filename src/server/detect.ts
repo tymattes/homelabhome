@@ -2,7 +2,8 @@ import { EventEmitter } from 'node:events';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import type { Board } from '../shared/types.js';
 import { IntegrationError, type HomePage, type IntegrationModule } from './integrations/types.js';
-import { contextFor, liveAddress, moduleFetch } from './live.js';
+import { liveAddress } from '../shared/reach.js';
+import { contextFor, moduleFetch } from './live.js';
 
 const PAGE_TIMEOUT_MS = 5000;
 /** More of a page than any title or app name needs, and a stop for an address that streams. */

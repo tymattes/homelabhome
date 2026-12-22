@@ -5,8 +5,8 @@ import { GearIcon, HostIcon, LinkIcon, PenIcon, PlusIcon, ThemeIcon, TrayArrowIc
 
 const ADDRESS_CHOICES: { value: AddressDisplay; label: string; name: string }[] = [
   { value: 'none', label: 'None', name: 'No addresses' },
-  { value: 'name', label: 'Name', name: 'The address' },
-  { value: 'direct', label: 'IP', name: 'The direct address' },
+  { value: 'name', label: 'Main', name: 'The main address' },
+  { value: 'direct', label: 'Second', name: 'The secondary address' },
   { value: 'both', label: 'Both', name: 'Both addresses' },
 ];
 

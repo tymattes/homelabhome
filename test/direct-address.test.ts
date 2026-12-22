@@ -1,5 +1,5 @@
-// A service's direct address: which of its two addresses decides its status and what the tile
-// opens, the notice when many names fail at once, the addresses written on tiles, and the file.
+// A service's secondary address (`direct:` in the file): when it is up, what the tile opens,
+// which address live data reads, the addresses written on tiles, and the file.
 
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,7 +17,7 @@ import type { IntegrationModule } from '../src/server/integrations/types';
 import { LogoResolver } from '../src/server/logos';
 import { StatusMonitor } from '../src/server/status';
 import { parseBoard, Store } from '../src/server/store';
-import { namesDown, reachOf, shownAddresses, type Addressed } from '../src/shared/reach';
+import { liveAddress, reachOf, shownAddresses, type Addressed } from '../src/shared/reach';
 import type { CheckResult } from '../src/shared/types';
 
 const NAME = 'https://jellyfin.example.com';
@@ -25,28 +25,42 @@ const DIRECT = 'http://192.0.2.10:8096';
 const svc: Addressed = { kind: 'tracked', url: NAME, direct: DIRECT };
 
 describe('reachOf', () => {
-  const reach = (direct?: CheckResult, name?: CheckResult) => {
-    const r = reachOf(svc, { ...(direct && { [DIRECT]: direct }), ...(name && { [NAME]: name }) });
-    return [r.status, r.href === DIRECT ? 'direct' : 'name', r.viaDirect];
+  const reach = (main?: CheckResult, second?: CheckResult) => {
+    const r = reachOf(svc, { ...(main && { [NAME]: main }), ...(second && { [DIRECT]: second }) });
+    return [r.status, r.href === DIRECT ? 'second' : 'main', r.viaDirect];
   };
 
   it.each<[CheckResult | undefined, CheckResult | undefined, unknown[]]>([
-    ['up', 'up', ['up', 'name', false]],
-    ['up', 'down', ['up', 'direct', true]],
-    ['up', 'gateway', ['up', 'direct', true]],
-    // The app's own 503, passed on by the proxy.
-    ['gateway', 'gateway', ['up', 'name', false]],
-    ['gateway', 'down', ['up', 'direct', true]],
-    ['down', 'up', ['down', 'name', false]],
-    ['down', 'gateway', ['down', 'name', false]],
-    ['down', 'down', ['down', 'name', false]],
-    [undefined, 'down', ['checking', 'name', false]],
-    ['up', undefined, ['up', 'name', false]],
-  ])('direct %s, name %s', (direct, name, want) => {
-    expect(reach(direct, name)).toEqual(want);
+    // The main address works, so nothing else matters.
+    ['up', 'up', ['up', 'main', false]],
+    ['up', 'gateway', ['up', 'main', false]],
+    ['up', 'down', ['up', 'main', false]],
+    ['up', undefined, ['up', 'main', false]],
+    // It doesn't, and the secondary one does.
+    ['down', 'up', ['up', 'second', true]],
+    ['down', 'gateway', ['up', 'second', true]],
+    ['down', 'down', ['down', 'main', false]],
+    ['down', undefined, ['checking', 'main', false]],
+    // A gateway error is a proxy that can't reach the app, unless both addresses say it.
+    ['gateway', 'up', ['up', 'second', true]],
+    ['gateway', 'gateway', ['up', 'main', false]],
+    ['gateway', 'down', ['down', 'main', false]],
+    ['gateway', undefined, ['checking', 'main', false]],
+    // Before the main one has been checked, a click still opens it.
+    [undefined, 'up', ['up', 'main', false]],
+    [undefined, 'down', ['checking', 'main', false]],
+    [undefined, undefined, ['checking', 'main', false]],
+  ])('main %s, secondary %s', (main, second, want) => {
+    expect(reach(main, second)).toEqual(want);
   });
 
-  it('without a direct address, any reply is up, as before', () => {
+  it('takes the two in either order: an IP first, then a name', () => {
+    const swapped: Addressed = { kind: 'tracked', url: DIRECT, direct: NAME };
+    expect(reachOf(swapped, { [DIRECT]: 'down', [NAME]: 'up' })).toEqual({ status: 'up', href: NAME, viaDirect: true });
+    expect(reachOf(swapped, { [DIRECT]: 'up', [NAME]: 'down' })).toEqual({ status: 'up', href: DIRECT, viaDirect: false });
+  });
+
+  it('without a secondary address, any reply is up', () => {
     const plain: Addressed = { kind: 'tracked', url: NAME };
     expect(reachOf(plain, { [NAME]: 'gateway' }).status).toBe('up');
     expect(reachOf(plain, { [NAME]: 'down' }).status).toBe('down');
@@ -58,18 +72,19 @@ describe('reachOf', () => {
   });
 });
 
-describe('namesDown', () => {
-  const many = (n: number): Addressed[] => Array.from({ length: n }, (_, i) => ({ kind: 'tracked', url: `http://n${i}.example.com`, direct: `http://192.0.2.${i + 1}` }));
-  const results = (services: Addressed[], failing: number) =>
-    Object.fromEntries(services.flatMap((s, i) => [[s.direct!, 'up'], [s.url, i < failing ? 'down' : 'up']])) as Record<string, CheckResult>;
+describe('liveAddress', () => {
+  it('prefers whichever is an IP, then the secondary', () => {
+    expect(liveAddress({ url: NAME, direct: DIRECT })).toBe(DIRECT);
+    expect(liveAddress({ url: DIRECT, direct: NAME })).toBe(DIRECT);
+    expect(liveAddress({ url: 'http://192.0.2.10', direct: DIRECT })).toBe(DIRECT);
+    expect(liveAddress({ url: NAME, direct: 'http://nas.example.lan:8096' })).toBe('http://nas.example.lan:8096');
+    expect(liveAddress({ url: NAME })).toBe(NAME);
+  });
 
-  it('counts them when it looks like one cause, and stays quiet otherwise', () => {
-    const s = many(6);
-    expect(namesDown(s, results(s, 6))).toBe(6);
-    expect(namesDown(s, results(s, 3))).toBe(3);
-    expect(namesDown(s, results(s, 2))).toBe(0);
-    expect(namesDown(s, results(s, 0))).toBe(0);
-    expect(namesDown(many(1), results(many(1), 1))).toBe(0);
+  it('reads what is being typed: no scheme, spaces, nothing yet', () => {
+    expect(liveAddress({ url: ' 192.0.2.10:8096 ', direct: 'jellyfin.example.lan' })).toBe('192.0.2.10:8096');
+    expect(liveAddress({ url: NAME, direct: '  ' })).toBe(NAME);
+    expect(liveAddress({ url: '', direct: '' })).toBe('');
   });
 });
 
@@ -99,6 +114,12 @@ function setup(yaml = 'name: Lab\nsections: []\n', modules: IntegrationModule[] 
   const app = createApp({ store, monitor, logos, live, modules });
   return { store, app, logos, live, asked: () => asked };
 }
+/** A module that notes the addresses it is run at and tested at. */
+const demo = (run: string[], tested: string[] = []): IntegrationModule => ({
+  id: 'demo', name: 'Demo', logo: 'demo', detect: {}, pitch: '', fields: [], tile: { size: 'small' },
+  fetch: { intervalSeconds: 60, run: async (ctx) => void run.push(ctx.address) },
+  test: async (ctx) => (tested.push(ctx.address), { ok: true, version: '1' }),
+});
 const send = (method: string, body: unknown) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 describe('the file and the API', () => {
@@ -113,10 +134,12 @@ describe('the file and the API', () => {
     expect(asked()).toEqual([NAME]);
   });
 
-  it('refuses a bad direct address, naming it', async () => {
+  it('refuses a bad secondary address, naming it, connected or not', async () => {
     const res = await setup().app.request('/api/services', send('POST', { name: 'X', url: NAME, direct: 'ftp://192.0.2.1', section: 'A' }));
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/direct address/);
+    expect((await res.json()).error).toMatch(/secondary address/);
+    const connected = await setup(undefined, [demo([])]).app.request('/api/services', send('POST', { name: 'X', url: NAME, direct: 'ftp://192.0.2.1', section: 'A', integration: { type: 'demo', fields: {} } }));
+    expect((await connected.json()).error).toMatch(/^The secondary address/);
   });
 
   it('tolerates hand edits: no scheme, the same address twice, nonsense', () => {
@@ -143,26 +166,51 @@ describe('the file and the API', () => {
     expect(b.store.board).toEqual(a.store.board);
   });
 
-  it('reads live data from the direct address', async () => {
-    const seen: string[] = [];
-    const mod: IntegrationModule = {
-      id: 'demo', name: 'Demo', logo: 'demo', detect: {}, pitch: '', fields: [], tile: { size: 'small' },
-      fetch: { intervalSeconds: 60, run: async (ctx) => void seen.push(ctx.address) },
-      test: async () => ({ ok: true, version: '1' }),
-    };
-    const { live } = setup(`sections:\n  - name: A\n    services:\n      - { name: X, url: "${NAME}", direct: "${DIRECT}", integration: { type: demo } }\n`, [mod]);
+  it.each([
+    ['secondary', NAME, DIRECT],
+    ['main', DIRECT, NAME],
+  ])('reads live data, and asks what the app is, at the IP when it is the %s address', async (_, url, direct) => {
+    const run: string[] = [];
+    const tested: string[] = [];
+    const { live, app } = setup(`sections:\n  - name: A\n    services:\n      - { name: X, url: "${url}", direct: "${direct}", integration: { type: demo } }\n`, [demo(run, tested)]);
     live.stop();
-    expect(seen).toEqual([DIRECT]);
+    expect(run).toEqual([DIRECT]);
+    expect((await app.request('/api/services', send('POST', { name: 'Y', url, direct, section: 'A', integration: { type: 'demo', fields: {} } }))).status).toBe(201);
+    live.stop();
+    expect(tested).toEqual([DIRECT]);
+  });
+});
+
+describe('editing a connected service', () => {
+  const yaml = `sections:\n  - name: A\n    services:\n      - { name: X, url: "${NAME}", direct: "${DIRECT}", integration: { type: demo, token: s3cret } }\n`;
+  const edit = async (fields: Record<string, string>, type = 'demo') => {
+    const { live, app, store } = setup(yaml, [demo([]), { ...demo([]), id: 'other' }]);
+    live.stop();
+    const id = store.board.sections[0].services[0].id;
+    const res = await app.request(`/api/services/${id}`, send('PUT', { name: 'X', url: DIRECT, direct: NAME, section: 'A', integration: { type, fields } }));
+    expect(res.status).toBe(200);
+    live.stop();
+    return store.board.sections[0].services[0].integration;
+  };
+
+  // The page never holds a saved secret, so the form sends no field at all until one is typed in.
+  it.each([['not sent', {}], ['sent empty', { token: '' }]])('keeps the saved secret when it is %s', async (_, fields) => {
+    expect(await edit(fields as Record<string, string>)).toEqual({ type: 'demo', fields: { token: 's3cret' } });
+  });
+
+  it('replaces it when a new one is typed, and never hands it to another app', async () => {
+    expect((await edit({ token: 'new' }))?.fields).toEqual({ token: 'new' });
+    expect(await edit({}, 'other')).toEqual({ type: 'other', fields: {} });
   });
 });
 
 describe('the tile and the form', () => {
   const tile = (p: Partial<TileProps>) => renderToStaticMarkup(createElement(Tile, { name: 'Jellyfin', url: NAME, logo: { src: null, source: 'monogram' }, status: 'up', ...p }));
 
-  it('says it is up via its IP', () => {
+  it('says it is up at its second address', () => {
     const html = tile({ url: DIRECT, viaDirect: true });
-    expect(html).toContain('via IP');
-    expect(html).toContain('aria-label="Open Jellyfin, up at its direct address"');
+    expect(html).toContain('2nd address');
+    expect(html).toContain('aria-label="Open Jellyfin, up at its secondary address"');
     expect(html).not.toContain('no reply');
   });
 
@@ -173,7 +221,7 @@ describe('the tile and the form', () => {
     expect(html).not.toMatch(/<a [^>]*>(?:(?!<\/a>).)*<a /);
   });
 
-  it('previews as checking once the direct address changes', () => {
+  it('previews as checking once the secondary address changes', () => {
     const saved = { url: NAME, direct: DIRECT };
     expect(previewStatusFor('tracked', saved, NAME, 'up', DIRECT)).toBe('up');
     expect(previewStatusFor('tracked', saved, NAME, 'up', '')).toBe('checking');

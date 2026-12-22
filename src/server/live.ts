@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { fetch as undiciFetch } from 'undici';
+import { liveAddress } from '../shared/reach.js';
 import type { Board, LiveData } from '../shared/types.js';
 import { defaultApiBase, requestBytes, requestJson } from './integrations/http.js';
 import type { IntegrationContext, IntegrationModule } from './integrations/types.js';
@@ -7,9 +8,6 @@ import { insecureAgent } from './status.js';
 
 export const moduleFetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
   undiciFetch(input as never, { ...(init as object), dispatcher: insecureAgent } as never)) as unknown as typeof fetch;
-
-/** Where a module reads a service: its direct address when it has one, so a proxy being down doesn't matter. */
-export const liveAddress = (s: { url: string; direct?: string }) => s.direct ?? s.url;
 
 /** What `every` keeps for one service between runs. */
 export type RunCache = Map<string, { at: number; value: unknown }>;

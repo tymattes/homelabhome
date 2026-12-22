@@ -17,7 +17,7 @@ export interface TileProps {
   url: string;
   logo: ResolvedLogo;
   status: Status;
-  /** Up only at its direct address, which is then what `url` is. */
+  /** Up only at its secondary address, which is then what `url` is. */
   viaDirect?: boolean;
   /** The addresses to write out, each its own link. */
   addresses?: string[];
@@ -55,8 +55,8 @@ export function Logo({ name, logo, small }: { name: string; logo: ResolvedLogo; 
 export function StatusMark({ status, viaDirect }: { status: Status; viaDirect?: boolean }) {
   if (status === 'up' && viaDirect)
     return (
-      <span className="kind-pill via" title="Its address isn't answering, so this opens its direct address">
-        via IP
+      <span className="kind-pill via" title="Its main address isn't answering, so this opens its secondary address">
+        2nd address
       </span>
     );
   if (status === 'up') return <span className="dot up" />;
@@ -78,7 +78,7 @@ export function StatusMark({ status, viaDirect }: { status: Status; viaDirect?: 
 }
 
 /** What a tile's link says of its status. */
-export const stateWords = (status: Status, viaDirect?: boolean) => (viaDirect ? `${WORD[status]} at its direct address` : WORD[status]);
+export const stateWords = (status: Status, viaDirect?: boolean) => (viaDirect ? `${WORD[status]} at its secondary address` : WORD[status]);
 
 /** The addresses a tile writes out, a line each or side by side. The tile's own link lies under them. */
 export function Addresses({ name, urls, oneLine }: { name: string; urls: string[]; oneLine?: boolean }) {

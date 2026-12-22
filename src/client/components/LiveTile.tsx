@@ -47,7 +47,7 @@ export function LiveTile(p: LiveTileProps) {
   const pill = p.status !== 'checking' && (p.status !== 'up' || p.viaDirect);
 
   return (
-    <div ref={tile} className={`lt ${p.size}${p.status === 'down' ? ' down' : ''}${pill ? ' pill' : ''}`}>
+    <div ref={tile} className={`lt ${p.size}${p.status === 'down' ? ' down' : ''}${pill ? ' pill' : ''}${p.viaDirect ? ' via' : ''}`}>
       <a className="lt-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}: ${summary}`} />
       <div className={`lt-head${p.addresses?.length ? ' addressed' : ''}`}>
         <Logo name={p.name} logo={p.logo} small />

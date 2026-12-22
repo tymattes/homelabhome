@@ -8,7 +8,8 @@ The rules behind this are in [`design.md`](design.md) ("The integration contract
 "Tiles"). The short version:
 
 - **The address is shared.** A module never asks for it again. When the service has a
-  direct address, that is the one the module is given, so live data outlasts a proxy.
+  secondary address, the module is given whichever of the two is an IP, then the secondary,
+  so live data outlasts a proxy.
 - **Secrets stay on the server.** The browser never calls the service; the server does,
   and hands the page only what the tile draws. Images go through the server too.
 - **Live data never decides the dot.** The dot is still the address check. A failed

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { matchIntegration, type IntegrationDefinition, type TestResult } from '../../shared/integration';
+import { hostOf } from '../../shared/reach';
 import type { AppState, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { api } from '../api';
 import { BoltIcon, CloseIcon } from './icons';
@@ -29,11 +30,11 @@ export const KIND_CHOICES: { kind: ServiceKind; title: string; help: string }[] 
 
 /**
  * What the form's tile preview shows. A tracked service being edited keeps its own result
- * while its address is unchanged; a new or re-addressed one is still to be checked.
+ * while its addresses are unchanged; a new or re-addressed one is still to be checked.
  */
-export function previewStatusFor(kind: ServiceKind, saved: { url: string } | undefined, url: string, status: Status): Status {
+export function previewStatusFor(kind: ServiceKind, saved: { url: string; direct?: string } | undefined, url: string, status: Status, direct = ''): Status {
   if (kind !== 'tracked') return kind;
-  return saved && url === saved.url ? status : 'checking';
+  return saved && url === saved.url && direct === (saved.direct ?? '') ? status : 'checking';
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -45,18 +46,11 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-function hostOf(url: string) {
-  try {
-    return new URL(/^[a-z]+:\/\//i.test(url) ? url : `http://${url}`).host;
-  } catch {
-    return url;
-  }
-}
-
 export function ServiceForm({ service, section, sections, integrations, status, onClose, onSaved }: Props) {
   const isEdit = !!service;
   const [name, setName] = useState(service?.name ?? '');
   const [url, setUrl] = useState(service?.url ?? '');
+  const [direct, setDirect] = useState(service?.direct ?? '');
   const [icon, setIcon] = useState(service?.icon ?? '');
   const [iconTouched, setIconTouched] = useState(isEdit);
   const [logo, setLogo] = useState(service?.logo ?? '');
@@ -67,6 +61,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
   const [looking, setLooking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [urlProblem, setUrlProblem] = useState<string | null>(null);
+  const [directProblem, setDirectProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [removeArmed, setRemoveArmed] = useState(false);
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
@@ -139,7 +134,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
     if (!integ) return;
     setTest('testing');
     try {
-      setTest(await api.testIntegration(integ.id, { url, fields, serviceId: service?.id }));
+      setTest(await api.testIntegration(integ.id, { url: direct.trim() || url, fields, serviceId: service?.id }));
     } catch (e) {
       setTest({ ok: false, error: (e as Error).message });
     }
@@ -147,7 +142,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
 
   const input = (): ServiceInput => {
     const sectionValue = sectionName === NEW_SECTION ? newSection.trim() : sectionName;
-    const out: ServiceInput = { name: name.trim(), url: url.trim(), icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue };
+    const out: ServiceInput = { name: name.trim(), url: url.trim(), direct: direct.trim() || undefined, icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue };
     // Leaving the fields empty keeps a plain tile.
     if (integ) {
       const filled = integ.fields.some((f) => fields[f.id]?.trim() || service?.integration?.saved.includes(f.id));
@@ -159,6 +154,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
   const save = async (another: boolean) => {
     setProblem(null);
     setUrlProblem(null);
+    setDirectProblem(null);
     if (!name.trim()) return setProblem('Give it a name.');
     if (!url.trim()) return setUrlProblem('An address is needed: it is what the tile opens.');
     if (sectionName === NEW_SECTION && !newSection.trim()) return setProblem('Name the new section.');
@@ -170,6 +166,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
       if (another) {
         setName('');
         setUrl('');
+        setDirect('');
         setIcon('');
         setIconTouched(false);
         setLogo('');
@@ -184,7 +181,8 @@ export function ServiceForm({ service, section, sections, integrations, status, 
       } else onClose();
     } catch (e) {
       const msg = (e as Error).message;
-      if (/address/i.test(msg)) setUrlProblem(msg);
+      if (/direct address/i.test(msg)) setDirectProblem(msg);
+      else if (/address/i.test(msg)) setUrlProblem(msg);
       else setProblem(msg);
     } finally {
       setSaving(false);
@@ -208,7 +206,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
     void save(false);
   };
 
-  const previewStatus = previewStatusFor(kind, service, url, status);
+  const previewStatus = previewStatusFor(kind, service, url, status, direct);
   const shownName = name.trim() || 'This service';
   const sectionOptions = [...new Set([...sections, ...(section ? [section] : [])])];
 
@@ -242,6 +240,24 @@ export function ServiceForm({ service, section, sections, integrations, status, 
                 onChange={(e) => setUrl(e.target.value)}
               />
               {urlProblem ? <span className="error">{urlProblem}</span> : <span className="help">Clicking the tile opens this.</span>}
+            </div>
+
+            <div className="field">
+              <label htmlFor="f-direct">Direct address (optional)</label>
+              <input
+                id="f-direct"
+                className="input mono"
+                type="text"
+                inputMode="url"
+                value={direct}
+                placeholder="http://192.0.2.10:8096"
+                aria-invalid={!!directProblem}
+                aria-describedby="f-direct-help"
+                onChange={(e) => setDirect(e.target.value)}
+              />
+              <span id="f-direct-help" className={directProblem ? 'error' : 'help'}>
+                {directProblem ?? "The app's own IP and port, if the address above goes through a reverse proxy. It decides whether the app is up, and the tile opens it when the address above doesn't answer."}
+              </span>
             </div>
 
             <div className="field">

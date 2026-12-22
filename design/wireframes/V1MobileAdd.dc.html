@@ -57,6 +57,12 @@ input, select { font: inherit; color: inherit; }
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 7px">
+      <label for="v1m-direct" style="font-size: 13px; font-weight: 500; color: #C6CBE3">Direct address (optional)</label>
+      <input id="v1m-direct" class="mono" type="url" value="{{svc.direct}}" placeholder="http://192.0.2.10:8096" style="height: 46px; box-sizing: border-box; padding: 0 13px; background: #21222C; border: 1.5px solid #424450; border-radius: 10px; outline: none; font-size: 16px">
+      <span style="font-size: 12.5px; color: #8B95C9; line-height: 1.4">The app's own IP and port, if the address above goes through a reverse proxy. It decides whether the app is up, and the tile opens it when the address above doesn't answer.</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 7px">
       <label for="v1m-icon" style="font-size: 13px; font-weight: 500; color: #C6CBE3">Logo</label>
       <div style="display: flex; gap: 8px">
         <div style="position: relative; flex-grow: 1; min-width: 0; display: flex">
@@ -147,8 +153,8 @@ class Component extends DCLogic {
     const mode = this.props.mode ?? 'add';
     const isEdit = mode === 'edit';
     const kind = (this.state && this.state.kind) || this.props.kind || 'tracked';
-    const jellyfin = { name: 'Jellyfin', url: 'http://192.0.2.10:8096', icon: 'jellyfin', logo: '/_blob/1fcf3885954b14fd811ba7ced290ee78', section: 'Tools', mark: 'JF', bg: '#352C4D', fg: '#BD93F9' };
-    const audiobookshelf = { name: 'Audiobookshelf', url: 'http://192.0.2.10:13378', icon: 'audiobookshelf', logo: '/_blob/afa175a8bb92a6712f4164b402a87362', section: 'Tools', mark: 'AB', bg: '#3B2E1E', fg: '#FFB86C' };
+    const jellyfin = { name: 'Jellyfin', url: 'https://jellyfin.example.lan', direct: 'http://192.0.2.10:8096', icon: 'jellyfin', logo: '/_blob/1fcf3885954b14fd811ba7ced290ee78', section: 'Tools', mark: 'JF', bg: '#352C4D', fg: '#BD93F9' };
+    const audiobookshelf = { name: 'Audiobookshelf', url: 'http://192.0.2.10:13378', direct: '', icon: 'audiobookshelf', logo: '/_blob/afa175a8bb92a6712f4164b402a87362', section: 'Tools', mark: 'AB', bg: '#3B2E1E', fg: '#FFB86C' };
     const svc = mode === 'add' ? audiobookshelf : jellyfin;
     const integ = mode === 'add' ? null : {
       pitch: 'Jellyfin can show what is playing, with a progress bar per stream. It uses the address above.',

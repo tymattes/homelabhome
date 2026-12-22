@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import { dirname, join } from 'node:path';
 import YAML from 'yaml';
 import { slugify } from '../shared/integration.js';
-import { SERVICE_KINDS, type Board, type LayoutInput, type Section, type Service, type ServiceInput, type ServiceKind } from '../shared/types.js';
+import { ADDRESS_DISPLAYS, SERVICE_KINDS, type AddressDisplay, type Board, type LayoutInput, type Section, type Service, type ServiceInput, type ServiceKind } from '../shared/types.js';
 import { SEED_YAML } from './seed.js';
 
 export class BoardError extends Error {}
@@ -25,6 +25,8 @@ export function normaliseUrl(raw: string): string {
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() || undefined : undefined);
 
+const isDisplay = (v: unknown): v is AddressDisplay => ADDRESS_DISPLAYS.includes(v as AddressDisplay);
+
 const isKind = (v: unknown): v is ServiceKind => SERVICE_KINDS.includes(v as ServiceKind);
 
 /**
@@ -35,6 +37,18 @@ const isKind = (v: unknown): v is ServiceKind => SERVICE_KINDS.includes(v as Ser
 export function kindOf(raw: { kind?: unknown; check?: unknown }): ServiceKind {
   if (isKind(raw.kind)) return raw.kind;
   return raw.check === false ? 'external' : 'tracked';
+}
+
+/** A direct address as the file has it. One that isn't an address is left out, not fatal. */
+function directOf(raw: unknown, url: string): string | undefined {
+  const s = str(raw);
+  if (!s) return undefined;
+  try {
+    const direct = normaliseUrl(s);
+    return direct === url ? undefined : direct;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Turn the parsed file into a Board, tolerating the things people write by hand. */
@@ -65,6 +79,8 @@ export function parseBoard(text: string): Board {
       const url = str(s.url);
       if (!sname || !url) continue;
       const svc: Service = { id: idFor(sname), name: sname, url, kind: kindOf(s) };
+      const direct = directOf(s.direct, url);
+      if (direct) svc.direct = direct;
       const icon = str(s.icon);
       if (icon) svc.icon = icon;
       const logo = str(s.logo);
@@ -81,7 +97,8 @@ export function parseBoard(text: string): Board {
     if (existing) existing.services.push(...services);
     else sections.push({ name, ...(columns ? { columns } : {}), ...(lane ? { lane } : {}), services });
   }
-  return { name: str(doc.name) ?? 'HomeLabHome', sections };
+  const addresses = isDisplay(doc.addresses) && doc.addresses !== 'none' ? doc.addresses : undefined;
+  return { name: str(doc.name) ?? 'HomeLabHome', ...(addresses ? { addresses } : {}), sections };
 }
 
 /** The longest board name the settings menu accepts; a hand edit may write a longer one. */
@@ -94,6 +111,7 @@ export const KEEP_SNAPSHOTS = 10;
 export function boardDoc(board: Board) {
   return {
     name: board.name,
+    ...(board.addresses ? { addresses: board.addresses } : {}),
     sections: board.sections
       .filter((s) => s.services.length > 0)
       .map((s) => ({
@@ -103,6 +121,7 @@ export function boardDoc(board: Board) {
         services: s.services.map((v) => ({
           name: v.name,
           url: v.url,
+          ...(v.direct ? { direct: v.direct } : {}),
           ...(v.icon ? { icon: v.icon } : {}),
           ...(v.logo ? { logo: v.logo } : {}),
           // `check: false` stays beside `kind:` so a HomeLabHome from before kinds still
@@ -236,6 +255,15 @@ export class Store extends EventEmitter {
     const legacy = input as ServiceInput & { check?: unknown };
     if (input.kind !== undefined && !isKind(input.kind)) throw new BoardError(`"${String(input.kind)}" is not a kind of service: it is tracked, shut-down or external.`);
     const svc: Service = { id: prev?.id ?? '', name, url: normaliseUrl(input.url ?? ''), kind: input.kind ?? kindOf(legacy) };
+    if (input.direct?.trim()) {
+      let direct: string;
+      try {
+        direct = normaliseUrl(input.direct);
+      } catch {
+        throw new BoardError(`The direct address "${input.direct.trim()}" is not an http:// or https:// address.`);
+      }
+      if (direct !== svc.url) svc.direct = direct;
+    }
     if (input.icon?.trim()) svc.icon = input.icon.trim();
     if (input.logo?.trim()) svc.logo = input.logo.trim();
     if (input.integration?.type) {
@@ -300,6 +328,15 @@ export class Store extends EventEmitter {
     if (n.length > MAX_BOARD_NAME) throw new BoardError(`A name can be at most ${MAX_BOARD_NAME} characters.`);
     const board = this.clone();
     board.name = n;
+    this.save(board);
+  }
+
+  /** Which addresses the tiles write out, from the settings menu: the addresses: line. */
+  showAddresses(display: unknown) {
+    if (!isDisplay(display)) throw new BoardError(`"${String(display)}" is not a choice: it is none, name, direct or both.`);
+    const board = this.clone();
+    if (display === 'none') delete board.addresses;
+    else board.addresses = display;
     this.save(board);
   }
 

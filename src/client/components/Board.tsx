@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { IntegrationDefinition } from '../../shared/integration';
-import type { AppState, SectionView, ServiceKind, ServiceView, Status } from '../../shared/types';
+import { reachOf, shownAddresses, type Addressed } from '../../shared/reach';
+import type { AppState, SectionView, ServiceView, Status } from '../../shared/types';
 import { CARD_GAP, cardWidth, columnsOf, NARROW_COLUMNS, narrowTile, planNarrow, planSections, TILE, TILE_GAP } from '../layout';
 import { arrange, moveTo, withLanes, type Drop } from '../reorder';
 import { useNarrow } from '../useNarrow';
 import { GripIcon } from './icons';
 import { Tile } from './Tile';
 
-export function statusOf(svc: { kind: ServiceKind; url: string }, status: AppState['status']): Status {
-  if (svc.kind !== 'tracked') return svc.kind;
-  return status[svc.url] ?? 'checking';
+export function statusOf(svc: Addressed, status: AppState['status']): Status {
+  return reachOf(svc, status).status;
 }
 
 interface Props {
@@ -206,14 +206,18 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
         >
           {sec.services.map((svc, i) => {
             const integ = svc.integration?.type;
+            const reach = reachOf(svc, state.status);
             return (
               <Tile
                 key={svc.id}
                 serviceId={svc.id}
                 name={svc.name}
-                url={svc.url}
+                url={reach.href}
                 logo={svc.resolvedLogo}
-                status={statusOf(svc, state.status)}
+                status={reach.status}
+                viaDirect={reach.viaDirect}
+                // A phone's tiles are too small to write an address on.
+                addresses={narrow ? undefined : shownAddresses(svc, state.board.addresses)}
                 editing={editing}
                 dragging={dragId === svc.id}
                 integration={integ}

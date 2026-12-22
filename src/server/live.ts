@@ -8,6 +8,9 @@ import { insecureAgent } from './status.js';
 export const moduleFetch = ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
   undiciFetch(input as never, { ...(init as object), dispatcher: insecureAgent } as never)) as unknown as typeof fetch;
 
+/** Where a module reads a service: its direct address when it has one, so a proxy being down doesn't matter. */
+export const liveAddress = (s: { url: string; direct?: string }) => s.direct ?? s.url;
+
 /** What `every` keeps for one service between runs. */
 export type RunCache = Map<string, { at: number; value: unknown }>;
 
@@ -60,7 +63,7 @@ export class LiveRunner extends EventEmitter {
       if (s.kind === 'shut-down') continue;
       const missing = mod.fields.some((f) => f.required && !s.integration!.fields[f.id]);
       if (missing) continue;
-      wanted.set(s.id, { mod, url: s.url, fields: s.integration.fields, key: JSON.stringify([mod.id, s.url, s.integration.fields]) });
+      wanted.set(s.id, { mod, url: liveAddress(s), fields: s.integration.fields, key: JSON.stringify([mod.id, liveAddress(s), s.integration.fields]) });
     }
     for (const [id, t] of this.timers) {
       if (wanted.get(id)?.key !== t.key) {

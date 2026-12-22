@@ -19,8 +19,12 @@ function listen(server: Server | ReturnType<typeof createNetServer>): Promise<nu
 const replying = (status: number) => listen(createServer((_, res) => res.writeHead(status).end('x')));
 
 describe('checkAddress: any HTTP reply is up', () => {
-  it.each([200, 302, 401, 404, 500, 503])('a %i is up', async (status) => {
+  it.each([200, 302, 401, 404, 500])('a %i is up', async (status) => {
     expect(await checkAddress(`http://127.0.0.1:${await replying(status)}/`)).toBe('up');
+  });
+
+  it.each([502, 503, 504])('a %i is a reply too, told apart as a gateway’s', async (status) => {
+    expect(await checkAddress(`http://127.0.0.1:${await replying(status)}/`)).toBe('gateway');
   });
 
   it('accepts a self-signed certificate', async () => {

@@ -8,7 +8,8 @@ export const insecureAgent = new Agent({ connect: { rejectUnauthorized: false } 
 /**
  * One request to the address. Any HTTP reply counts as up, 401 and 500 included, and
  * redirects are not followed (a redirect is a reply). A timeout, a refused connection
- * or an unknown host is "no reply".
+ * or an unknown host is "no reply". A 502, 503 or 504 is told apart, as it is what a proxy
+ * answers for an app it can't reach; shared/reach.ts says when that matters.
  */
 export async function checkAddress(url: string, timeoutMs = 10_000): Promise<CheckResult> {
   try {
@@ -20,7 +21,7 @@ export async function checkAddress(url: string, timeoutMs = 10_000): Promise<Che
       headersTimeout: timeoutMs,
     });
     res.body.destroy();
-    return 'up';
+    return [502, 503, 504].includes(res.statusCode) ? 'gateway' : 'up';
   } catch {
     return 'down';
   }

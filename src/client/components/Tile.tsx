@@ -1,6 +1,7 @@
 import type { DragEvent } from 'react';
 import type { TileSize } from '../../shared/integration';
 import type { LiveData, ResolvedLogo, Status } from '../../shared/types';
+import { hostOf } from '../../shared/reach';
 import { liveViews } from '../integrations';
 import { LiveTile } from './LiveTile';
 import { monogramOf } from '../monogram';
@@ -13,6 +14,10 @@ export interface TileProps {
   url: string;
   logo: ResolvedLogo;
   status: Status;
+  /** Up only at its direct address, which is then what `url` is. */
+  viaDirect?: boolean;
+  /** The addresses to write out, each its own link. */
+  addresses?: string[];
   editing?: boolean;
   dragging?: boolean;
   /** The integration type, and its latest data, when the service is connected. */
@@ -42,7 +47,13 @@ export function Logo({ name, logo, small }: { name: string; logo: ResolvedLogo; 
  * external are not checked, so they get neutral pills rather than a dot: neither may
  * read as up, nor as broken.
  */
-export function StatusMark({ status }: { status: Status }) {
+export function StatusMark({ status, viaDirect }: { status: Status; viaDirect?: boolean }) {
+  if (status === 'up' && viaDirect)
+    return (
+      <span className="kind-pill via" title="Its address isn't answering, so this opens its direct address">
+        via IP
+      </span>
+    );
   if (status === 'up') return <span className="dot up" />;
   if (status === 'checking') return <span className="dot checking" />;
   if (status === 'down') return <span className="no-reply">no reply</span>;
@@ -57,6 +68,22 @@ export function StatusMark({ status }: { status: Status }) {
     <span className="kind-pill external">
       <ExternalIcon />
       external
+    </span>
+  );
+}
+
+/** What a tile's link says of its status. */
+export const stateWords = (status: Status, viaDirect?: boolean) => (viaDirect ? `${WORD[status]} at its direct address` : WORD[status]);
+
+/** The addresses a tile writes out. The tile's own link lies under them. */
+export function Addresses({ name, urls }: { name: string; urls: string[] }) {
+  return (
+    <span className="addresses">
+      {urls.map((u) => (
+        <a key={u} href={u} target="_blank" rel="noreferrer" title={u} aria-label={`Open ${name} at ${hostOf(u)}`}>
+          {hostOf(u)}
+        </a>
+      ))}
     </span>
   );
 }
@@ -95,7 +122,22 @@ export function Tile(p: TileProps) {
     const size = p.liveSize ?? 'small';
     return (
       <div className={`lt-cell ${size}`}>
-        <LiveTile view={view} data={p.live.data} size={size} serviceId={p.serviceId} name={p.name} url={p.url} logo={p.logo} status={p.status} />
+        <LiveTile view={view} data={p.live.data} size={size} serviceId={p.serviceId} name={p.name} url={p.url} logo={p.logo} status={p.status} viaDirect={p.viaDirect} addresses={p.addresses} />
+      </div>
+    );
+  }
+
+  const error = view && p.live && !p.live.ok && <span className="live-error">{p.live.error}</span>;
+
+  // Links can't nest, so with addresses to show the tile's link is laid under them.
+  if (p.addresses?.length) {
+    return (
+      <div className={`tile addressed${TILE_STATE[p.status] ?? ''}`}>
+        <a className="tile-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}`} />
+        <span className="tile-name">{p.name}</span>
+        <Logo name={p.name} logo={p.logo} />
+        {error || <Addresses name={p.name} urls={p.addresses} />}
+        <StatusMark status={p.status} viaDirect={p.viaDirect} />
       </div>
     );
   }
@@ -106,12 +148,12 @@ export function Tile(p: TileProps) {
       href={p.url}
       target="_blank"
       rel="noreferrer"
-      aria-label={`Open ${p.name}, ${WORD[p.status]}`}
+      aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}`}
     >
       <span className="tile-name">{p.name}</span>
       <Logo name={p.name} logo={p.logo} />
-      {view && p.live && !p.live.ok && <span className="live-error">{p.live.error}</span>}
-      <StatusMark status={p.status} />
+      {error}
+      <StatusMark status={p.status} viaDirect={p.viaDirect} />
     </a>
   );
 }

@@ -12,11 +12,11 @@ piece at a time, only when it is missed.
 
 | File | Board |
 |---|---|
-| `V1Board.dc.html` | The board: sections as cards, every service a 1×1 logo tile. Its Edit button (and the `editing` tweak) shows edit mode, and the `moving` tweak draws the cards arranged into two columns, with Hosting / NAS dragged by its header, about to land above Tools; the gear beside it (and the `menu` tweak) opens the settings menu, which for now holds Board (Rename board) and Backup (Download backup, Restore from backup) |
+| `V1Board.dc.html` | The board: sections as cards, every service a 1×1 logo tile. Its Edit button (and the `editing` tweak) shows edit mode, and the `moving` tweak draws the cards arranged into two columns, with Hosting / NAS dragged by its header, about to land above Tools; the gear beside it (and the `menu` tweak) opens the settings menu, which for now holds Board (Rename board, Addresses on tiles) and Backup (Download backup, Restore from backup) |
 | `V1AddService.dc.html` | Add, connect or edit a service, as a window over the dimmed board (`mode` tweak: add — no integration matches; connect — Jellyfin matches and asks for its key; edit — Jellyfin, already connected; `logoList` tweak: the Logo field's list, open; `kind` tweak: tracked, stopped or external, and the preview tile with it) |
 | `V1Restore.dc.html` | Restore from a backup, in the same window (`step` tweak: choose — no file yet; review — what the file holds against the board now, and what it leaves out; refused — not a backup, board untouched) |
 | `V1Rename.dc.html` | Rename the board, in a small window over the dimmed board (`blank` tweak: the name cleared, so Save waits) |
-| `V1Tile.dc.html` | One tile, imported by the boards (`state` tweak, on its own: up, checking, no reply, stopped, external; `compact` tweak: the phone size). On the board, Tailscale is external |
+| `V1Tile.dc.html` | One tile, imported by the boards (`state` tweak, on its own: up, via IP, checking, no reply, stopped, external; `addresses` tweak: both written out; `compact` tweak: the phone size). On the board, Tailscale is external |
 | `V1Mobile.dc.html` | The board on a phone, 390×844: one column of cards, tiles three across, Add and the gear in a compact top bar (`menu` tweak: the settings menu, open) |
 | `V1MobileAdd.dc.html` | Add, connect or edit a service on a phone: the window as a sheet that fills the screen (`mode` and `kind` tweaks, as on the wide window) |
 
@@ -40,6 +40,23 @@ piece at a time, only when it is missed.
   `check: false` so an older HomeLabHome still leaves them unchecked. A file or backup
   from before kinds, with only `check: false`, reads as external, which is what the old
   checkbox told you to turn it off for.
+- **A service can have a direct address beside its address** (2026-12-21). Behind a reverse
+  proxy one address answers for two things: with the proxy down every tile read "no
+  reply" while the apps were fine, and with an app down the proxy's 502 counted as up. So
+  a tracked service may add the app's own IP and port (`direct:` in `services.yaml`), and
+  both are checked. The direct one decides up or "no reply". The name only decides what a
+  click opens: if it gives no reply, or a 502, 503 or 504 the app itself doesn't give, the
+  tile keeps its green dot in a grey "via IP" pill and opens the direct address. The name
+  stays first because sign-ins and certificates belong to it. It is typed, not found: DNS
+  for the name only leads to the proxy. Live data reads the direct address.
+- **One cause is said once.** When two or more services, and at least half of those that
+  could tell, answer only at their direct address, an amber line under the top bar says
+  the reverse proxy or DNS looks down and how many tiles are affected (`proxyDown` tweak).
+  It names both, since from here they look the same.
+- **Tiles can write their addresses out**, off by default: none, the name, the IP or both,
+  for the whole board, under Board in the gear's menu (`addresses:`). Each is a link of its
+  own, so either way in is one click. The logo shrinks to make room, and the name is one
+  line. A phone's tiles are too small for it, so they never do, and its menu leaves it out.
 - **Up is a quiet green dot. Anything else says so in words** ("no reply"), with a red
   ring on the tile. This loosens the "status is never colour alone" rule for the one
   state you see 20 times over, and keeps it for the state that matters.
@@ -59,7 +76,7 @@ piece at a time, only when it is missed.
 - **Sections are cards**, laid out in columns: Network and Home Automation
   side by side over Hosting / NAS, with Tools beside them. They are data: a service
   picks its section, and a new section name makes a new card.
-- **Add and edit are one small form**: name, address, logo, section, and what it is
+- **Add and edit are one small form**: name, address, direct address, logo, section, and what it is
   (tracked, stopped or external). Edit on the board turns each tile into a handle you drag to reorder and
   click to edit. There is no settings page and no first-run wizard; an empty board
   shows Add service.
@@ -152,7 +169,7 @@ Each module declares four things:
 Rules that hold for every module:
 
 - **The address is shared.** A module never asks for the address again; it reads the
-  one the tile opens. A field may override it only where the API lives elsewhere.
+  one the tile opens, or the direct address when there is one. A field may override it only where the API lives elsewhere.
 - **Secrets stay on the server.** A `secret` field is written once, never sent back to
   the browser, and shown as *Saved*. The browser never calls a service's API; the
   container does, and hands the browser only what the tile draws.

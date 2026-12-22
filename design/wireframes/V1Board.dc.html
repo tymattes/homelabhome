@@ -56,6 +56,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
             </span>
           </a>
           </div>
+          <!-- which addresses the tiles write out. the menu stays open, so the tiles can be seen changing -->
+          <div role="group" aria-labelledby="v1-menu-addresses" style="padding: 9px 10px; display: flex; flex-direction: column; gap: 8px">
+            <span id="v1-menu-addresses" style="font-size: 13.5px; font-weight: 500">Addresses on tiles</span>
+            <div style="display: flex; gap: 2px; padding: 3px; background: #21222C; border-radius: 9px">
+              <sc-for list="{{addressChoices}}" as="c" hint-placeholder-count="4">
+                <button type="button" role="menuitemradio" aria-checked="{{c.on}}" onClick="{{c.pick}}" style="flex: 1; height: 28px; border-radius: 7px; font-size: 12.5px; font-weight: {{c.weight}}; background: {{c.bg}}; color: {{c.fg}}">{{c.label}}</button>
+              </sc-for>
+            </div>
+          </div>
           <div role="separator" style="height: 1.5px; margin: 4px 6px; background: #424450"></div>
           <span id="v1-menu-backup" style="padding: 6px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #C6CBE3">Backup</span>
           <div role="group" aria-labelledby="v1-menu-backup" style="display: flex; flex-direction: column; gap: 2px">
@@ -78,6 +87,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
       </sc-if>
     </div>
   </div>
+
+  <!-- the proxyDown tweak: several services answer only at their direct address, so the one likely cause is said once -->
+  <sc-if value="{{proxyDown}}" hint-placeholder-val="{{ false }}">
+    <p role="status" style="margin: 0; flex-shrink: 0; padding: 10px 28px; background: #3B2E1E; font-size: 13px; line-height: 1.45; text-align: center"><strong style="color: #FFB86C; font-weight: 600">Your reverse proxy or DNS looks down.</strong> {{viaCount}} services are up but not answering at their usual address, so their tiles open the direct one.</p>
+  </sc-if>
 
   <!-- the board: sections as cards, laid out in columns. until cards are dragged, the columns are worked out -->
   <sc-if value="{{notMoving}}" hint-placeholder-val="{{ true }}">
@@ -191,7 +205,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"editing":{"editor":"boolean","default":false},"menu":{"editor":"boolean","default":false},"moving":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"editing":{"editor":"boolean","default":false},"menu":{"editor":"boolean","default":false},"moving":{"editor":"boolean","default":false},"proxyDown":{"editor":"boolean","default":false},"addresses":{"editor":"enum","options":["none","name","direct","both"],"default":"none"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     // the moving tweak: edit mode with Hosting / NAS dragged by its header, about to land before Network
@@ -199,6 +213,25 @@ class Component extends DCLogic {
     const editing = moving || ((this.state && this.state.editing != null) ? this.state.editing : (this.props.editing ?? false));
     // the menu tweak opens the settings menu under the gear: Board (Rename board) and Backup (Download backup, Restore from backup)
     const menuOpen = (this.state && this.state.menu != null) ? this.state.menu : (this.props.menu ?? false);
+    // the proxyDown tweak: every name fails while the apps answer at their direct addresses
+    const proxyDown = !!(this.props.proxyDown ?? false);
+    // the addresses tweak, or the menu's choice: what each tile writes out
+    const show = (this.state && this.state.addresses) || this.props.addresses || 'none';
+    const addressChoices = [['none', 'None'], ['name', 'Name'], ['direct', 'IP'], ['both', 'Both']].map(([id, label]) => ({
+      label, on: id === show, bg: id === show ? '#BD93F9' : 'transparent', fg: id === show ? '#21222C' : '#C6CBE3', weight: id === show ? '600' : '400', pick: () => this.setState({ addresses: id })
+    }));
+    // a service behind the proxy has a name and a direct address; here the names are made from the icon's
+    const written = (icon, url, state) => {
+      const host = url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      const isIp = /^\d/.test(host);
+      const name = isIp && icon ? icon + '.example.lan' : host;
+      const direct = isIp ? host : '';
+      if (show === 'none') return [];
+      if (show === 'name') return [name];
+      if (show === 'direct') return direct ? [direct] : [];
+      return direct && direct !== name ? [name, direct] : [name];
+    };
+    let viaCount = 0;
     // the monogram a tile falls back to when no logo is found
     const tint = {
       cyan:   { bg: '#1E3B44', fg: '#8BE9FD' },
@@ -213,10 +246,15 @@ class Component extends DCLogic {
     // each service's logo, by icon name: dashboard-icons, or the app's own icon where the set has none
     const logos = { 'unifi': '/_blob/5a23f3cac0d9e2ac516f27acb6486cc5', 'tailscale': '/_blob/026bcb6d8c75619167ae60043352e6f6', 'pi-hole': '/_blob/79bc6e0684be586e068f42cc4635a4c7', 'adguard-home': '/_blob/54ff2280741dfb5bd93f51b761aaa588', 'home-assistant': '/_blob/ef2ecad3972497929b50d1f860877a14', 'node-red': '/_blob/80a2f18c6d2835d6c274b4ab31357fe8', 'zigbee2mqtt': '/_blob/71bb61c523c07d1453265ba2788f6f19', 'uptime-kuma': '/_blob/587c4d76d1a6385d2423ac47d1312018', 'truenas': '/_blob/948f889b946339333ba61b9b059add82', 'portainer': '/_blob/b16ace619d61b3ca7c11a81d00965cae', 'syncthing': '/_blob/766390d94e019f7291f3eba159ae15fb', 'jellyfin': '/_blob/1fcf3885954b14fd811ba7ced290ee78', 'immich': '/_blob/8c43deb1f1e73cef86cedf35ddece452', 'paperless-ngx': '/_blob/ddd5386afc551c1d6a9b79bcf9ed7f73', 'gitea': '/_blob/59cd6cec83a48decb68d5e90b70f2f7d', 'grafana': '/_blob/0e93764a291f3aaec9df2af0a2135350', 'audiobookshelf': '/_blob/afa175a8bb92a6712f4164b402a87362', 'freshrss': '/_blob/07b21485288128ef401659cf394675e5', 'vaultwarden': '/_blob/d5a40becfece0b7b4bc890ceda0580fd', 'speedtest-tracker': '/_blob/954f88d015d3ac29c3bfe47a1cebeb46', 'it-tools': '/_blob/b287536859b26365e2586015a4d4539d' };
     // state: up | down | checking (first check not back yet) — tracked services; shut-down | external — never checked
-    const t = (mark, name, icon, url, hue, state) => ({
+    const t = (mark, name, icon, url, hue, given) => {
+      const state = proxyDown && given === 'up' ? 'via' : given;
+      if (state === 'via') viaCount += 1;
+      return {
       mark, name, icon, url, logo: logos[icon] || '', bg: tint[hue].bg, fg: tint[hue].fg,
-      up: state === 'up', down: state === 'down', checking: state === 'checking', shutDown: state === 'shut-down', external: state === 'external'
-    });
+      up: state === 'up', down: state === 'down', checking: state === 'checking', shutDown: state === 'shut-down', external: state === 'external',
+      via: state === 'via', addresses: written(icon, url, state)
+    };
+    };
     // until cards are dragged, section order is the order in services.yaml, read down then across, and the columns are worked out from it.
     // once dragged, each section keeps its column (lane: in services.yaml), and each column is a plain stack
     const sec = (name, tiles) => {
@@ -232,6 +270,7 @@ class Component extends DCLogic {
     return (function (vals) {
       const all = [...vals.leftTop, ...vals.leftBottom, ...vals.right];
       const by = (n) => all.find((s) => s.name === n);
+      vals.viaCount = String(viaCount);
       vals.lanes = [{ secs: [by('Network'), by('Home Automation')] }, { secs: [by('Tools'), by('Hosting / NAS')] }];
       return vals;
     })({
@@ -239,6 +278,8 @@ class Component extends DCLogic {
       notEditing: !editing,
       moving,
       notMoving: !moving,
+      proxyDown,
+      addressChoices,
       toggleEdit: () => this.setState({ editing: !editing }),
       editLabel: editing ? 'Done' : 'Edit',
       editBg: editing ? '#BD93F9' : '#282A36',

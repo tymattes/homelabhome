@@ -50,3 +50,14 @@ export function count(n: number): string {
 export function moreLabel(total: number, shown: number): string | null {
   return total > shown ? `+${total - shown} more` : null;
 }
+
+/** 20229475534438 → "18.4 TiB", in the units TrueNAS and most tools count in. */
+export function bytes(n: number): string {
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024;
+    i++;
+  }
+  return `${i && n < 100 ? Number(n.toFixed(1)) : Math.round(n)} ${units[i]}`;
+}

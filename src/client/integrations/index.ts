@@ -1,6 +1,7 @@
 import { jellyfinView } from './jellyfin';
 import { piholeView } from './pihole';
 import { portainerView } from './portainer';
+import { truenasView } from './truenas';
 import type { LiveView } from './types';
 
 export type { LiveView, LiveViewProps } from './types';
@@ -13,4 +14,5 @@ export const liveViews: Record<string, LiveView<unknown>> = {
   jellyfin: jellyfinView,
   pihole: piholeView,
   portainer: portainerView,
+  truenas: truenasView,
 };

@@ -33,9 +33,10 @@ covered twice.
 - **Tile sizes to pick from.** The earliest catalogue had a shape for each kind of data (big
   state, proportion, two-way flow, …). The next offered every integration in two sizes. Now each
   has the one its data fills.
-- **Large tiles for Jellyfin and Portainer.** Jellyfin's posters and devices moved to the panel.
+- **Large tiles for Jellyfin, Portainer and TrueNAS.** Jellyfin's posters and devices moved to the panel.
   Portainer's was drawn large twice: with the containers' states it was half empty, and filling
-  it took old news.
+  it took old news. TrueNAS's had meters for the processor, memory and pool; without the first two
+  it fits a small one.
 - **A grid of 6 columns and 88px rows, 12px apart.** Tiles are now square, and sized to the window.
 
 ## Plans from before v1, not built
@@ -120,7 +121,7 @@ dragging a tile only changes where it sits.
 
 ## Which apps next: integrations by build order
 
-Jellyfin, Pi-hole and Portainer are built. The tiers say which apps are worth a live tile, how each is reached and what to build
+Jellyfin, Pi-hole, Portainer and TrueNAS are built. The tiers say which apps are worth a live tile, how each is reached and what to build
 first. The **Probe** column is **illustrative**: it shows the kinds of answer a probe
 gets (a version, a key wanted, a refusal, no reply) against the demo board's made-up
 addresses, and is not a result from any real network. Probe your own services before

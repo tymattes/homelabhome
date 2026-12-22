@@ -74,6 +74,12 @@ What `ctx` gives a module:
   thrown already in words ("key refused", "no reply", "not found: /api/x",
   "answered 500 to /api/x"), and the tile shows it as "can't read My App: key refused".
   Throw `IntegrationError` for your own.
+- `ctx.socket(path)`: a WebSocket that carries JSON, for an app with no HTTP API to poll, with the
+  same certificates, timeout and words. `socket.ask(message, isAnswer)` sends a message and gives
+  the first one back that `isAnswer` says yes to. Keep it with `every(key, Infinity, …)`, close it
+  in `close`, and look at `socket.open` before using it again: it never reconnects by itself.
+  TrueNAS is the example. Ask something with `ctx.json` first: that says why there is no
+  connection ("connection refused"), and a WebSocket doesn't.
 - `ctx.every(key, seconds, fn)`: run `fn` at most every `seconds` for this service and
   reuse the last answer in between. Use it for what changes slowly (counts, versions,
   recently played) so the fast part of the fetch stays cheap.
@@ -100,6 +106,10 @@ Optional parts:
 - `apiBase(address)`: where the API lives, when the tile opens somewhere else (Jellyfin
   opens `…/web/`; its API is the part before). The default is the address without its
   query or fragment.
+- `secure: true`: the key must not travel in the clear. Everything on `ctx` then goes over HTTPS:
+  `http://192.0.2.10` is asked at `https://192.0.2.10`, and an `http://` address with a port of
+  its own is refused ("needs an https:// address"). `detect` still uses the address as it is, since
+  it sends no key. (`ctx.fetch` and `ctx.address` are left as they are: don't send a key with them.)
 - `image(ctx, ref)`: an image the tile shows. Put a `ref` (an item id) in the data; the
   page loads `/api/live/<service>/image/<ref>`, and the server calls `image`. Check
   `ref` strictly and refuse anything else.
@@ -157,7 +167,8 @@ expect(svc.requests[0].headers['x-api-key']).toBe('k');
 
 Cover: `detect` saying yes to the app and no to another, and `test` refusing another; the test connection and the key header; "key refused" on a 401; the data shape
 from a realistic answer; what `every` keeps; that the tile still draws when the extras
-fail; `image` refusing a bad ref; the view's `summary` and `more`.
+fail; `image` refusing a bad ref; the view's `summary` and `more`. For an app on a WebSocket, or one
+that needs HTTPS, `test/helpers/fake-socket-service.ts` is the fake.
 
 ## 5. The design
 

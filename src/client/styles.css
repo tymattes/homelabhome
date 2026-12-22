@@ -385,7 +385,11 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .tile.dragging { opacity: 0.35; }
 .tile .grip { position: absolute; left: 8px; bottom: 8px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
 .tile .pen { position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 8px; background: var(--primary-tint); display: flex; align-items: center; justify-content: center; }
-.live-error { position: absolute; left: 10px; right: 10px; bottom: 32px; font-size: 11px; color: var(--muted); }
+.live-error { position: absolute; left: 10px; right: 10px; bottom: 32px; font-size: 11px; line-height: 14px; color: var(--muted); }
+/* The words need the room the logo has: it shrinks for them, and on a small tile it goes. */
+.tile:has(.live-error) :is(.tile-logo, .monogram) { width: 42px; height: 42px; }
+.board.compact .tile:has(.live-error) :is(.tile-logo, .monogram) { display: none; }
+.board.compact .live-error { left: 5px; right: 5px; bottom: 26px; font-size: 10.5px; line-height: 13px; }
 
 /* ---------------------------------------------------------------- an enriched tile (LiveTile, and docs/integrations.md) */
 
@@ -561,6 +565,58 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .pt-item span.warn, .pt-sum .warn { color: var(--warn); }
 .pt-item span.bad { color: var(--bad-text); }
 .pt-sum { font-size: 11px; }
+
+/* TrueNAS (src/client/integrations/truenas.tsx) */
+.tn-tile { flex-grow: 1; min-height: 0; container: truenas / size; display: flex; flex-direction: column; gap: 4px; }
+.tn-rows { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; }
+.tn-row { display: flex; align-items: center; gap: 7px; min-width: 0; line-height: 18px; }
+.tn-name { font-size: 12.5px; font-weight: 500; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tn-name.alone { flex: 1 1 0; }
+/* takes only the room the name leaves */
+.tn-detail { flex: 1 1 0; min-width: 0; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tn-end { flex-shrink: 0; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.tn-why { flex-shrink: 0; font-size: 11px; font-weight: 500; line-height: 18px; padding: 0 7px; border-radius: 6px; white-space: nowrap; }
+.tn-why.warn { background: var(--warn-tint); color: var(--warn); }
+.tn-why.bad { background: var(--bad-tint); color: var(--bad-text); }
+.tn-pool { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tn-bar { height: 4px; border-radius: 2px; background: var(--divider); overflow: hidden; flex-shrink: 0; }
+.tn-bar div { height: 100%; border-radius: 2px; background: var(--primary); }
+.tn-bar.warn div { background: var(--warn); }
+.tn-foot { display: flex; align-items: center; gap: 9px; height: 14px; flex-shrink: 0; padding-right: 18px; }
+.lt.pill .tn-foot { padding-right: 76px; }
+.lt.via .tn-foot { padding-right: 104px; }
+.tn-foot .lt-more { height: 20px; margin: -3px 0; border-radius: 6px; font-size: 11px; }
+.tn-up { flex: 1 1 0; min-width: 0; text-align: right; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tn-low { display: none; }
+/* too low for three rows, or for bars: two, and the button counts the rest */
+@container truenas (max-height: 74px) {
+  .tn-rows > :nth-child(n + 3), .tn-high { display: none; }
+  .tn-low { display: inline; }
+  .tn-row, .tn-why { line-height: 16px; }
+  /* a pill in the corner would cover the end of the second bar */
+  .lt:is(.pill, .via) .tn-rows:has(> .tn-pool + .tn-pool) .tn-bar { display: none; }
+}
+/* the pill leaves no room for a whole uptime */
+/* The bars stay while they fit: two down to 66px, and one pool's down to 60px. */
+@container truenas (max-height: 65px) {
+  .tn-rows:has(> .tn-pool + .tn-pool) .tn-bar { display: none; }
+}
+@container truenas (max-height: 59px) {
+  .tn-rows .tn-bar { display: none; }
+}
+@container truenas (max-width: 300px) {
+  .lt.pill .tn-up { display: none; }
+}
+.tn-panel, .tn-panel section { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+.tn-panel > * + section { padding-top: 11px; border-top: 1px solid var(--border); }
+.tn-panel h3 { font-family: var(--sans); font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.tn-panel .tn-detail, .tn-sum { color: var(--text-2); }
+.tn-panel .tn-bar { background: var(--card); }
+.tn-sum, .tn-disk { font-size: 11px; line-height: 15px; }
+.tn-disk.warn { color: var(--warn); }
+.tn-disk.bad { color: var(--bad-text); }
+.tn-alert { display: flex; align-items: flex-start; gap: 9px; }
+.tn-alert div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; line-height: 17px; overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- a window over the dimmed board (V1AddService, V1Restore) */
 
@@ -776,6 +832,8 @@ select.input { padding: 0 10px; font-size: 14px; }
   .board .tile { height: 100%; padding: 8px 7px 7px; gap: 5px; border-radius: 12px; }
   .board .tile-name { font-size: 12px; line-height: 1.2; }
   .board .tile-logo, .board .monogram { width: 40px; height: 40px; }
+  .board .tile:has(.live-error) :is(.tile-logo, .monogram) { display: none; }
+  .board .live-error { left: 5px; right: 5px; bottom: 27px; font-size: 10.5px; line-height: 13px; }
   .board .monogram { border-radius: 11px; font-size: 15px; }
   .board .dot { right: 9px; bottom: 9px; }
   .board .no-reply, .board .kind-pill { right: 6px; bottom: 6px; height: 18px; padding: 0 6px; }
@@ -793,8 +851,8 @@ select.input { padding: 0 10px; font-size: 14px; }
   .lt-more { height: 32px; }
   .ph-foot .lt-more { height: 24px; }
   /* two rows leave it no more height than on a wide board, so only what a finger can hit is larger */
-  .pt-foot .lt-more { position: relative; height: 20px; }
-  .pt-foot .lt-more::after { content: ''; position: absolute; inset: -10px -8px -8px; }
+  .pt-foot .lt-more, .tn-foot .lt-more { position: relative; height: 20px; }
+  .pt-foot .lt-more::after, .tn-foot .lt-more::after { content: ''; position: absolute; inset: -10px -8px -8px; }
   .jf-last .lt-more { height: 24px; }
   /* the panel is a sheet over most of the screen, so here the board behind it is dimmed */
   .expand-scrim { background: var(--scrim-sheet); }

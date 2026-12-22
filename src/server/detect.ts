@@ -105,7 +105,7 @@ export class AppDetector extends EventEmitter {
         try {
           if (!detect.page && !detect.ask) return false;
           if (detect.page && !detect.page(page)) return false;
-          return detect.ask ? await detect.ask(contextFor(address, {}, m)) : true;
+          return detect.ask ? await detect.ask(contextFor(address, {}, { apiBase: m.apiBase })) : true;
         } catch (e) {
           return e instanceof IntegrationError && e.temporary ? undefined : false;
         }

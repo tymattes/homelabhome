@@ -139,7 +139,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     for (const f of mod.fields) {
       const v = String(typed[f.id] ?? '').trim();
       if (!v && !known && f.kind === 'secret' && saved[f.id]) {
-        throw new BoardError(`The saved ${f.label} only goes to the address it was saved for. Enter it again for this one.`);
+        throw new BoardError(`New address: enter the ${f.label} again.`);
       }
       const value = v || (known ? saved[f.id] : '');
       if (value) out[f.id] = value;

@@ -245,12 +245,12 @@ describe('saving a connection', () => {
     sent.length = 0;
 
     const elsewhere = 'http://203.0.113.9:8096';
-    expect(await testAt(elsewhere)).toMatchObject({ ok: false, error: expect.stringMatching(/API key only goes to the address it was saved for/) });
+    expect(await testAt(elsewhere)).toMatchObject({ ok: false, error: 'New address: enter the API key again.' });
     // A stopped service is saved without a test, so it has to be refused there too.
     for (const kind of ['tracked', 'shut-down', 'external']) {
       const res = await send('PUT', '/api/services/jellyfin', body('', { ...saved, kind, direct: elsewhere }));
       expect(res.status).toBe(400);
-      expect((await res.json()).error).toMatch(/^Not saved\. .*Enter it again/);
+      expect((await res.json()).error).toBe('Not saved. New address: enter the API key again.');
     }
     expect(sent).toEqual([]);
     expect(store.find('jellyfin')?.service).toMatchObject({ url: main, direct: second });

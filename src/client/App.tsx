@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
 import { namesDown } from '../shared/reach';
 import type { AppState, SectionView, ServiceView } from '../shared/types';
@@ -12,6 +12,7 @@ import { RenameWindow } from './components/RenameWindow';
 import { RestoreWindow } from './components/RestoreWindow';
 import { ServiceForm } from './components/ServiceForm';
 import { ViewSwitch } from './components/ViewSwitch';
+import { layoutOf, rebase } from './reorder';
 import { useNarrow } from './useNarrow';
 import { savedView, saveView, type View } from './view';
 
@@ -53,13 +54,46 @@ export function App() {
     if (state) document.title = state.board.name;
   }, [state?.board.name]);
 
-  const reorder = useCallback(
-    (sections: SectionView[]) => {
-      setProblem(null);
-      api.layout({ sections: sections.map((s) => ({ name: s.name, ids: s.services.map((v) => v.id), lane: s.lane })) }).then(setState, (e) => setProblem(e.message));
-    },
-    [setState],
+  // Edit mode's moves are kept here until Done writes them; Cancel forgets them. `base` is
+  // the saved board they were made on, so a change saved meanwhile can be told from a move.
+  const [moves, setMoves] = useState<{ base: SectionView[]; sections: SectionView[] } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const arranged = useMemo<AppState | null>(
+    () => (state && moves ? { ...state, board: { ...state.board, sections: rebase(moves.sections, moves.base, state.board.sections) } } : state),
+    [state, moves],
   );
+  const unsaved = !!moves && JSON.stringify(layoutOf(arranged!.board.sections)) !== JSON.stringify(layoutOf(state!.board.sections));
+
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
+
+  const stopEditing = () => {
+    setMoves(null);
+    setProblem(null);
+    setEditing(false);
+    document.getElementById('settings-button')?.focus();
+  };
+
+  const finishEditing = async () => {
+    if (unsaved) {
+      setSaving(true);
+      setProblem(null);
+      try {
+        setState(await api.layout({ sections: layoutOf(arranged!.board.sections) }));
+      } catch (e) {
+        // Still in edit mode, with the moves kept, to try again or cancel.
+        setProblem(`Your moves aren't saved. ${(e as Error).message}`);
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
+    stopEditing();
+  };
 
   const close = useCallback(() => setForm(null), []);
 
@@ -103,14 +137,10 @@ export function App() {
               <PlusIcon />
               Add service
             </button>
-            <button
-              type="button"
-              className="btn btn-done"
-              onClick={() => {
-                setEditing(false);
-                document.getElementById('settings-button')?.focus();
-              }}
-            >
+            <button type="button" className="btn btn-cancel" disabled={saving} title="Leave edit mode and put moved tiles and sections back" onClick={stopEditing}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-done" disabled={saving} onClick={finishEditing}>
               Done
             </button>
           </>
@@ -126,10 +156,7 @@ export function App() {
           onEditBoard={narrow || empty || editing ? undefined : () => setEditing(true)}
           onRename={() => setForm({ mode: 'rename' })}
           onHosts={() => setForm({ mode: 'hosts', start: { mode: 'list' } })}
-          onRestore={() => {
-            setEditing(false);
-            setForm({ mode: 'restore' });
-          }}
+          onRestore={() => setForm({ mode: 'restore' })}
         />
       </header>
 
@@ -170,10 +197,20 @@ export function App() {
           onEditHost={(name) => setForm({ mode: 'hosts', start: { mode: 'edit', name } })}
         />
       ) : (
-        <Board state={state} editing={editing} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={reorder} />
+        <Board state={editing ? arranged! : state} editing={editing} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={(sections) => setMoves({ base: state.board.sections, sections })} />
       )}
 
-      {form?.mode === 'restore' && <RestoreWindow onClose={close} onRestored={setState} />}
+      {form?.mode === 'restore' && (
+        <RestoreWindow
+          onClose={close}
+          onRestored={(s) => {
+            // Another board: moves made on the old one mean nothing on it.
+            setMoves(null);
+            setEditing(false);
+            setState(s);
+          }}
+        />
+      )}
 
       {form?.mode === 'rename' && <RenameWindow name={state.board.name} onClose={close} onRenamed={setState} />}
 

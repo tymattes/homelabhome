@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrange, moveTo, withLanes } from '../src/client/reorder';
+import { arrange, layoutOf, moveTo, rebase, withLanes } from '../src/client/reorder';
 import { parseBoard } from '../src/server/store';
 import { SEED_YAML } from '../src/server/seed';
 
@@ -61,5 +61,45 @@ describe('moving a tile (unchanged by section moves)', () => {
     expect(across[0].services.map((v) => v.id)).not.toContain('tailscale');
     expect(across[3].services.at(-1)!.id).toBe('tailscale');
     expect(across.map((x) => x.name)).toEqual(s.map((x) => x.name));
+  });
+});
+
+describe('unsaved moves over a board that changed meanwhile', () => {
+  const svc = (id: string, name = id) => ({ id, name, url: `http://${name}.example.lan` });
+  type Sec = { name: string; lane?: number; services: ReturnType<typeof svc>[] };
+  const base: Sec[] = [
+    { name: 'A', services: [svc('one'), svc('two')] },
+    { name: 'B', services: [svc('three')] },
+  ];
+  const moved = moveTo(base, 'one', 'B', 0);
+  const names = (s: Sec[]) => s.map((x) => [x.name, x.services.map((v) => v.name)]);
+
+  it('are kept as they are when nothing changed', () => {
+    expect(layoutOf(rebase(moved, base, structuredClone(base)))).toEqual(layoutOf(moved));
+  });
+
+  it('keep a renamed service where it was moved, with its new id', () => {
+    const now = structuredClone(base);
+    now[0].services[0] = { ...now[0].services[0], id: 'uno', name: 'uno' };
+    expect(layoutOf(rebase(moved, base, now))[1].ids).toEqual(['uno', 'three']);
+  });
+
+  it('take in added services and sections, and leave out removed ones', () => {
+    const now: Sec[] = [{ name: 'A', services: [svc('one'), svc('two'), svc('four')] }, { name: 'C', services: [svc('five')] }];
+    expect(names(rebase(moved, base, now))).toEqual([['A', ['two', 'four']], ['B', ['one']], ['C', ['five']]]);
+  });
+
+  it('follow a section picked in the form', () => {
+    const now: Sec[] = [{ name: 'A', services: [svc('one')] }, { name: 'B', services: [svc('three'), svc('two')] }];
+    expect(names(rebase(moved, base, now))).toEqual([['A', []], ['B', ['one', 'three', 'two']]]);
+  });
+
+  it('tell two services of one name apart by address', () => {
+    const a = { id: 'dns', name: 'dns', url: 'http://a.example.lan' };
+    const b = { id: 'dns-2', name: 'dns', url: 'http://b.example.lan' };
+    const from: Sec[] = [{ name: 'A', services: [a, b] }];
+    // Saved the other way round elsewhere, so the ids have swapped.
+    const now: Sec[] = [{ name: 'A', services: [{ ...b, id: 'dns' }, { ...a, id: 'dns-2' }] }];
+    expect(rebase(from, from, now)[0].services.map((v) => v.url)).toEqual([a.url, b.url]);
   });
 });

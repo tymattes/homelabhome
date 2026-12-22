@@ -105,6 +105,10 @@ piece at a time, only when it is missed.
   Dragging is the only way to move a card: header buttons to step one place were tried
   and dropped (2026-12-18), as was keeping only the order with the columns always
   worked out, which left wide screens with every card in a row along the top.
+- **Moves are saved by Done and dropped by Cancel** (2026-12-21). Dragging tiles and
+  sections changes only the page until Done writes it, and closing the page with moves
+  unsaved asks first. Cancel does not undo what a form's own Save wrote, such as a new
+  or renamed service.
 - **A window floats over the board, which stays in sight, dimmed.** The add/edit form
   and the restore window are centred over it; the page behind does not scroll, and a
   window taller than the screen scrolls inside itself between its heading and its
@@ -115,7 +119,7 @@ piece at a time, only when it is missed.
   (2026-12-21). This is deliberate and replaces v1's Add and Edit buttons: both are
   occasional, while the switch is used every day and needed the room. They are now the
   first two items in the gear's menu. In edit mode the bar also shows a hint, Add
-  service and Done, since that is when they are wanted. An empty board keeps its large
+  service, Cancel and Done, since that is when they are wanted. An empty board keeps its large
   Add service button.
 - **Settings live behind the gear: for now Board and Backup.** It
   opens a small menu, not a page, so "no settings page" still holds for v1. Under Add

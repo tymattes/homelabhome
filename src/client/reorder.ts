@@ -67,3 +67,55 @@ export function withLanes<T extends { name: string; lane?: number }>(sections: T
   const rest = sections.filter((s) => !lanes.some((l) => l.includes(s.name))).map((s) => ({ ...s, lane: lanes.length || 1 }));
   return [...placed, ...rest];
 }
+
+interface Placed extends Movable<{ id: string; name: string; url: string }> {
+  lane?: number;
+}
+
+/** What the server is sent to save an arrangement. */
+export const layoutOf = (sections: Placed[]) => sections.map((s) => ({ name: s.name, ids: s.services.map((v) => v.id), lane: s.lane }));
+
+/**
+ * An arrangement not saved yet, `moved` from `base`, over the board as saved `now`: a
+ * service added, changed or removed meanwhile is, and the rest stay where they were moved.
+ * A service whose saved section changed goes to the new one. Services are matched by name
+ * and address, as an id follows the name and, between two of a name, the order.
+ */
+export function rebase<T extends Placed>(moved: T[], base: T[], now: T[]): T[] {
+  type S = T['services'][number];
+  const flat = (sections: T[]) => sections.flatMap((s) => s.services.map((svc) => ({ svc: svc as S, section: s.name })));
+  const left = flat(now);
+  const found = new Map<string, (typeof left)[number]>();
+  const before = flat(base);
+  const tests: ((a: S, b: S) => boolean)[] = [(a, b) => a.name === b.name && a.url === b.url, (a, b) => a.name === b.name, (a, b) => a.url === b.url];
+  for (const same of tests) {
+    for (const { svc, section } of before) {
+      if (found.has(svc.id)) continue;
+      // Of two that match alike, the one still in the same section.
+      const matches = left.filter((l) => same(svc, l.svc));
+      const match = matches.find((l) => l.section === section) ?? matches[0];
+      if (!match) continue;
+      found.set(svc.id, match);
+      left.splice(left.indexOf(match), 1);
+    }
+  }
+  const was = new Map(before.map((b) => [b.svc.id, b.section]));
+  const out = moved.map((s) => ({
+    ...(now.find((n) => n.name === s.name) ?? s),
+    lane: s.lane,
+    services: s.services.flatMap((v) => {
+      const f = found.get(v.id);
+      if (!f) return [];
+      if (f.section === was.get(v.id) || f.section === s.name) return [f.svc];
+      left.push(f);
+      return [];
+    }),
+  }));
+  for (const { svc, section } of left) {
+    const target = out.find((s) => s.name === section);
+    if (target) target.services.push(svc);
+    else out.push({ ...now.find((s) => s.name === section)!, lane: undefined, services: [svc] });
+  }
+  // A section emptied by moves stays, to drop tiles back into; one gone from the board goes.
+  return out.filter((s) => s.services.length || now.some((n) => n.name === s.name));
+}

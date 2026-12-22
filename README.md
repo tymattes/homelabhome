@@ -27,7 +27,8 @@ Logos are cached next to it in `/data/logos`. Unless you give it your own board 
 (`192.0.2.x`, `*.example.lan`), so none of them answer and most dots read "no reply".
 
 The gear at the right of the top bar holds everything occasional: add a service, edit the
-board (drag tiles and sections, click a tile to change it), rename the board, manage its
+board (drag tiles and sections, then Done to keep the moves or Cancel to drop them; click a
+tile to change it), rename the board, manage its
 hosts, choose which addresses the tiles write out (none, the name, the IP or both), and
 Backup, which downloads the whole board as one JSON file (services, hosts, integration
 keys and uploaded logos, so keep it somewhere safe) and restores one. A restore shows what

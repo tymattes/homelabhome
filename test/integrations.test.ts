@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/server/app';
 import { AppDetector } from '../src/server/detect';
 import { IntegrationError } from '../src/server/integrations/types';
@@ -115,12 +115,11 @@ describe('finding the app at an address', () => {
     const d = new AppDetector([mod('app', { page: (p) => p.html.includes('app') })], undefined, 20);
     d.sync(boardWith(svc.url));
     d.start();
-    await new Promise((r) => setTimeout(r, 120));
-    expect(svc.count('/')).toBeGreaterThan(1);
+    // waits for the result, not a fixed time: a busy machine is slow
+    await vi.waitFor(() => expect(svc.count('/')).toBeGreaterThan(1), 4000);
     expect(d.appAt(svc.url)).toBeUndefined();
     svc.set('GET /', html('app'));
-    await new Promise((r) => setTimeout(r, 120));
-    expect(d.appAt(svc.url)).toBe('app');
+    await vi.waitFor(() => expect(d.appAt(svc.url)).toBe('app'), 4000);
     const n = svc.count('/');
     await new Promise((r) => setTimeout(r, 100));
     expect(svc.count('/')).toBe(n);
@@ -168,12 +167,13 @@ describe('finding the app at an address', () => {
     d.sync(boardWith(svc.url));
     await d.look(svc.url);
     expect(existsSync(f)).toBe(true);
-    const run = async (mods: IntegrationModule[], kind?: string) => {
+    const run = async (mods: IntegrationModule[], kind?: string, asks = false) => {
       const n = svc.count('/');
       const x = new AppDetector(mods, f);
       x.sync(boardWith(svc.url, kind));
       x.start();
-      await new Promise((r) => setTimeout(r, 60));
+      if (asks) await vi.waitFor(() => expect(x.appAt(svc.url)).toBeDefined(), 4000);
+      else await new Promise((r) => setTimeout(r, 60));
       x.stop();
       return [svc.count('/') - n, x.appAt(svc.url)];
     };
@@ -181,7 +181,7 @@ describe('finding the app at an address', () => {
     expect(await run([old])).toEqual([0, undefined]);
     expect(await run(added, 'external')).toEqual([0, undefined]);
     expect(await run(added, 'shut-down')).toEqual([0, undefined]);
-    expect(await run(added)).toEqual([1, 'new']);
+    expect(await run(added, undefined, true)).toEqual([1, 'new']);
     await svc.close();
   });
 });

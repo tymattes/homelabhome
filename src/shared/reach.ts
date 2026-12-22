@@ -59,6 +59,20 @@ export function appAddresses(svc: { url: string; direct?: string }): string[] {
 /** Where live data is read and the app is asked what it is, so a proxy being down doesn't matter. */
 export const liveAddress = (svc: { url: string; direct?: string }): string => appAddresses(svc)[0] ?? '';
 
+/** An address in one spelling, for comparing: with a scheme, and the slash a bare host has. */
+function spelled(address: string): string {
+  const s = address.trim();
+  try {
+    return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `http://${s}`).href;
+  } catch {
+    return s;
+  }
+}
+
+/** Whether `address` is one of the service's own, which is where its saved key may be sent. */
+export const savedAt = (svc: { url: string; direct?: string }, address: string): boolean =>
+  [svc.url, svc.direct].some((a) => !!a && spelled(a) === spelled(address));
+
 /** The addresses a tile writes out, for the board's setting. */
 export function shownAddresses(svc: { url: string; direct?: string }, display: AddressDisplay = 'none'): string[] {
   if (display === 'none') return [];

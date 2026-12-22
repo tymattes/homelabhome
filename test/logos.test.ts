@@ -1,9 +1,13 @@
+import { existsSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
-import { findAppIcon, iconLinks, readability, sniffImage } from '../src/server/logos';
+import { DashboardIcons, findAppIcon, iconLinks, LogoResolver, readability, sniffImage } from '../src/server/logos';
+import { fakeService } from './helpers/fake-service';
 
 function solid(rgb: [number, number, number]) {
   const png = new PNG({ width: 8, height: 8 });
@@ -64,6 +68,67 @@ describe('the logo list', () => {
     const icons = new DashboardIcons(file);
     await icons.load();
     expect(icons.list()).toEqual(['portainer', 'ratgdo-light', 'scrypted']);
+  });
+});
+
+describe('the icon list', () => {
+  const whole = { svg: ['jellyfin.svg'], png: ['jellyfin.png'], webp: [] };
+  const cacheFile = (text?: string, ageDays = 0) => {
+    const file = join(mkdtempSync(join(tmpdir(), 'hlh-tree-')), 'tree.json');
+    if (text !== undefined) writeFileSync(file, text);
+    if (ageDays) utimesSync(file, new Date(), new Date(Date.now() - ageDays * 86_400_000));
+    return file;
+  };
+
+  it.each([
+    ['cut short', '{"svg":["jellyfin.svg","por'],
+    ['a web page', '<html>Sign in to the Wi-Fi</html>'],
+    ['JSON of something else', '{"message":"rate limited"}'],
+    ['null', 'null'],
+  ])('is not cached when the download is %s, and is asked for again', async (_, bad) => {
+    const cdn = await fakeService({ 'GET /tree.json': { status: 200, body: Buffer.from(bad) } });
+    const file = cacheFile();
+    const icons = new DashboardIcons(file, `${cdn.url}/tree.json`);
+    await icons.load();
+    expect(icons.available).toBe(false);
+    expect(existsSync(file)).toBe(false);
+    cdn.set('GET /tree.json', whole);
+    await icons.load();
+    expect(icons.has('jellyfin')).toBe(true);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(whole);
+    await cdn.close();
+  });
+
+  it('is fetched again when the cached copy is damaged', async () => {
+    const cdn = await fakeService({ 'GET /tree.json': whole });
+    const file = cacheFile('{"svg":["jelly');
+    const icons = new DashboardIcons(file, `${cdn.url}/tree.json`);
+    await icons.load();
+    expect(icons.has('jellyfin')).toBe(true);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(whole);
+    await cdn.close();
+  });
+
+  it('stays the old one when a refresh fails', async () => {
+    const cdn = await fakeService({ 'GET /tree.json': { status: 200, body: Buffer.from('{"svg":[') } });
+    const file = cacheFile(JSON.stringify(whole), 30);
+    const icons = new DashboardIcons(file, `${cdn.url}/tree.json`);
+    await icons.load();
+    expect(cdn.count('/tree.json')).toBe(1);
+    expect(icons.has('jellyfin')).toBe(true);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(whole);
+    await cdn.close();
+  });
+
+  it('leaves the app’s own icon, then initials, when there is no list', async () => {
+    const cdn = await fakeService({ 'GET /tree.json': { status: 200, body: Buffer.from('oops') } });
+    const app = await fakeService({ 'GET /favicon.ico': { status: 200, body: solid([200, 100, 50]) } });
+    const dir = mkdtempSync(join(tmpdir(), 'hlh-noicons-'));
+    const logos = new LogoResolver(dir, new DashboardIcons(join(dir, 'tree.json'), `${cdn.url}/tree.json`));
+    expect(await logos.resolve({ name: 'Mine', url: app.url })).toMatchObject({ source: 'app' });
+    expect(await logos.resolve({ name: 'Other', url: cdn.url })).toEqual({ src: null, source: 'monogram' });
+    await cdn.close();
+    await app.close();
   });
 });
 

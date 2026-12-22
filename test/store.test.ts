@@ -157,6 +157,29 @@ describe('services.yaml', () => {
     expect(store.lastError).toBeTruthy();
   });
 
+  it('gives a hand-written address its scheme, main and secondary alike', () => {
+    const [svc] = parseBoard('sections:\n  - name: A\n    services:\n      - { name: X, url: "192.0.2.10:8096", direct: "http://192.0.2.10:8096" }\n').sections[0].services;
+    expect(svc.url).toBe('http://192.0.2.10:8096');
+    expect(svc.direct).toBeUndefined(); // the same address twice
+  });
+
+  it('keeps a service whose address is no address, through a load and a save', () => {
+    const store = fresh();
+    writeFileSync(store.path, 'sections:\n  - name: A\n    services:\n      - { name: Odd, url: "http://" }\n      - { name: Ftp, url: "ftp://192.0.2.1" }\n      - { name: Fine, url: "192.0.2.2" }\n');
+    store.reload();
+    const urls = () => parseBoard(readFileSync(store.path, 'utf8')).sections[0].services.map((s) => [s.name, s.url]);
+    const all = [['Odd', 'http://'], ['Ftp', 'ftp://192.0.2.1'], ['Fine', 'http://192.0.2.2']];
+    expect(store.board.sections[0].services.map((s) => [s.name, s.url])).toEqual(all);
+    store.rename('Saved');
+    expect(urls()).toEqual(all);
+  });
+
+  it('says what it could not use', () => {
+    const said: string[] = [];
+    parseBoard('sections:\n  - name: A\n    services:\n      - { name: Odd, url: "http://" }\n      - { name: Lost }\n', (p) => said.push(p));
+    expect(said).toEqual(['Odd: "http://" is not an address.', 'Lost in A has no address, so it is left out.']);
+  });
+
   it('normalises addresses', () => {
     expect(normaliseUrl('192.0.2.1:8080')).toBe('http://192.0.2.1:8080');
     expect(normaliseUrl(' https://x ')).toBe('https://x');

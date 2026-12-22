@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import YAML from 'yaml';
 import { hostnameOf, parentsOf, withinHost } from '../shared/hosts.js';
 import { slugify } from '../shared/integration.js';
+import { liveAddress, savedAt } from '../shared/reach.js';
 import { ADDRESS_DISPLAYS, SERVICE_KINDS, type AddressDisplay, type Board, type Host, type HostInput, type LayoutInput, type Section, type Service, type ServiceInput, type ServiceKind } from '../shared/types.js';
 import { SEED_YAML } from './seed.js';
 
@@ -89,8 +90,21 @@ function hostsOf(raw: unknown): Host[] {
   return hosts;
 }
 
-/** Turn the parsed file into a Board, tolerating the things people write by hand. */
-export function parseBoard(text: string): Board {
+/**
+ * A service's address as the file has it, given a scheme if it has none. One that isn't an
+ * address is kept as written: the tile says "no reply", and the next save doesn't lose it.
+ */
+function urlOf(raw: string, name: string, warn: (problem: string) => void): string {
+  try {
+    return normaliseUrl(raw);
+  } catch (e) {
+    warn(`${name}: ${(e as Error).message}`);
+    return raw;
+  }
+}
+
+/** Turn the parsed file into a Board, tolerating the things people write by hand. `warn` hears what it couldn't use. */
+export function parseBoard(text: string, warn: (problem: string) => void = () => {}): Board {
   const doc = YAML.parse(text) ?? {};
   if (typeof doc !== 'object' || Array.isArray(doc)) throw new BoardError('services.yaml should be a map with name and sections.');
   const used = new Set<string>();
@@ -114,8 +128,12 @@ export function parseBoard(text: string): Board {
       if (!raw || typeof raw !== 'object') continue;
       const s = raw as Record<string, unknown>;
       const sname = str(s.name);
-      const url = str(s.url);
-      if (!sname || !url) continue;
+      const written = str(s.url);
+      if (!sname || !written) {
+        warn(`${sname ?? written ?? 'A service'} in ${name} has no ${sname ? 'address' : 'name'}, so it is left out.`);
+        continue;
+      }
+      const url = urlOf(written, sname, warn);
       const svc: Service = { id: idFor(sname), name: sname, url, kind: kindOf(s) };
       const direct = directOf(s.direct, url);
       if (direct) svc.direct = direct;
@@ -204,6 +222,8 @@ export function leadingComments(text: string): string {
   return head.length ? head.join('\n') + '\n' : '';
 }
 
+const warnOf = (problem: string) => console.warn(`services.yaml: ${problem}`);
+
 /**
  * services.yaml on the volume. The form's changes go through here; hand edits are
  * picked up by watching the file. Emits 'change' with the new board.
@@ -221,7 +241,7 @@ export class Store extends EventEmitter {
     mkdirSync(dirname(path), { recursive: true });
     if (!existsSync(path)) writeFileSync(path, SEED_YAML);
     this.lastText = readFileSync(path, 'utf8');
-    this.board = parseBoard(this.lastText);
+    this.board = parseBoard(this.lastText, warnOf);
   }
 
   watch(intervalMs = 2000) {
@@ -242,7 +262,7 @@ export class Store extends EventEmitter {
     }
     if (text === this.lastText) return;
     try {
-      const board = parseBoard(text);
+      const board = parseBoard(text, warnOf);
       this.lastText = text;
       this.board = board;
       this.lastError = null;
@@ -320,8 +340,10 @@ export class Store extends EventEmitter {
     }
     if (input.integration?.type) {
       // A field left empty, or not sent at all as the form does with one nobody typed in, keeps
-      // the value already saved, so secrets never need sending back.
-      const fields: Record<string, string> = prev?.integration?.type === input.integration.type ? { ...prev.integration.fields } : {};
+      // the value already saved, so secrets never need sending back. Not at an address the
+      // service didn't have, though: a key is never carried to a new one (app.ts asks for it).
+      const keep = prev?.integration?.type === input.integration.type && savedAt(prev, liveAddress(svc));
+      const fields: Record<string, string> = keep ? { ...prev.integration!.fields } : {};
       for (const [k, v] of Object.entries(input.integration.fields ?? {})) {
         const value = String(v ?? '').trim();
         if (value) fields[k] = value;

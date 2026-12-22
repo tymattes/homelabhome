@@ -224,9 +224,39 @@ describe('saving a connection', () => {
     expect((await put('')).status).toBe(200); // the saved key, untouched
     expect(calls).toBe(2);
     down = true;
-    expect((await put('', { url: 'http://192.0.2.11:8096' })).status).toBe(200);
+    expect((await put('k1', { url: 'http://192.0.2.11:8096' })).status).toBe(200);
     expect(calls).toBe(3);
     expect(store.find('jellyfin')?.service.integration?.fields.apiKey).toBe('k1');
+    live.stop();
+  });
+
+  it('sends a saved key only to an address the service has, in a test and on save', async () => {
+    const sent: string[] = [];
+    const { store, live, send } = setupWith(async (ctx) => (sent.push(`${ctx.address} ${ctx.fields.apiKey}`), { ok: true, version: '1' }));
+    const main = 'https://jellyfin.example.lan';
+    const second = 'http://192.0.2.10:8096';
+    const saved = { name: 'Jellyfin', kind: 'tracked', url: main, direct: second };
+    expect((await send('PUT', '/api/services/jellyfin', body('k1', saved))).status).toBe(200);
+    const testAt = async (url: string, apiKey = '') => (await send('POST', '/api/integrations/jellyfin/test', { url, fields: { apiKey }, serviceId: 'jellyfin' })).json();
+    sent.length = 0;
+
+    for (const url of [main, second, `${main}/`, '192.0.2.10:8096']) expect(await testAt(url)).toMatchObject({ ok: true });
+    expect(sent.every((s) => s.endsWith(' k1'))).toBe(true);
+    sent.length = 0;
+
+    const elsewhere = 'http://203.0.113.9:8096';
+    expect(await testAt(elsewhere)).toMatchObject({ ok: false, error: expect.stringMatching(/API key only goes to the address it was saved for/) });
+    // A stopped service is saved without a test, so it has to be refused there too.
+    for (const kind of ['tracked', 'shut-down', 'external']) {
+      const res = await send('PUT', '/api/services/jellyfin', body('', { ...saved, kind, direct: elsewhere }));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatch(/^Not saved\. .*Enter it again/);
+    }
+    expect(sent).toEqual([]);
+    expect(store.find('jellyfin')?.service).toMatchObject({ url: main, direct: second });
+
+    expect((await send('PUT', '/api/services/jellyfin', body('k2', { ...saved, direct: elsewhere }))).status).toBe(200);
+    expect(sent).toEqual([`${elsewhere} k2`]);
     live.stop();
   });
 });

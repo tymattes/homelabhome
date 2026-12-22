@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import { PNG } from 'pngjs';
@@ -110,46 +110,77 @@ export function readability(png: Buffer): number {
 
 type Format = 'svg' | 'png' | 'webp';
 
+/** The icon names in a dashboard-icons file list, or null when it isn't one: cut short, or an error page. */
+function readTree(text: string): Map<string, Set<Format>> | null {
+  let tree: Partial<Record<Format, unknown>> | null;
+  try {
+    tree = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const names = new Map<string, Set<Format>>();
+  for (const format of ['svg', 'png', 'webp'] as Format[]) {
+    const files = tree?.[format];
+    for (const file of Array.isArray(files) ? files : []) {
+      if (typeof file !== 'string') continue;
+      const name = file.replace(/\.[a-z]+$/, '');
+      if (!names.has(name)) names.set(name, new Set());
+      names.get(name)!.add(format);
+    }
+  }
+  return names.size ? names : null;
+}
+
 /** The dashboard-icons file list, cached on the volume and refreshed weekly. */
 export class DashboardIcons {
   private names = new Map<string, Set<Format>>();
   private loaded: Promise<void> | null = null;
 
-  constructor(private cacheFile: string) {}
+  constructor(
+    private cacheFile: string,
+    private source = `${CDN}/tree.json`,
+  ) {}
 
   load(): Promise<void> {
     this.loaded ??= this.doLoad();
     return this.loaded;
   }
 
+  /** Never throws: without a list, logos come from the apps themselves or are initials. */
   private async doLoad() {
-    let text: string | null = null;
-    const fresh = existsSync(this.cacheFile) && Date.now() - statSync(this.cacheFile).mtimeMs < TREE_MAX_AGE_MS;
-    if (fresh) text = readFileSync(this.cacheFile, 'utf8');
-    if (!text) {
+    const names = this.cached(TREE_MAX_AGE_MS) ?? (await this.download()) ?? this.cached();
+    if (names) this.names = names;
+    else this.loaded = null; // try again next time
+  }
+
+  /** The list on the volume, if it is there, younger than `maxAge` and whole. */
+  private cached(maxAge = Infinity) {
+    try {
+      if (Date.now() - statSync(this.cacheFile).mtimeMs >= maxAge) return null;
+      return readTree(readFileSync(this.cacheFile, 'utf8'));
+    } catch {
+      return null;
+    }
+  }
+
+  private async download() {
+    try {
+      const res = await fetchBytes(this.source, { maxBytes: 20 * 1024 * 1024, timeoutMs: 15_000 });
+      if (res.status !== 200) throw new Error(`it answered ${res.status}`);
+      const text = res.body.toString('utf8');
+      const names = readTree(text);
+      if (!names) throw new Error("what came back isn't the list");
       try {
-        const res = await fetchBytes(`${CDN}/tree.json`, { maxBytes: 20 * 1024 * 1024, timeoutMs: 15_000 });
-        if (res.status === 200) {
-          text = res.body.toString('utf8');
-          writeFileSync(this.cacheFile, text);
-        }
+        // Moved into place whole, so a stop halfway never leaves half a list.
+        writeFileSync(`${this.cacheFile}.tmp`, text);
+        renameSync(`${this.cacheFile}.tmp`, this.cacheFile);
       } catch (e) {
-        console.warn(`dashboard-icons list unavailable: ${(e as Error).message}`);
+        console.warn(`Can't keep the dashboard-icons list: ${(e as Error).message}`);
       }
-    }
-    if (!text && existsSync(this.cacheFile)) text = readFileSync(this.cacheFile, 'utf8');
-    if (!text) {
-      this.loaded = null; // try again next time
-      return;
-    }
-    const tree = JSON.parse(text) as Record<string, string[]>;
-    this.names.clear();
-    for (const format of ['svg', 'png', 'webp'] as Format[]) {
-      for (const file of tree[format] ?? []) {
-        const name = file.replace(/\.[a-z]+$/, '');
-        if (!this.names.has(name)) this.names.set(name, new Set());
-        this.names.get(name)!.add(format);
-      }
+      return names;
+    } catch (e) {
+      console.warn(`dashboard-icons list unavailable: ${(e as Error).message}`);
+      return null;
     }
   }
 
@@ -319,12 +350,12 @@ export class LogoResolver extends EventEmitter {
   private indexFile: string;
   private pending = new Map<string, Promise<ResolvedLogo>>();
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, icons?: DashboardIcons) {
     super();
     this.dir = join(dataDir, 'logos');
     mkdirSync(join(this.dir, 'uploads'), { recursive: true });
     this.indexFile = join(this.dir, 'index.json');
-    this.icons = new DashboardIcons(join(this.dir, 'dashboard-icons-tree.json'));
+    this.icons = icons ?? new DashboardIcons(join(this.dir, 'dashboard-icons-tree.json'));
     try {
       this.index = JSON.parse(readFileSync(this.indexFile, 'utf8'));
     } catch {

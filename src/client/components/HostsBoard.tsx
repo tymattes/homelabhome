@@ -9,11 +9,14 @@ import { fitText } from '../fitText';
 import { tileStyle, useBoardRoom } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
 import { HostIcon, PenIcon } from './icons';
+import { Marked } from './Marked';
 import { ServiceTile } from './ServiceTile';
 
 interface Props {
   state: AppState;
   editing: boolean;
+  /** The services a search leaves, by id; null when not searching. The plan is still the whole board's, so they keep their size and place. */
+  found: Set<string> | null;
   integrations: IntegrationDefinition[];
   onEdit: (svc: ServiceView, section: string) => void;
   onEditHost: (name: string) => void;
@@ -26,7 +29,7 @@ const subOf = (g: Group): string[] =>
   g.host ? [g.host.address, g.host.detail].filter((s): s is string => !!s) : [g.name === OFF_NETWORK ? 'External services' : 'No host has their address'];
 
 /** The board by machine (HostsBoard, HostsMobile): the same tiles, grouped by the host they run on. */
-export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }: Props) {
+export function HostsBoard({ state, editing, found, integrations, onEdit, onEditHost }: Props) {
   const { ref, width, height, boardWidth } = useBoardRoom();
   const narrow = useNarrow();
   const { board } = state;
@@ -39,6 +42,10 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
     return fitHosts(groups.map(size), width, height);
   }, [groups, integrations, narrow, width, height]);
 
+  const left = (g: Group) => (found ? g.services.filter((s) => found.has(s.id)) : g.services);
+  // Whether a card still has anything in it, in its own tiles or in a box at any depth.
+  const shows = (g: Group): boolean => !found || left(g).length > 0 || g.boxes.some(shows);
+
   const pen = (host: Host | undefined) =>
     editing &&
     host && (
@@ -48,7 +55,7 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
     );
 
   const tiles = (g: Group, columns: number) =>
-    g.services.length > 0 && (
+    left(g).length > 0 && (
       <div
         className="tiles"
         style={
@@ -57,7 +64,7 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
             : { gridTemplateColumns: `repeat(${columns}, minmax(${tile}px, 1fr))` }
         }
       >
-        {g.services.map((svc) => (
+        {left(g).map((svc) => (
           <ServiceTile
             key={svc.id}
             svc={svc}
@@ -75,15 +82,20 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
   // `p` is where the plan put it; on a phone there is no plan, and everything stacks.
   const render = (g: Group, depth: number, p?: PlacedHost, lines = 1) => {
     const sub = p && p.lines > 1 ? subOf(g) : [subOf(g).join(' · ')].filter(Boolean);
-    const boxes = g.boxes.length > 0 && (
+    const boxes = g.boxes.some(shows) && (
       <div className="host-boxes">
         {p
-          ? p.rows.map((row, i) => (
-              <div className="host-row" key={i}>
-                {row.map((b) => render(g.boxes[b.index], depth + 1, b))}
-              </div>
-            ))
-          : g.boxes.map((b) => render(b, depth + 1))}
+          ? p.rows.map((row, i) => {
+              const kept = row.filter((b) => shows(g.boxes[b.index]));
+              return (
+                kept.length > 0 && (
+                  <div className="host-row" key={i}>
+                    {kept.map((b) => render(g.boxes[b.index], depth + 1, b))}
+                  </div>
+                )
+              );
+            })
+          : g.boxes.filter(shows).map((b) => render(b, depth + 1))}
       </div>
     );
     const style: CSSProperties | undefined = p && { width: p.width };
@@ -98,18 +110,22 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
       >
         {depth ? (
           <div className="section-head">
-            <h3>{g.name}</h3>
+            <h3>
+              <Marked text={g.name} />
+            </h3>
             {pen(g.host)}
-            <span className="mono count">{g.services.length}</span>
+            <span className="mono count">{left(g).length}</span>
           </div>
         ) : (
           <div className="host-head" style={p && { height: HOST_HEADER + (lines - 1) * SUB_LINE }}>
             <HostIcon size={17} />
             <div className="host-title">
-              <h2>{g.name}</h2>
+              <h2>
+                <Marked text={g.name} />
+              </h2>
               {sub.map((s) => (
                 <span className="mono" key={s} title={s} style={fitText(s)}>
-                  {s}
+                  <Marked text={s} />
                 </span>
               ))}
             </div>
@@ -118,7 +134,7 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
         )}
         {p?.beside ? (
           <div className="host-split">
-            <div style={{ width: p.columns * tile + (p.columns - 1) * TILE_GAP }}>{tiles(g, p.columns)}</div>
+            {left(g).length > 0 && <div className="host-own" style={{ width: p.columns * tile + (p.columns - 1) * TILE_GAP }}>{tiles(g, p.columns)}</div>}
             {boxes}
           </div>
         ) : (
@@ -134,15 +150,20 @@ export function HostsBoard({ state, editing, integrations, onEdit, onEditHost }:
   return (
     <div className={`board hosts${narrow ? ' narrow' : ''}${tile < TILE ? ' compact' : ''}`} ref={ref} style={narrow ? undefined : { gap: CARD_GAP, ...tileStyle(tile) }}>
       {narrow ? (
-        <div className="lane">{groups.map((g) => render(g, 0))}</div>
+        <div className="lane">{groups.filter(shows).map((g) => render(g, 0))}</div>
       ) : (
         lanes.map((lane, li) => (
           <div className="lane" key={li} style={{ width: lane.width }}>
-            {lane.rows.map((row, ri) => (
-              <div className="host-row" key={ri}>
-                {row.map((p) => render(groups[p.index], 0, p, Math.max(...row.map((r) => r.lines))))}
-              </div>
-            ))}
+            {lane.rows.map((row, ri) => {
+              const kept = row.filter((p) => shows(groups[p.index]));
+              return (
+                kept.length > 0 && (
+                  <div className="host-row" key={ri}>
+                    {kept.map((p) => render(groups[p.index], 0, p, Math.max(...kept.map((r) => r.lines))))}
+                  </div>
+                )
+              );
+            })}
           </div>
         ))
       )}

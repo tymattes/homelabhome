@@ -10,9 +10,12 @@ import { SettingsMenu } from './components/SettingsMenu';
 import { BrandMark, PlusIcon } from './components/icons';
 import { RenameWindow } from './components/RenameWindow';
 import { RestoreWindow } from './components/RestoreWindow';
+import { SearchQuery } from './components/Marked';
+import { SearchField } from './components/SearchField';
 import { ServiceForm } from './components/ServiceForm';
 import { ViewSwitch } from './components/ViewSwitch';
 import { layoutOf, rebase } from './reorder';
+import { searchBoard } from './search';
 import { useNarrow } from './useNarrow';
 import { savedView, saveView, type View } from './view';
 
@@ -42,6 +45,7 @@ export function App() {
   const empty = !state || state.board.sections.every((s) => s.services.length === 0);
   const editing = editingWide && !narrow && !empty;
   const [view, setView] = useState<View>(savedView);
+  const [query, setQuery] = useState('');
   const [form, setForm] = useState<FormState>(null);
   const [integrations, setIntegrations] = useState<IntegrationDefinition[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -95,12 +99,16 @@ export function App() {
     stopEditing();
   };
 
+  // Never in edit mode: a move made on part of the board would be saved as the whole of it.
+  const found = useMemo(() => (state && !editing ? searchBoard(state.board, query) : null), [state?.board, editing, query]);
+
   const close = useCallback(() => setForm(null), []);
 
   if (!state) return <div className="topbar" />;
 
   const sections = state.board.sections.map((s) => s.name);
   const hosts = state.board.hosts ?? [];
+  const total = state.board.sections.reduce((n, s) => n + s.services.length, 0);
   const viaCount = namesDown(
     state.board.sections.flatMap((s) => s.services),
     state.status,
@@ -110,6 +118,12 @@ export function App() {
   else if (problem) hint = problem;
   else if (editing && view === 'hosts') hint = 'Click a tile or a host to edit it. Drag tiles in Categories.';
   else if (editing) hint = 'Drag a tile, or a section by its header, to move it. Click a tile to edit it.';
+
+  const hintLine = hint && (
+    <span className={connected && !problem ? 'hint edit-hint' : 'hint'} title={hint}>
+      {hint}
+    </span>
+  );
 
   const viewSwitch = (
     <ViewSwitch
@@ -121,43 +135,59 @@ export function App() {
     />
   );
 
+  const search = !empty && !editing && <SearchField query={query} onChange={setQuery} found={found?.size ?? total} total={total} narrow={narrow} />;
+
   return (
     <>
-      <header className="topbar">
-        <div className="brand">
-          <BrandMark />
+      <header className={`topbar${editing ? ' editing' : ''}`}>
+        {/* The two ends share the room evenly, which keeps the search in the middle of the window. */}
+        <div className="bar-start">
+          <div className="brand">
+            <BrandMark />
+          </div>
+          <h1>{state.board.name}</h1>
+          {!editing && hintLine}
         </div>
-        <h1>{state.board.name}</h1>
-        <div className="spacer" />
-        {hint && <span className={connected && !problem ? 'hint edit-hint' : 'hint'}>{hint}</span>}
-        {/* Only in edit mode: otherwise both live in the gear's menu. */}
-        {editing && (
-          <>
-            <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
-              <PlusIcon />
-              Add service
-            </button>
-            <button type="button" className="btn btn-cancel" disabled={saving} title="Leave edit mode and put moved tiles and sections back" onClick={stopEditing}>
-              Cancel
-            </button>
-            <button type="button" className="btn btn-done" disabled={saving} onClick={finishEditing}>
-              Done
-            </button>
-          </>
-        )}
-        {!narrow && viewSwitch}
-        <SettingsMenu
-          addresses={state.board.addresses ?? 'none'}
-          onAddresses={(a) => {
-            setProblem(null);
-            api.showAddresses(a).then(setState, (e) => setProblem(e.message));
-          }}
-          onAdd={() => setForm({ mode: 'add' })}
-          onEditBoard={narrow || empty || editing ? undefined : () => setEditing(true)}
-          onRename={() => setForm({ mode: 'rename' })}
-          onHosts={() => setForm({ mode: 'hosts', start: { mode: 'list' } })}
-          onRestore={() => setForm({ mode: 'restore' })}
-        />
+        {!narrow && search}
+        <div className="bar-end">
+          <div className="spacer" />
+          {editing && hintLine}
+          {/* Only in edit mode: otherwise both live in the gear's menu. */}
+          {editing && (
+            <>
+              <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
+                <PlusIcon />
+                Add service
+              </button>
+              <button type="button" className="btn btn-cancel" disabled={saving} title="Leave edit mode and put moved tiles and sections back" onClick={stopEditing}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-done" disabled={saving} onClick={finishEditing}>
+                Done
+              </button>
+            </>
+          )}
+          {!narrow && viewSwitch}
+          <SettingsMenu
+            addresses={state.board.addresses ?? 'none'}
+            onAddresses={(a) => {
+              setProblem(null);
+              api.showAddresses(a).then(setState, (e) => setProblem(e.message));
+            }}
+            onAdd={() => setForm({ mode: 'add' })}
+            onEditBoard={
+              narrow || empty || editing
+                ? undefined
+                : () => {
+                    setQuery('');
+                    setEditing(true);
+                  }
+            }
+            onRename={() => setForm({ mode: 'rename' })}
+            onHosts={() => setForm({ mode: 'hosts', start: { mode: 'list' } })}
+            onRestore={() => setForm({ mode: 'restore' })}
+          />
+        </div>
       </header>
 
       <div role="status">
@@ -168,37 +198,53 @@ export function App() {
         )}
       </div>
 
-      {/* On a phone the switch is the page's first row, and scrolls away with it. */}
-      {narrow && <div className="switch-row">{viewSwitch}</div>}
-
-      {empty ? (
-        <div className="empty">
-          <h2>Nothing on the board yet</h2>
-          <p>Add a service: a name and an address are enough. HomeLabHome finds its logo and checks whether it is up.</p>
-          <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
-            <PlusIcon />
-            Add service
-          </button>
+      {/* On a phone the switch and the search are the page's first rows, and scroll away with it. */}
+      {narrow && (
+        <div className="switch-row">
+          {viewSwitch}
+          {search}
         </div>
-      ) : view === 'hosts' && !hosts.length ? (
-        <div className="no-hosts">
-          <h2>No hosts yet</h2>
-          <p>A host is a machine your services run on. Add one with its IP address, and the services at that address move into it.</p>
-          <button type="button" className="foot-btn foot-save" onClick={() => setForm({ mode: 'hosts', start: { mode: 'add' } })}>
-            Add a host
-          </button>
-        </div>
-      ) : view === 'hosts' ? (
-        <HostsBoard
-          state={state}
-          editing={editing}
-          integrations={integrations}
-          onEdit={(service, section) => setForm({ mode: 'edit', service, section })}
-          onEditHost={(name) => setForm({ mode: 'hosts', start: { mode: 'edit', name } })}
-        />
-      ) : (
-        <Board state={editing ? arranged! : state} editing={editing} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={(sections) => setMoves({ base: state.board.sections, sections })} />
       )}
+
+      <SearchQuery value={found ? query : ''}>
+        {empty ? (
+          <div className="empty">
+            <h2>Nothing on the board yet</h2>
+            <p>Add a service: a name and an address are enough. HomeLabHome finds its logo and checks whether it is up.</p>
+            <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
+              <PlusIcon />
+              Add service
+            </button>
+          </div>
+        ) : view === 'hosts' && !hosts.length ? (
+          <div className="no-hosts">
+            <h2>No hosts yet</h2>
+            <p>A host is a machine your services run on. Add one with its IP address, and the services at that address move into it.</p>
+            <button type="button" className="foot-btn foot-save" onClick={() => setForm({ mode: 'hosts', start: { mode: 'add' } })}>
+              Add a host
+            </button>
+          </div>
+        ) : found?.size === 0 ? (
+          <div className="no-hosts">
+            <h2>Nothing matches “{query.trim()}”</h2>
+            <p>Search looks at names, sections, hosts, IPs and addresses.</p>
+            <button type="button" className="btn-quiet" onClick={() => setQuery('')}>
+              Clear search
+            </button>
+          </div>
+        ) : view === 'hosts' ? (
+          <HostsBoard
+            state={state}
+            editing={editing}
+            found={found}
+            integrations={integrations}
+            onEdit={(service, section) => setForm({ mode: 'edit', service, section })}
+            onEditHost={(name) => setForm({ mode: 'hosts', start: { mode: 'edit', name } })}
+          />
+        ) : (
+          <Board state={editing ? arranged! : state} editing={editing} found={found} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={(sections) => setMoves({ base: state.board.sections, sections })} />
+        )}
+      </SearchQuery>
 
       {form?.mode === 'restore' && (
         <RestoreWindow

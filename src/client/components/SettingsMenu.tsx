@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { AddressDisplay } from '../../shared/types';
-import { GearIcon, PenIcon, TrayArrowIcon } from './icons';
+import { GearIcon, HostIcon, LinkIcon, PenIcon, PlusIcon, SectionsIcon, TrayArrowIcon } from './icons';
 
 const ADDRESS_CHOICES: { value: AddressDisplay; label: string; name: string }[] = [
   { value: 'none', label: 'None', name: 'No addresses' },
@@ -21,8 +21,8 @@ interface Props {
 }
 
 /**
- * The gear: Add service and Edit board first, then settings. Board renames the board, opens
- * the Hosts window and says which addresses the tiles write out; Backup is the board's file
+ * The gear: Add service first, on its own, then sections. Board edits and renames the board,
+ * opens the Hosts window and says which addresses the tiles write out; Backup is the board's file
  * whole: download it, or put one back. Later settings join as sections of their own.
  */
 export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRename, onHosts, onRestore }: Props) {
@@ -84,36 +84,39 @@ export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRen
           <button
             type="button"
             role="menuitem"
+            className="menu-main"
             onClick={() => {
               close(false);
               onAdd();
             }}
           >
+            <PlusIcon size={16} />
             <span>
               <span className="title">Add service</span>
               <span className="help">A name and an address are enough</span>
             </span>
           </button>
-          {onEditBoard && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                close();
-                onEditBoard();
-              }}
-            >
-              <span>
-                <span className="title">Edit board</span>
-                <span className="help">Move and change what is on it</span>
-              </span>
-            </button>
-          )}
           <div className="menu-sep" role="separator" />
           <span className="menu-heading" id="settings-board">
             Board
           </span>
           <div role="group" aria-labelledby="settings-board">
+            {onEditBoard && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  close();
+                  onEditBoard();
+                }}
+              >
+                <SectionsIcon size={16} />
+                <span>
+                  <span className="title">Edit board</span>
+                  <span className="help">Move and change what is on it</span>
+                </span>
+              </button>
+            )}
             <button
               type="button"
               role="menuitem"
@@ -122,7 +125,7 @@ export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRen
                 onRename();
               }}
             >
-              <PenIcon size={16} color="#C6CBE3" />
+              <PenIcon size={16} />
               <span>
                 <span className="title">Rename board…</span>
                 <span className="help">The name in the top bar and the tab</span>
@@ -131,12 +134,12 @@ export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRen
             <button
               type="button"
               role="menuitem"
-              className="no-icon"
               onClick={() => {
                 close(false);
                 onHosts();
               }}
             >
+              <HostIcon size={16} />
               <span>
                 <span className="title">Hosts…</span>
                 <span className="help">The machines your services run on</span>
@@ -146,6 +149,7 @@ export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRen
           {/* Stays open on a choice, so the tiles can be seen changing. A phone's tiles never show addresses. */}
           <div className="menu-choice" role="group" aria-labelledby="settings-addresses">
             <span className="title" id="settings-addresses">
+              <LinkIcon />
               Addresses on tiles
             </span>
             <div className="segments">
@@ -162,7 +166,7 @@ export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRen
           </span>
           <div role="group" aria-labelledby="settings-backup">
             <a role="menuitem" href="/api/backup" download onClick={() => close(false)}>
-              <TrayArrowIcon color="#BD93F9" />
+              <TrayArrowIcon />
               <span>
                 <span className="title">Download backup</span>
                 <span className="help">The board, its keys and uploaded logos, as one file</span>

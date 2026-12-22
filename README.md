@@ -29,7 +29,7 @@ Logos are cached next to it in `/data/logos`. Unless you give it your own board 
 
 **Edit board**, in the top bar, is where the board changes: drag tiles and sections, click a
 tile to change it, click the board's name to rename it, add a service, or manage its hosts.
-Done keeps the moves and Cancel drops them; everything else is saved as you do it. A phone
+Done keeps the moves and Undo moves puts them back; everything else is saved as you do it. A phone
 and an empty board have no edit mode, so there Add service, Rename and Hosts are in the
 gear's menu.
 

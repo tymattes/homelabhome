@@ -13,6 +13,7 @@
   --page: #21222c;
   --card: #282a36;
   --bar: #191a21;
+  --bar-edit: #231f33;
   --border: #424450;
   --divider: #343746;
   --float: #343746;
@@ -69,6 +70,7 @@
   --page: #fffbeb;
   --card: #f6f2e3;
   --bar: #ece9df;
+  --bar-edit: #e6dff3;
   --border: #ceccc0;
   --divider: #dedccf;
   --float: #efeddc;
@@ -134,7 +136,7 @@ input, select { font: inherit; color: inherit; }
 /* Hover looks only where there is a pointer that hovers, so none sticks after a tap on a phone. */
 @media (hover: hover) {
   a:hover { color: var(--text-hover); }
-  .btn-add:hover, .btn-bar:hover, .btn-cancel:hover, .board-name:hover { color: var(--text-hover); }
+  .btn-add:hover, .btn-bar:hover, .board-name:hover { color: var(--text-hover); }
   .switch button:hover { color: var(--text); }
   .host-open:hover .name { color: var(--text-hover); }
   .search-clear:hover { background: var(--float-active); }
@@ -168,12 +170,18 @@ input, select { font: inherit; color: inherit; }
 .bar-start, .bar-end { flex: 1 1 0; display: flex; align-items: center; gap: 14px; }
 .bar-start { min-width: 0; }
 .bar-start .hint { flex: 0 99999 auto; min-width: 0; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* edit mode tints the whole bar, and lifts what sits on it to match */
+.topbar.editing { --bar: var(--bar-edit); }
+.topbar.editing .btn-add { background: var(--primary-tint-hover); }
+:root:not([data-theme='light']) .topbar.editing :is(.btn-bar, .switch) { background: var(--float); }
+/* between the name and what changes the board, and between the switch and the way out */
+.bar-line { width: 1.5px; height: 24px; flex-shrink: 0; background: color-mix(in srgb, var(--primary) 35%, var(--bar)); }
 /* edit mode has no search, and needs the whole bar for its buttons */
 .topbar.editing > .bar-start, .topbar.editing > .bar-end { display: contents; }
 /* short of room the hint gives way before the board's name does */
 .topbar.editing .edit-hint { flex: 0 99999 auto; min-width: 0; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-/* why Done didn't save is never squeezed out */
-.topbar.editing .hint:not(.edit-hint) { flex: 0 1 auto; min-width: 240px; line-height: 1.3; }
+/* why Done didn't save is a strip under the bar, as on a phone, so it is never cut short */
+.topbar.editing .hint:not(.edit-hint) { position: absolute; top: 100%; left: 0; right: 0; padding: 8px max(28px, env(safe-area-inset-right)) 8px max(28px, env(safe-area-inset-left)); background: var(--bar); border-top: 1.5px solid var(--divider); }
 /* the name in edit mode: click it to rename the board */
 .topbar.editing h1 { overflow: visible; }
 .board-name { display: flex; align-items: center; gap: 9px; max-width: 100%; height: 38px; letter-spacing: inherit; border-radius: 8px; }
@@ -183,7 +191,7 @@ input, select { font: inherit; color: inherit; }
 .btn { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 500; }
 .btn-add { background: var(--primary-tint); color: var(--primary-text); }
 .btn-done { padding: 0 16px; background: var(--primary); color: var(--page); font-weight: 600; }
-.btn-cancel, .btn-bar { background: var(--card); color: var(--text-2); }
+.btn-bar { background: var(--card); color: var(--text-2); }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .topbar .btn, .switch { flex-shrink: 0; white-space: nowrap; }
 
@@ -690,20 +698,21 @@ select.input { padding: 0 10px; font-size: 14px; }
 .topbar { padding-left: max(28px, env(safe-area-inset-left)); padding-right: max(28px, env(safe-area-inset-right)); }
 .board { padding-left: max(28px, env(safe-area-inset-left)); padding-right: max(28px, env(safe-area-inset-right)); padding-bottom: max(28px, env(safe-area-inset-bottom)); }
 
+@media (max-width: 1200px) {
+  .topbar.editing .edit-hint { display: none; }
+}
+
 /* A tablet keeps the wide board, with tighter padding. Board.tsx reads the padding when it measures. */
 @media (max-width: 1100px) {
   .topbar { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
   .board { padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
-  /* Edit board and Manage hosts are their icons, with the words kept for screen readers and the tooltip */
+  /* Edit board, Manage hosts and Undo moves are their icons, with the words kept for screen readers and the tooltip */
   .btn-bar { width: 38px; padding: 0; justify-content: center; }
   .btn-bar .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .search { flex-basis: clamp(150px, 100vw - 688px, 340px); }
 }
 @media (max-width: 900px) {
   .topbar.editing { gap: 8px; }
-  .topbar.editing .edit-hint { display: none; }
-  /* no room for it in the bar: a strip under it, as on a phone */
-  .topbar.editing .hint:not(.edit-hint) { position: absolute; top: 100%; left: 0; right: 0; padding: 8px 16px; background: var(--bar); border-top: 1.5px solid var(--divider); }
 }
 /* the smallest wide board: Add service is its icon too, so the name keeps some room */
 @media (max-width: 800px) {

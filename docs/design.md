@@ -100,11 +100,12 @@ piece at a time, only when it is missed.
   Dragging is the only way to move a card: header buttons to step one place were tried
   and dropped (2026-12-18), as was keeping only the order with the columns always
   worked out, which left wide screens with every card in a row along the top.
-- **Moves are saved by Done and dropped by Cancel** (2026-12-21). Dragging tiles and
+- **Moves are saved by Done and put back by Undo moves** (2026-12-22). Dragging tiles and
   sections changes only the page until Done writes it, and closing the page with moves
-  unsaved asks first. Cancel does not undo what a window's own Save wrote: a new or changed
-  service, the board's name, its hosts. Its tooltip says so. Moves not saved yet survive
-  those saves, and still wait for Done.
+  unsaved asks first. Undo moves leaves you in edit mode, and is off until something has
+  moved. It was called Cancel, which read as undoing everything, while what a window's own
+  Save wrote (a new or changed service, the board's name, its hosts) stays. Moves not saved
+  yet survive those saves, and still wait for Done.
 - **A window floats over the board, which stays in sight, dimmed.** The add/edit form
   and the restore window are centred over it; the page behind does not scroll, and a
   window taller than the screen scrolls inside itself between its heading and its
@@ -118,14 +119,17 @@ piece at a time, only when it is missed.
   gear that otherwise holds settings. The search field is in the middle of the window,
   whatever stands at either end, until a small window needs that room. An empty board keeps
   its large Add service button.
-- **Everything that changes the board is in edit mode** (2026-12-22). There the bar holds
-  the name with a pen (click it to rename the board), a hint, Add service, Manage hosts,
-  Cancel, Done and the view switch. It says *Manage* hosts so as not to be a second button
+- **Everything that changes the board is in edit mode** (2026-12-22). There the
+  whole bar is tinted purple, so it reads as a mode, and is grouped. On the left is what
+  changes the board: the name with a pen (click it to rename the board), Add service and
+  Manage hosts. At the far right, past a short hint and the view switch, is the way out:
+  Undo moves and Done. A second bar would push the board down just as a drag starts, and one
+  floating at the bottom would cover tiles, so the top bar changes instead. It says *Manage* hosts so as not to be a second button
   called Hosts beside the switch. The search and the gear are gone while editing: that makes
   the room, and keeps Restore away from moves not saved yet. Adding a service takes two clicks, as it
-  did from the menu, and leaves you in edit mode until Done. Under 1100px Edit board and
-  Manage hosts are icons, their words kept for screen readers and in the tooltip; under
-  800px so is Add service, and the hint goes under 900px.
+  did from the menu, and leaves you in edit mode until Done. Under 1100px Edit board,
+  Manage hosts and Undo moves are icons, their words kept for screen readers and in the
+  tooltip; under 800px so is Add service, and the hint goes under 1200px.
 - **Settings live behind the gear: Appearance and Backup.** It opens a small menu, not a
   page, so "no settings page" still holds for v1. Appearance has the theme, saved in the
   browser, and Addresses on tiles, which only changes how tiles look but does so for

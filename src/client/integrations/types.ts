@@ -22,6 +22,7 @@ export interface LiveViewProps<Data> {
  * name, the dot, the header, the expand button and the panel. A view only fills in:
  *
  * - `summary`: the header's few words ("2 playing", "nothing playing").
+ * - `warn`: whether those words are worth a look ("blocking off"), which turns them orange.
  * - `Body`: what fits in the tile. At 2×1 that is about 90 px of height under the header.
  *   Show the exceptions and count the rest.
  * - `more` and `Expanded`: what the tile left out. When `more` gives a label ("+3 more"),
@@ -31,6 +32,8 @@ export interface LiveViewProps<Data> {
  */
 export interface LiveView<Data> {
   summary(data: Data): string;
+  /** True when the summary itself is worth a look: it is then orange. */
+  warn?(data: Data): boolean;
   Body: ComponentType<LiveViewProps<Data>>;
   more?(data: Data): string | null;
   Expanded?: ComponentType<LiveViewProps<Data>>;

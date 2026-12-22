@@ -17,6 +17,7 @@ export interface FakeRequest {
   path: string;
   query: URLSearchParams;
   headers: IncomingHttpHeaders;
+  body: string;
 }
 
 /** A JSON body, a status with an optional body, or a function of the request. */
@@ -44,7 +45,9 @@ export async function fakeService(routes: Record<string, FakeAnswer>): Promise<F
   const requests: FakeRequest[] = [];
   const server = createServer(async (req, res) => {
     const u = new URL(req.url ?? '/', 'http://fake');
-    const r: FakeRequest = { method: req.method ?? 'GET', url: req.url ?? '/', path: u.pathname, query: u.searchParams, headers: req.headers };
+    let sent = '';
+    for await (const chunk of req) sent += chunk;
+    const r: FakeRequest = { method: req.method ?? 'GET', url: req.url ?? '/', path: u.pathname, query: u.searchParams, headers: req.headers, body: sent };
     requests.push(r);
     let answer = table.get(`${r.method} ${r.path}`);
     if (typeof answer === 'function') answer = await (answer as (q: FakeRequest) => unknown)(r);

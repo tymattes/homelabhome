@@ -38,7 +38,20 @@ export function contextFor(
       cache.set(key, { at: Date.now(), value });
       return value;
     },
+    forget(key) {
+      const value = cache.get(key)?.value;
+      cache.delete(key);
+      return value as never;
+    },
   };
+}
+
+interface Running {
+  key: string;
+  timer: NodeJS.Timeout;
+  /** The run going on now, if one is. */
+  run?: Promise<void>;
+  close(): Promise<void>;
 }
 
 /**
@@ -47,7 +60,9 @@ export function contextFor(
  */
 export class LiveRunner extends EventEmitter {
   readonly data = new Map<string, LiveData>();
-  private timers = new Map<string, { key: string; timer: NodeJS.Timeout }>();
+  private timers = new Map<string, Running>();
+  /** Services whose module is handing back what it kept open. */
+  private closing = new Set<Promise<void>>();
 
   constructor(private modules: IntegrationModule<unknown>[]) {
     super();
@@ -67,33 +82,54 @@ export class LiveRunner extends EventEmitter {
     }
     for (const [id, t] of this.timers) {
       if (wanted.get(id)?.key !== t.key) {
-        clearInterval(t.timer);
         this.timers.delete(id);
+        this.end(t);
         if (this.data.delete(id)) this.emit('change');
       }
     }
     for (const [id, w] of wanted) {
       if (this.timers.has(id)) continue;
-      const cache: RunCache = new Map();
-      const run = async () => {
+      const ctx = contextFor(w.url, w.fields, w.mod, new Map());
+      const fetchOnce = async () => {
         let result: LiveData;
         try {
-          result = { ok: true, data: await w.mod.fetch.run(contextFor(w.url, w.fields, w.mod, cache)), at: new Date().toISOString() };
+          result = { ok: true, data: await w.mod.fetch.run(ctx), at: new Date().toISOString() };
         } catch (e) {
           result = { ok: false, error: `can't read ${w.mod.name}: ${(e as Error).message}`, at: new Date().toISOString() };
         }
-        if (this.timers.get(id)?.key !== w.key) return;
+        if (this.timers.get(id) !== entry) return;
         this.data.set(id, result);
         this.emit('change');
       };
-      this.timers.set(id, { key: w.key, timer: setInterval(run, Math.max(5, w.mod.fetch.intervalSeconds) * 1000) });
-      void run();
+      // One run at a time: a slow app is not asked again on top of itself.
+      const run = () => {
+        entry.run ??= fetchOnce().finally(() => (entry.run = undefined));
+      };
+      const entry: Running = {
+        key: w.key,
+        timer: setInterval(run, Math.max(5, w.mod.fetch.intervalSeconds) * 1000),
+        close: async () => w.mod.close?.(ctx),
+      };
+      this.timers.set(id, entry);
+      run();
     }
   }
 
-  stop() {
-    for (const t of this.timers.values()) clearInterval(t.timer);
+  /** Stops a service's runs, then lets its module hand back what they kept, once the last has finished. */
+  private end(t: Running) {
+    clearInterval(t.timer);
+    const done: Promise<void> = Promise.resolve(t.run)
+      .then(t.close)
+      .catch(() => {})
+      .finally(() => this.closing.delete(done));
+    this.closing.add(done);
+  }
+
+  /** Stops everything. Resolves when every module has handed back what it kept open. */
+  async stop() {
+    for (const t of this.timers.values()) this.end(t);
     this.timers.clear();
+    await Promise.all(this.closing);
   }
 
   snapshot(): Record<string, LiveData> {

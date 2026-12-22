@@ -47,6 +47,17 @@ describe("a module's requests", () => {
     await expect(failing.every('bad', 60, async () => Promise.reject(new Error('x')))).rejects.toThrow();
     expect(cache.has('bad')).toBe(false);
   });
+
+  it('can drop what was kept before its time, and hands it back', async () => {
+    let calls = 0;
+    const ctx = contextFor('http://192.0.2.1', {});
+    const value = () => ctx.every('k', Infinity, async () => ++calls);
+    expect(ctx.forget('k')).toBeUndefined();
+    await value();
+    expect(await value()).toBe(1);
+    expect(ctx.forget('k')).toBe(1);
+    expect(await value()).toBe(2);
+  });
 });
 
 describe('the formatters views share', () => {

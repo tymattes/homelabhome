@@ -10,9 +10,9 @@ smaller launcher alongside them.
 ## Status
 
 **v1 is built**: one board of logo tiles, each checked by HomeLabHome itself. Live tiles
-have started: **Jellyfin** is the first integration (what is playing, who is watching and
-why a stream is transcoding). The rest of what the design marks *Later* is still design
-only.
+have started: **Jellyfin** (what is playing, who is watching and why a stream is
+transcoding) and **Pi-hole** 6 (whether it is blocking, and how much). The rest of what
+the design marks *Later* is still design only.
 
 ## Running it
 
@@ -142,7 +142,8 @@ npm run dev                                   # shows that board
 tracked file.
 
 To develop: `npm install`, then `npm run dev` (the server on 7171 with `./data`, the page
-on <http://localhost:5173>). `npm test` and `npm run typecheck` check it; CI runs both
+on <http://localhost:5173>). If a HomeLabHome is already on 7171, `PORT=7272 npm run dev`
+moves the server, and the page follows it. `npm test` and `npm run typecheck` check it; CI runs both
 on every pull request. One of the tests reads every tracked file and fails on a private
 or LAN address (10/8, 172.16/12, 192.168/16, 100.64/10, a `.lan` or `.local` name):
 examples use `192.0.2.x` and `*.example.lan`, and real boards stay in `local/`.
@@ -152,7 +153,7 @@ examples use `192.0.2.x` and `*.example.lan`, and real boards stay in `local/`.
 | `src/server` | Hono: `services.yaml` (`store.ts`), the address check (`status.ts`), which app is at an address (`detect.ts`), logos (`logos.ts`), backup and restore (`backup.ts`), the API (`app.ts`) |
 | `src/client` | React: the board by category and by host, its tiles, and the add/edit, hosts and restore windows |
 | `src/shared` | Types both sides use, which host a service belongs to (`hosts.ts`), and the integration contract |
-| `src/server/integrations`, `src/client/integrations`, `src/shared/integrations` | Integration modules, one per app: Jellyfin so far. [docs/integrations.md](docs/integrations.md) says how to add one |
+| `src/server/integrations`, `src/client/integrations`, `src/shared/integrations` | Integration modules, one per app: Jellyfin and Pi-hole so far. [docs/integrations.md](docs/integrations.md) says how to add one |
 
 ## Deploy with Portainer
 
@@ -236,6 +237,6 @@ is planned for later.
   becomes a 2×1 (or 2×2) tile of live data; what doesn't fit opens in a panel over the
   board. Enrich a tile only when its data answers a question you'd otherwise open the
   app for. Adding a service of an existing type never requires code; adding a type is
-  one module ([docs/integrations.md](docs/integrations.md)). Jellyfin is done.
+  one module ([docs/integrations.md](docs/integrations.md)). Jellyfin and Pi-hole are done.
 - **Uptime Kuma** as an optional, better source of status.
 - Notifications and off-site services, when they are missed.

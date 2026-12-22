@@ -339,7 +339,9 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .board.compact .lt { padding: 8px 10px 7px; gap: 6px; }
 .board.compact .jf-rows { gap: 6px; }
 .board.compact .jf-row { gap: 3px; }
-.board.compact .jf-count span:first-child { font-size: 17px; }
+.board.compact .jf-count span:first-child, .board.compact .ph-count span:first-child { font-size: 17px; }
+.board.compact .ph-counts { max-height: 34px; column-gap: 12px; }
+.board.compact .ph-tile .ph-bar { display: none; }
 
 /* edit mode: the tile becomes a handle to drag and a way into its form */
 .tile.editing { border: 1.5px dashed var(--primary-border); cursor: grab; }
@@ -394,6 +396,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .expand-panel.sheet { left: 0; right: 0; bottom: 0; max-height: 80vh; border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: 22px; }
 .expand-panel .lt-head { pointer-events: auto; }
 .expand-panel .lt-summary { text-align: left; color: var(--text-2); font-size: 11.5px; }
+.lt .lt-summary.warn, .expand-panel .lt-summary.warn { color: var(--warn); }
 .panel-close { width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px; background: var(--float-active); display: flex; align-items: center; justify-content: center; }
 .panel-body { display: flex; flex-direction: column; min-width: 0; }
 .panel-open { align-self: flex-end; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--primary-text); text-decoration: none; }
@@ -446,6 +449,30 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .jf-played-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .jf-played-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .jf-played-title { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Pi-hole (src/client/integrations/pihole.tsx) */
+.ph-tile { flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 0; }
+/* one row high: a count that doesn't fit whole wraps out of sight */
+.ph-counts { display: flex; flex-wrap: wrap; column-gap: 18px; max-height: 38px; overflow: hidden; flex-shrink: 0; }
+.ph-count { display: flex; flex-direction: column; white-space: nowrap; }
+.ph-count span:first-child { font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1.15; }
+.ph-count span:last-child { font-size: 11px; line-height: 14px; color: var(--muted); }
+.ph-count.warn span:first-child { color: var(--warn); }
+.ph-bar { height: 4px; border-radius: 2px; background: var(--divider); overflow: hidden; flex-shrink: 0; }
+.ph-bar > div { height: 4px; border-radius: 2px; background: var(--primary); }
+.ph-bar.off > div { background: var(--muted); }
+.ph-foot { display: flex; flex-shrink: 0; }
+.ph-foot .lt-more { height: 20px; margin: -3px 0; border-radius: 6px; font-size: 11px; }
+.ph-panel { display: flex; flex-direction: column; gap: 12px; }
+.ph-panel .ph-bar { background: var(--card); }
+.ph-top { display: flex; flex-direction: column; gap: 9px; }
+.ph-top + .ph-top { padding-top: 12px; border-top: 1px solid var(--border); }
+.ph-top h3 { font-family: var(--sans); font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.ph-row { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ph-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ph-name { flex-grow: 1; min-width: 0; font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-n { font-size: 10px; color: var(--text-2); flex-shrink: 0; }
+.ph-sum { font-size: 11px; color: var(--text-2); }
 
 /* ---------------------------------------------------------------- a window over the dimmed board (V1AddService, V1Restore) */
 
@@ -661,7 +688,10 @@ select.input { padding: 0 10px; font-size: 14px; }
   .board .lt-logo, .board .monogram.lt-logo { width: 24px; height: 24px; border-radius: 7px; font-size: 10px; }
   .board .jf-rows { gap: 6px; }
   .board .jf-row { gap: 3px; }
-  .board .jf-count span:first-child { font-size: 17px; }
+  .board .jf-count span:first-child, .board .ph-count span:first-child { font-size: 17px; }
+  .board .ph-counts { max-height: 34px; }
+  .board .ph-tile .ph-bar { display: none; }
+  .ph-foot .lt-more { height: 24px; }
   .lt-more { height: 32px; }
   .jf-last .lt-more { height: 24px; }
   /* the panel is a sheet over most of the screen, so here the board behind it is dimmed */

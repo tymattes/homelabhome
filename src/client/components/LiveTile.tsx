@@ -40,6 +40,7 @@ export function LiveTile(p: LiveTileProps) {
   const props: LiveViewProps<unknown> = { data, serviceId: p.serviceId, name: p.name, url: p.url, image: (ref) => imageUrl(p.serviceId, ref) };
   const more = view.Expanded ? view.more?.(data) : null;
   const summary = view.summary(data);
+  const summaryClass = `lt-summary${view.warn?.(data) ? ' warn' : ''}`;
   const { Body, Expanded } = view;
 
   // A pill in the corner takes more of the last line than the dot does.
@@ -55,7 +56,7 @@ export function LiveTile(p: LiveTileProps) {
             <span className="lt-name">
               <Marked text={p.name} />
             </span>
-            <span className="lt-summary">{summary}</span>
+            <span className={summaryClass}>{summary}</span>
             {more && (
               <ExpandButton open={open} onClick={expand}>
                 {more}
@@ -74,7 +75,7 @@ export function LiveTile(p: LiveTileProps) {
           <div className="lt-head panel-head">
             <Logo name={p.name} logo={p.logo} small />
             <span className="lt-name">{p.name}</span>
-            <span className="lt-summary">{summary}</span>
+            <span className={summaryClass}>{summary}</span>
             <button type="button" className="panel-close" aria-label="Close" onClick={close}>
               <CloseIcon />
             </button>

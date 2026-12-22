@@ -1,4 +1,5 @@
 import { jellyfinView } from './jellyfin';
+import { piholeView } from './pihole';
 import type { LiveView } from './types';
 
 export type { LiveView, LiveViewProps } from './types';
@@ -9,4 +10,5 @@ export type { LiveView, LiveViewProps } from './types';
 // arrived, is drawn as its plain 1×1 self.
 export const liveViews: Record<string, LiveView<unknown>> = {
   jellyfin: jellyfinView,
+  pihole: piholeView,
 };

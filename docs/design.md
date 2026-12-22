@@ -265,6 +265,12 @@ Rules that hold for every module:
   none at all (a garage-door controller), a login that returns a session or a JWT
   (AdGuard Home, UniFi), and an OAuth client (Tailscale). Zigbee2MQTT, with no REST
   API, is the case that may need a module to own a connection (MQTT) rather than poll.
+- **A session is kept, and handed back** (2026-12-22, with Pi-hole). An app that signs in
+  rather than taking a key has few sessions to give (Pi-hole: 16, shared with everyone on
+  its pages). A module keeps one between runs, signs in again once when the app ends it,
+  waits five minutes after a refused password, and signs out in `close` when its service
+  is removed, stopped or changed and when the server stops. Runs of one service never
+  overlap, so two can't sign in at once.
 
 ## Later: decisions already made
 
@@ -462,8 +468,17 @@ Two principles hold either way: **draw the thing, not a bar about the thing**, a
 | Kind | Size | Examples |
 |---|---|---|
 | Generic | 1×1 | Its address, its Kuma dot and a launch button — what every service is until a type is picked |
-| Enriched, small | 2×1 | Jellyfin (built): two streams with a bar each, transcodes first in orange; the counts beside the posters of what was last played when nothing plays, with a Recent button. A library scan is a few words in the header ("scanning 66%"), its bar in the panel: it is routine, and takes minutes. Immich: a block per phone, and which one is still uploading |
+| Enriched, small | 2×1 | Pi-hole (built): blocking on or off, the share blocked with a bar, and the queries. Jellyfin (built): two streams with a bar each, transcodes first in orange; the counts beside the posters of what was last played when nothing plays, with a Recent button. A library scan is a few words in the header ("scanning 66%"), its bar in the panel: it is routine, and takes minutes. Immich: a block per phone, and which one is still uploading |
 | Enriched, large | 2×2 | TrueNAS (all three meters and uptime), Portainer (the misbehaving containers named, the rest counted), Uptime Kuma (the strip, with the failures named) |
+
+**Pi-hole** (2026-12-22) is small. The question is *is it blocking, and is it doing
+anything*: the header says "blocking on", and the body gives the share blocked with a bar,
+the queries and the number blocked. Off is orange, and in words: "Not blocking", then "back
+on in 4m" or "until turned back on"; the dot stays green, since the address answers. The
+counts say *24 h*, not *today*: Pi-hole's quick summary is its last 24 hours, and a count
+since midnight would search its database on every run. Its button opens the top five blocked
+domains and top five clients, asked for every two minutes. Nothing on it turns blocking on
+or off. A short or phone tile drops the bar, and a count that doesn't fit whole.
 
 An integration earns the large size the same way it earns an enriched tile at all: only
 if the extra room answers a question you'd otherwise open the app for. With one answer,

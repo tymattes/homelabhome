@@ -39,13 +39,13 @@ export async function request(
       signal: AbortSignal.timeout(options.timeoutMs ?? 8000),
     });
   } catch (e) {
-    throw new IntegrationError(wordsFor(e));
+    throw new IntegrationError(wordsFor(e), true);
   }
   if (res.ok) return res;
   const bare = `/${path.replace(/^\/+/, '').split('?')[0]}`;
   if (res.status === 401 || res.status === 403) throw new IntegrationError('key refused');
   if (res.status === 404) throw new IntegrationError(`not found: ${bare}`);
-  throw new IntegrationError(`answered ${res.status} to ${bare}`);
+  throw new IntegrationError(`answered ${res.status} to ${bare}`, res.status >= 500);
 }
 
 export async function requestJson<T>(fetchFn: typeof globalThis.fetch, base: string, path: string, options?: RequestOptions): Promise<T> {

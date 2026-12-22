@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
+import { AppDetector } from './detect.js';
 import { modules } from './integrations/index.js';
 import { LiveRunner } from './live.js';
 import { LogoResolver } from './logos.js';
@@ -31,9 +32,11 @@ const store = new Store(boardFile);
 store.watch();
 const monitor = new StatusMonitor(intervalMs);
 const live = new LiveRunner(modules);
+const detector = new AppDetector(modules, join(dataDir, 'apps.json'), intervalMs);
 
-const app = createApp({ store, monitor, logos, live, modules, clientDir: process.env.CLIENT_DIR ?? join(here, '..', 'client') });
+const app = createApp({ store, monitor, logos, live, modules, detector, clientDir: process.env.CLIENT_DIR ?? join(here, '..', 'client') });
 monitor.start();
+detector.start();
 
 const server = serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
   console.log(`HomeLabHome on http://localhost:${info.port} — services in ${store.path}`);
@@ -42,6 +45,7 @@ const server = serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => 
 const shutdown = () => {
   monitor.stop();
   live.stop();
+  detector.stop();
   store.close();
   server.close();
   process.exit(0);

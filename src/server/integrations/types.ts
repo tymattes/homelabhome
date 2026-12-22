@@ -27,14 +27,28 @@ export interface IntegrationContext {
   /**
    * Run `fn` at most once every `seconds` for this service, and hand back the last
    * result in between. For the parts of a fetch that change slowly (library counts,
-   * recently added) while the rest runs on the module's own interval. A failure is not
+   * recently played) while the rest runs on the module's own interval. A failure is not
    * kept: the next run tries again.
    */
   every<T>(key: string, seconds: number, fn: () => Promise<T>): Promise<T>;
 }
 
 /** A failure a module reports, in words the tile shows after "can't read <name>: ". */
-export class IntegrationError extends Error {}
+export class IntegrationError extends Error {
+  /** `temporary`: no reply, or a server error. It says nothing about which app this is, so it is worth asking again. */
+  constructor(
+    message: string,
+    readonly temporary = false,
+  ) {
+    super(message);
+  }
+}
+
+/** What detection reads first: the app's home page, after any redirects. */
+export interface HomePage {
+  title: string;
+  html: string;
+}
 
 /**
  * The server half of an integration module. Secrets reach it here and nowhere else:
@@ -49,7 +63,21 @@ export interface IntegrationModule<Data = unknown> extends IntegrationDefinition
     intervalSeconds: number;
     run(ctx: IntegrationContext): Promise<Data>;
   };
-  /** Test connection: the app's version on success, words on failure. */
+  /**
+   * How to recognise the app, whatever the service is called. Asked without a key. A module
+   * gives at least one of the two, and both is best.
+   */
+  detect: {
+    /** Whether the home page could be this app's. Read once for every module, so it is what keeps detection cheap. */
+    page?(page: HomePage): boolean;
+    /**
+     * Ask the app itself, on something only it says (`ctx.fields` is empty). Never settle for
+     * "it answered": many apps answer any path with their own page. With `page`, asked only
+     * when that said yes.
+     */
+    ask?(ctx: IntegrationContext): Promise<boolean>;
+  };
+  /** Test connection: the app's version on success, words on failure. It must also make sure this is the app: a new connection is only saved if this passes. */
   test(ctx: IntegrationContext): Promise<TestResult>;
   /**
    * Optional: an image the tile shows (a poster, a thumbnail), fetched by the server so
@@ -61,7 +89,7 @@ export interface IntegrationModule<Data = unknown> extends IntegrationDefinition
 
 /** The part of a module that is safe to send to the page. */
 export function definitionOf(m: IntegrationModule<unknown>): IntegrationDefinition {
-  return { id: m.id, name: m.name, logo: m.logo, matches: m.matches, pitch: m.pitch, fields: m.fields, tile: m.tile };
+  return { id: m.id, name: m.name, logo: m.logo, pitch: m.pitch, fields: m.fields, tile: m.tile };
 }
 
 /** For a module file: keeps its data type, and lets it sit in the one `modules` list. */

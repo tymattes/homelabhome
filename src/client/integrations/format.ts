@@ -10,7 +10,7 @@ export function timeLeft(seconds: number | null): string {
   return m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
 }
 
-/** An ISO date as "today", "yesterday", "3 days ago", "2 weeks ago", "4 months ago". */
+/** An ISO date as "today", "yesterday", "3 days ago", "2 weeks ago", "4 months ago", "1 year ago". */
 export function ago(iso: string, now = Date.now()): string {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return '';
@@ -19,7 +19,8 @@ export function ago(iso: string, now = Date.now()): string {
   if (days === 1) return 'yesterday';
   if (days < 14) return `${days} days ago`;
   if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
-  if (days < 730) return `${Math.floor(days / 30)} months ago`;
+  if (days < 365) return `${Math.floor(days / 30)} months ago`;
+  if (days < 730) return '1 year ago';
   return `${Math.floor(days / 365)} years ago`;
 }
 

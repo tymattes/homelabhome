@@ -9,6 +9,11 @@ export interface LiveViewProps<Data> {
   url: string;
   /** The page's address for an image ref the module put in its data (served by the module's `image`). */
   image(ref: string): string;
+  /**
+   * Opens the panel (`Expanded`), for a Body with its own way in: an ExpandButton, never bare
+   * content, since the rest of the tile opens the app. Not there inside the panel.
+   */
+  expand?(): void;
 }
 
 /**
@@ -21,7 +26,8 @@ export interface LiveViewProps<Data> {
  *   Show the exceptions and count the rest.
  * - `more` and `Expanded`: what the tile left out. When `more` gives a label ("+3 more"),
  *   the header shows it as a button that opens `Expanded` in a panel over the board.
- *   Give no label when nothing is left out, and the button stays away.
+ *   Give no label when nothing is left out, and the button stays away. A Body can also
+ *   open the panel from its own content, with an ExpandButton that calls `expand`.
  */
 export interface LiveView<Data> {
   summary(data: Data): string;

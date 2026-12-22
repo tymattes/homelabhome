@@ -3,6 +3,7 @@ import type { TileSize } from '../../shared/integration';
 import type { ResolvedLogo, Status } from '../../shared/types';
 import type { LiveView, LiveViewProps } from '../integrations/types';
 import { ExpandPanel } from './ExpandPanel';
+import { ExpandButton } from './ExpandButton';
 import { ExternalIcon } from './icons';
 import { Addresses, Logo, stateWords, StatusMark } from './Tile';
 
@@ -25,7 +26,8 @@ export function imageUrl(serviceId: string, ref: string): string {
 
 /**
  * The frame every enriched tile shares. The whole tile opens the app, as a plain tile
- * does: the link lies under the content, and only the expand button sits above it. The
+ * does: the link lies under the content, and only what looks like a button or link of its
+ * own (an ExpandButton, the addresses) sits above it. The
  * dot is still the address check; live data never changes it.
  */
 export function LiveTile(p: LiveTileProps) {
@@ -33,34 +35,35 @@ export function LiveTile(p: LiveTileProps) {
   const [open, setOpen] = useState(false);
   const tile = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
+  const expand = useCallback(() => setOpen(true), []);
   const props: LiveViewProps<unknown> = { data, serviceId: p.serviceId, name: p.name, url: p.url, image: (ref) => imageUrl(p.serviceId, ref) };
   const more = view.Expanded ? view.more?.(data) : null;
   const summary = view.summary(data);
   const { Body, Expanded } = view;
 
+  // A pill in the corner takes more of the last line than the dot does.
+  const pill = p.status !== 'checking' && (p.status !== 'up' || p.viaDirect);
+
   return (
-    <div ref={tile} className={`lt ${p.size}${p.status === 'down' ? ' down' : ''}`}>
+    <div ref={tile} className={`lt ${p.size}${p.status === 'down' ? ' down' : ''}${pill ? ' pill' : ''}`}>
       <a className="lt-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}: ${summary}`} />
-      <div className="lt-head">
+      <div className={`lt-head${p.addresses?.length ? ' addressed' : ''}`}>
         <Logo name={p.name} logo={p.logo} small />
-        {p.addresses?.length ? (
-          <span className="lt-named">
+        <div className="lt-lines">
+          <div className="lt-line">
             <span className="lt-name">{p.name}</span>
-            <Addresses name={p.name} urls={p.addresses} />
-          </span>
-        ) : (
-          <span className="lt-name">{p.name}</span>
-        )}
-        <span className="lt-summary">{summary}</span>
-        {more && (
-          <button type="button" className="lt-more" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-            {more}
-            <ExpandIcon />
-          </button>
-        )}
+            <span className="lt-summary">{summary}</span>
+            {more && (
+              <ExpandButton open={open} onClick={expand}>
+                {more}
+              </ExpandButton>
+            )}
+          </div>
+          {!!p.addresses?.length && <Addresses name={p.name} urls={p.addresses} oneLine />}
+        </div>
       </div>
       <div className="lt-body">
-        <Body {...props} />
+        <Body {...props} expand={Expanded && expand} />
       </div>
       <StatusMark status={p.status} viaDirect={p.viaDirect} />
       {open && Expanded && tile.current && (
@@ -83,17 +86,6 @@ export function LiveTile(p: LiveTileProps) {
         </ExpandPanel>
       )}
     </div>
-  );
-}
-
-function ExpandIcon() {
-  return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M15 3h6v6" />
-      <path d="M9 21H3v-6" />
-      <path d="M21 3l-7 7" />
-      <path d="M3 21l7-7" />
-    </svg>
   );
 }
 

@@ -28,8 +28,10 @@ export interface JellyfinStream {
 export interface JellyfinItem {
   id: string;
   title: string;
-  /** ISO date it was added. */
-  added: string;
+  /** ISO date it was last played, finished or not. */
+  played: string;
+  /** Who played it, when the server has more than one person. */
+  user?: string;
   poster?: string;
 }
 
@@ -40,6 +42,6 @@ export interface JellyfinData {
   /** A library scan running now, or null. */
   scan: null | { percent: number };
   counts: null | { movies: number; series: number; episodes: number };
-  /** Newest first, one per show. */
-  latest: JellyfinItem[];
+  /** Played last first, by anyone, one per show. */
+  played: JellyfinItem[];
 }

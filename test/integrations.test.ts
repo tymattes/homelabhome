@@ -1,9 +1,11 @@
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { matchIntegration } from '../src/shared/integration';
 import { createApp } from '../src/server/app';
+import { AppDetector } from '../src/server/detect';
+import { IntegrationError } from '../src/server/integrations/types';
+import { fakeService } from './helpers/fake-service';
 import type { IntegrationModule } from '../src/server/integrations/types';
 import { LiveRunner } from '../src/server/live';
 import { LogoResolver } from '../src/server/logos';
@@ -17,7 +19,7 @@ const fake: IntegrationModule = {
   id: 'jellyfin',
   name: 'Jellyfin',
   logo: 'jellyfin',
-  matches: ['jellyfin'],
+  detect: {},
   pitch: 'Jellyfin can show what is playing.',
   fields: [
     { id: 'apiKey', label: 'API key', kind: 'secret', required: true, hint: 'In Jellyfin: Dashboard, API keys, then +.' },
@@ -45,17 +47,11 @@ describe('the integration contract', () => {
 
   it('every shipped module declares what the form and the board need', () => {
     for (const m of shipped) {
-      expect(m.matches.length, m.id).toBeGreaterThan(0);
+      expect(m.detect.page ?? m.detect.ask, `${m.id} needs a way to be recognised`).toBeDefined();
       expect(['small', 'large'], m.id).toContain(m.tile.size);
       expect(m.fetch.intervalSeconds, m.id).toBeGreaterThanOrEqual(5);
       for (const f of m.fields) expect(f.hint, `${m.id}.${f.id} needs a hint saying where to find it`).not.toBe('');
     }
-  });
-
-  it('matches on the service name', () => {
-    expect(matchIntegration('Jellyfin', [fake])?.id).toBe('jellyfin');
-    expect(matchIntegration('Jellyfin 2', [fake])?.id).toBe('jellyfin');
-    expect(matchIntegration('Mealie', [fake])).toBeUndefined();
   });
 
   it('never sends a secret back to the page, and tests with the saved one', async () => {
@@ -84,12 +80,153 @@ describe('the integration contract', () => {
     live.stop();
   });
 
-  it('offers the module through the match endpoint, without its functions', async () => {
+  it('lists the modules without their functions', async () => {
     const { app, live } = setup();
-    const def = await (await app.request('/api/integrations/match?name=Jellyfin')).json();
+    const [def] = await (await app.request('/api/integrations')).json();
     expect(def).toMatchObject({ id: 'jellyfin', tile: { size: 'large' } });
     expect(def.fetch).toBeUndefined();
-    expect(await (await app.request('/api/integrations/match?name=Mealie')).json()).toBeNull();
+    live.stop();
+  });
+});
+
+describe('finding the app at an address', () => {
+  const mod = (id: string, detect: IntegrationModule['detect']): IntegrationModule => ({ ...fake, id, detect });
+  const html = (body: string) => ({ status: 200, body: Buffer.from(body), type: 'text/html' });
+  const file = () => join(mkdtempSync(join(tmpdir(), 'sw-det-')), 'apps.json');
+  const boardWith = (url: string, kind = 'tracked') => ({ name: 'B', sections: [{ name: 'S', services: [{ id: 'x', name: 'Whatever', url, kind }] }] }) as never;
+
+  it('reads the home page once, then asks only the likely modules, without a key', async () => {
+    const svc = await fakeService({ 'GET /': html('<title> The  App </title>'), 'GET /who': { app: 'right' } });
+    let wrong = 0;
+    const d = new AppDetector([
+      mod('silent', {}),
+      mod('wrong', { page: (p) => p.title === 'Other', ask: async () => { wrong++; return true; } }),
+      mod('right', { page: (p) => /The\s+App/.test(p.title), ask: async (ctx) => { expect(ctx.fields).toEqual({}); return (await ctx.json<{ app: string }>('/who')).app === 'right'; } }),
+    ]);
+    expect(await d.look(svc.url)).toBe(true);
+    expect(d.appAt(svc.url)).toBe('right');
+    expect(wrong).toBe(0);
+    expect(svc.count('/')).toBe(1);
+    await svc.close();
+  });
+
+  it('keeps asking until there is a clear answer, then stops', async () => {
+    const svc = await fakeService({ 'GET /': { status: 503 } });
+    const d = new AppDetector([mod('app', { page: (p) => p.html.includes('app') })], undefined, 20);
+    d.sync(boardWith(svc.url));
+    d.start();
+    await new Promise((r) => setTimeout(r, 120));
+    expect(svc.count('/')).toBeGreaterThan(1);
+    expect(d.appAt(svc.url)).toBeUndefined();
+    svc.set('GET /', html('app'));
+    await new Promise((r) => setTimeout(r, 120));
+    expect(d.appAt(svc.url)).toBe('app');
+    const n = svc.count('/');
+    await new Promise((r) => setTimeout(r, 100));
+    expect(svc.count('/')).toBe(n);
+    d.stop();
+    await svc.close();
+  });
+
+  it('a module that got no answer is not a no', async () => {
+    const svc = await fakeService({ 'GET /': html('app') });
+    const d = new AppDetector([mod('app', { ask: async () => { throw new IntegrationError('no reply', true); } })]);
+    expect(await d.look(svc.url)).toBe(false);
+    const sure = new AppDetector([mod('app', { ask: async () => { throw new IntegrationError('not found: /who'); } })]);
+    expect(await sure.look(svc.url)).toBe(true);
+    expect(sure.appAt(svc.url)).toBeUndefined();
+    await svc.close();
+  });
+
+  it('remembers the app through an outage, a login page and a restart, but not another app', async () => {
+    const f = file();
+    const svc = await fakeService({ 'GET /': html('one') });
+    const mods = ['one', 'two'].map((w) => mod(w, { page: (p) => p.html === w }));
+    const d = new AppDetector(mods, f);
+    d.sync(boardWith(svc.url));
+    await d.look(svc.url);
+    for (const answer of [{ status: 502 }, html('log in')]) {
+      svc.set('GET /', answer);
+      await d.look(svc.url);
+      expect(d.appAt(svc.url)).toBe('one');
+    }
+    expect(new AppDetector(mods, f).appAt(svc.url)).toBe('one');
+    svc.set('GET /', html('two'));
+    await d.look(svc.url);
+    expect(d.appAt(svc.url)).toBe('two');
+    // off the board, it is forgotten
+    d.sync(boardWith('http://192.0.2.1'));
+    expect(JSON.parse(readFileSync(f, 'utf8'))).toEqual({});
+    await svc.close();
+  });
+
+  it('asks a "none of them" again once there is a new integration, and never asks a stopped or external service by itself', async () => {
+    const f = file();
+    const svc = await fakeService({ 'GET /': html('new') });
+    const old = mod('old', { page: () => false });
+    const d = new AppDetector([old], f);
+    d.sync(boardWith(svc.url));
+    await d.look(svc.url);
+    expect(existsSync(f)).toBe(true);
+    const run = async (mods: IntegrationModule[], kind?: string) => {
+      const n = svc.count('/');
+      const x = new AppDetector(mods, f);
+      x.sync(boardWith(svc.url, kind));
+      x.start();
+      await new Promise((r) => setTimeout(r, 60));
+      x.stop();
+      return [svc.count('/') - n, x.appAt(svc.url)];
+    };
+    const added = [old, mod('new', { page: (p) => p.html === 'new' })];
+    expect(await run([old])).toEqual([0, undefined]);
+    expect(await run(added, 'external')).toEqual([0, undefined]);
+    expect(await run(added, 'shut-down')).toEqual([0, undefined]);
+    expect(await run(added)).toEqual([1, 'new']);
+    await svc.close();
+  });
+});
+
+describe('saving a connection', () => {
+  const setupWith = (test: IntegrationModule['test']) => {
+    const dir = mkdtempSync(join(tmpdir(), 'sw-conn-'));
+    const mod = { ...fake, test };
+    const store = new Store(join(dir, 'services.yaml'));
+    const live = new LiveRunner([mod]);
+    const app = createApp({ store, monitor: new StatusMonitor(), logos: new LogoResolver(dir), live, modules: [mod] });
+    const send = (method: string, path: string, body: object) => app.request(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { store, live, send };
+  };
+  const body = (key: string, extra = {}) => ({ name: 'Den', url: 'http://192.0.2.10:8096', kind: 'shut-down', section: 'Tools', ...extra, integration: { type: 'jellyfin', fields: { apiKey: key } } });
+
+  it('refuses one the app does not accept, and keeps nothing of it', async () => {
+    const { store, live, send } = setupWith(async () => ({ ok: false, error: 'key refused' }));
+    const res = await send('POST', '/api/services', body('bad', { kind: 'tracked' }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Not saved. Can't connect to Jellyfin: key refused");
+    expect(store.find('den')).toBeUndefined();
+    live.stop();
+  });
+
+  it('checks again only when the key or address changes, and an app that is down stops only a new one', async () => {
+    let calls = 0;
+    let down = false;
+    const { store, live, send } = setupWith(async () => {
+      calls++;
+      if (down) throw new IntegrationError('no reply', true);
+      return { ok: true, version: '1' };
+    });
+    const put = (key: string, extra = {}) => send('PUT', '/api/services/jellyfin', body(key, { name: 'Jellyfin', kind: 'tracked', ...extra }));
+    down = true;
+    expect((await put('k1')).status).toBe(400);
+    down = false;
+    expect((await put('k1')).status).toBe(200);
+    expect(calls).toBe(2);
+    expect((await put('')).status).toBe(200); // the saved key, untouched
+    expect(calls).toBe(2);
+    down = true;
+    expect((await put('', { url: 'http://192.0.2.11:8096' })).status).toBe(200);
+    expect(calls).toBe(3);
+    expect(store.find('jellyfin')?.service.integration?.fields.apiKey).toBe('k1');
     live.stop();
   });
 });

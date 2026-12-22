@@ -45,10 +45,13 @@ export const myapp = defineModule<MyAppData>({
   id: 'myapp',
   name: 'My App',
   logo: 'myapp',                // a dashboard-icons name
-  matches: ['myapp', 'my-app'], // service-name slugs it is offered for
-  pitch: 'My App: connect it and the tile shows …',
+  pitch: 'Connect it and the tile shows ….',
   fields: [{ id: 'apiKey', label: 'API key', kind: 'secret', required: true, hint: 'In My App: Settings › API, then Create.' }],
   tile: { size: 'small' },
+  detect: {                     // is this app at the address? asked without a key
+    page: (page) => /my app/i.test(page.title),
+    ask: async (ctx) => (await ctx.json<{ app?: string }>('/api/public')).app === 'My App',
+  },
   async test(ctx) {
     const info = await ctx.json<{ version: string }>('/api/version', { headers: { 'X-Api-Key': ctx.fields.apiKey } });
     return { ok: true, version: info.version };
@@ -69,8 +72,21 @@ What `ctx` gives a module:
   Throw `IntegrationError` for your own.
 - `ctx.every(key, seconds, fn)`: run `fn` at most every `seconds` for this service and
   reuse the last answer in between. Use it for what changes slowly (counts, versions,
-  recently added) so the fast part of the fetch stays cheap.
+  recently played) so the fast part of the fetch stays cheap.
 - `ctx.fields`: the saved field values, secrets included. Nothing else ever sees them.
+
+`detect` is how the form knows to offer the integration, whatever the service is called. Give
+at least one of its two parts, and both if you can:
+
+- `page(page)`: whether the home page (`title`, `html`) could be this app's. It is read once
+  for all modules, so this is what keeps detection cheap as they grow. Keep it loose: titles
+  can be customised.
+- `ask(ctx)`: ask the app itself, when `page` said yes. Check for something only this app says:
+  many apps answer every path with their own page, and forks share paths.
+
+An app that hides who it is until you log in can still be connected with "Connect it anyway",
+so `test` must make sure too: a connection is saved only if it passes. Throw or return an
+error when the answer isn't this app's, even if the key worked.
 
 Optional parts:
 
@@ -104,6 +120,9 @@ whole tile as the link to the app, the logo and name, the dot, the expand button
 
 - A small tile's body has about 90 px of height under the header (about 60 on a phone).
   Two rows of a line and a bar is the most that fits.
+- A body can open the panel from its own content too, with an `ExpandButton` that calls
+  the `expand` it is handed (Jellyfin's "Recent"). Nothing else in a body takes a click: the
+  rest of the tile opens the app.
 - Show the exceptions and count the rest. Sort what matters first (Jellyfin lists
   transcodes first).
 - Colours come from the theme: purple for the ordinary, orange (`#ffb86c`) for "worth
@@ -122,7 +141,7 @@ const data = await myapp.fetch.run(contextFor(svc.url, { apiKey: 'k' }, myapp));
 expect(svc.requests[0].headers['x-api-key']).toBe('k');
 ```
 
-Cover: the test connection and the key header; "key refused" on a 401; the data shape
+Cover: `detect` saying yes to the app and no to another, and `test` refusing another; the test connection and the key header; "key refused" on a 401; the data shape
 from a realistic answer; what `every` keeps; that the tile still draws when the extras
 fail; `image` refusing a bad ref; the view's `summary` and `more`.
 

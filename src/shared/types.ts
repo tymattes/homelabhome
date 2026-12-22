@@ -95,6 +95,8 @@ export interface ResolvedLogo {
 /** A service as the page sees it: secrets replaced, logo resolved. */
 export interface ServiceView extends Omit<Service, 'integration'> {
   resolvedLogo: ResolvedLogo;
+  /** The integration whose app is known to answer at its address (detect.ts), connected or not. */
+  app?: string;
   integration?: {
     type: string;
     /** Non-secret values. Secret fields are listed in `saved` instead. */

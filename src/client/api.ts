@@ -33,6 +33,8 @@ export const api = {
   rename: (name: string) => call<AppState>('PUT', '/api/board', { name }),
   showAddresses: (addresses: AddressDisplay) => call<AppState>('PUT', '/api/board', { addresses }),
   integrations: () => call<IntegrationDefinition[]>('GET', '/api/integrations'),
+  /** The integration whose app is at an address, or null, and whether anything answered. */
+  detectIntegration: (url: string) => call<{ id: string | null; replied: boolean }>('GET', `/api/integrations/detect?${new URLSearchParams({ url })}`),
   testIntegration: (id: string, body: { url: string; fields: Record<string, string>; serviceId?: string }) =>
     call<TestResult>('POST', `/api/integrations/${encodeURIComponent(id)}/test`, body),
   icons: () => call<string[]>('GET', '/api/logos/icons'),

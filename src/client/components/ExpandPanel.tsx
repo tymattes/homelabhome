@@ -5,9 +5,9 @@ const WIDTH = 400;
 const MARGIN = 12;
 
 /**
- * What an enriched tile left out, in a panel over the dimmed board. It grows from the
- * tile's top-left corner (a sheet from the bottom on a phone), so nothing on the board
- * moves. Escape, a click outside and its close button put it away, and focus goes back
+ * What an enriched tile left out, in a panel over the board. It grows from the tile's
+ * top-left corner (a sheet from the bottom on a phone, over a dimmed board), so nothing on
+ * the board moves. Escape, a click outside and its close button put it away, and focus goes back
  * to the button that opened it.
  */
 export function ExpandPanel(p: { anchor: HTMLElement; label: string; onClose: () => void; children: ReactNode }) {

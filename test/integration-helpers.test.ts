@@ -57,6 +57,8 @@ describe('the formatters views share', () => {
     expect(timeLeft(7200)).toBe('2h');
     expect(timeLeft(null)).toBe('');
     const now = Date.parse('2026-12-20T12:00:00Z');
+    expect(ago('2025-04-16T00:00:00Z', Date.parse('2026-12-22T00:00:00Z'))).toBe('1 year ago');
+    expect(ago('2024-12-01T00:00:00Z', Date.parse('2026-12-22T00:00:00Z'))).toBe('2 years ago');
     expect(ago('2026-12-20T08:00:00Z', now)).toBe('today');
     expect(ago('2026-12-19T08:00:00Z', now)).toBe('yesterday');
     expect(ago('2026-12-17T08:00:00Z', now)).toBe('3 days ago');

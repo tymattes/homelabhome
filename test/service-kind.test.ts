@@ -158,7 +158,7 @@ describe('what is requested', () => {
       id: 'demo',
       name: 'Demo',
       logo: 'demo',
-      matches: ['demo'],
+      detect: {},
       pitch: '',
       fields: [],
       tile: { size: 'small' },

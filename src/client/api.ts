@@ -1,5 +1,5 @@
 import type { IntegrationDefinition, TestResult } from '../shared/integration';
-import type { AddressDisplay, AppState, LayoutInput, ResolvedLogo, RestoreSummary, ServiceInput } from '../shared/types';
+import type { AddressDisplay, AppState, HostInput, LayoutInput, ResolvedLogo, RestoreSummary, ServiceInput } from '../shared/types';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -26,6 +26,10 @@ export const api = {
   updateService: (id: string, s: ServiceInput) => call<AppState>('PUT', `/api/services/${encodeURIComponent(id)}`, s),
   removeService: (id: string) => call<AppState>('DELETE', `/api/services/${encodeURIComponent(id)}`),
   layout: (l: LayoutInput) => call<AppState>('PUT', '/api/layout', l),
+  addHost: (h: HostInput) => call<AppState>('POST', '/api/hosts', h),
+  updateHost: (name: string, h: HostInput) => call<AppState>('PUT', `/api/hosts?${new URLSearchParams({ name })}`, h),
+  removeHost: (name: string) => call<AppState>('DELETE', `/api/hosts?${new URLSearchParams({ name })}`),
+  orderHosts: (names: string[]) => call<AppState>('PUT', '/api/hosts/order', { names }),
   rename: (name: string) => call<AppState>('PUT', '/api/board', { name }),
   showAddresses: (addresses: AddressDisplay) => call<AppState>('PUT', '/api/board', { addresses }),
   integrations: () => call<IntegrationDefinition[]>('GET', '/api/integrations'),

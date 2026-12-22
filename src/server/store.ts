@@ -2,8 +2,9 @@ import { EventEmitter } from 'node:events';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, unwatchFile, watchFile, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import YAML from 'yaml';
+import { hostnameOf, parentsOf, withinHost } from '../shared/hosts.js';
 import { slugify } from '../shared/integration.js';
-import { ADDRESS_DISPLAYS, SERVICE_KINDS, type AddressDisplay, type Board, type LayoutInput, type Section, type Service, type ServiceInput, type ServiceKind } from '../shared/types.js';
+import { ADDRESS_DISPLAYS, SERVICE_KINDS, type AddressDisplay, type Board, type Host, type HostInput, type LayoutInput, type Section, type Service, type ServiceInput, type ServiceKind } from '../shared/types.js';
 import { SEED_YAML } from './seed.js';
 
 export class BoardError extends Error {}
@@ -51,6 +52,29 @@ function directOf(raw: unknown, url: string): string | undefined {
   }
 }
 
+/**
+ * The hosts: list as the file has it. A second host of the same name adds what the first
+ * left out. An unknown parent or a loop is kept as written and read around (hosts.ts), so
+ * a slip in a hand edit can still be put right by hand.
+ */
+function hostsOf(raw: unknown): Host[] {
+  const hosts: Host[] = [];
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    const r = (entry && typeof entry === 'object' ? entry : { name: entry }) as Record<string, unknown>;
+    const name = str(r.name);
+    if (!name) continue;
+    const host: Host = { name };
+    for (const key of ['address', 'detail', 'in'] as const) {
+      const value = str(r[key]);
+      if (value) host[key] = value;
+    }
+    const first = hosts.find((h) => h.name === name);
+    if (first) Object.assign(first, { ...host, ...first });
+    else hosts.push(host);
+  }
+  return hosts;
+}
+
 /** Turn the parsed file into a Board, tolerating the things people write by hand. */
 export function parseBoard(text: string): Board {
   const doc = YAML.parse(text) ?? {};
@@ -85,6 +109,8 @@ export function parseBoard(text: string): Board {
       if (icon) svc.icon = icon;
       const logo = str(s.logo);
       if (logo) svc.logo = logo;
+      const host = str(s.host);
+      if (host) svc.host = host;
       const integ = s.integration as Record<string, unknown> | undefined;
       if (integ && typeof integ === 'object' && str(integ.type)) {
         const fields: Record<string, string> = {};
@@ -98,11 +124,15 @@ export function parseBoard(text: string): Board {
     else sections.push({ name, ...(columns ? { columns } : {}), ...(lane ? { lane } : {}), services });
   }
   const addresses = isDisplay(doc.addresses) && doc.addresses !== 'none' ? doc.addresses : undefined;
-  return { name: str(doc.name) ?? 'HomeLabHome', ...(addresses ? { addresses } : {}), sections };
+  const hosts = hostsOf(doc.hosts);
+  return { name: str(doc.name) ?? 'HomeLabHome', ...(addresses ? { addresses } : {}), ...(hosts.length ? { hosts } : {}), sections };
 }
 
 /** The longest board name the settings menu accepts; a hand edit may write a longer one. */
 export const MAX_BOARD_NAME = 60;
+
+/** The longest host name the Hosts window accepts; a hand edit may write a longer one. */
+export const MAX_HOST_NAME = 60;
 
 /** How many copies of services.yaml a restore keeps in backups/. */
 export const KEEP_SNAPSHOTS = 10;
@@ -112,6 +142,16 @@ export function boardDoc(board: Board) {
   return {
     name: board.name,
     ...(board.addresses ? { addresses: board.addresses } : {}),
+    ...(board.hosts?.length
+      ? {
+          hosts: board.hosts.map((h) => ({
+            name: h.name,
+            ...(h.address ? { address: h.address } : {}),
+            ...(h.detail ? { detail: h.detail } : {}),
+            ...(h.in ? { in: h.in } : {}),
+          })),
+        }
+      : {}),
     sections: board.sections
       .filter((s) => s.services.length > 0)
       .map((s) => ({
@@ -127,6 +167,7 @@ export function boardDoc(board: Board) {
           // `check: false` stays beside `kind:` so a HomeLabHome from before kinds still
           // leaves the service unchecked when it reads this file or a backup of it.
           ...(v.kind === 'tracked' ? {} : { check: false, kind: v.kind }),
+          ...(v.host ? { host: v.host } : {}),
           ...(v.integration ? { integration: { type: v.integration.type, ...v.integration.fields } } : {}),
         })),
       })),
@@ -266,6 +307,12 @@ export class Store extends EventEmitter {
     }
     if (input.icon?.trim()) svc.icon = input.icon.trim();
     if (input.logo?.trim()) svc.logo = input.logo.trim();
+    const host = str(input.host);
+    if (host) {
+      // One a hand edit left naming no host stays as it is until another is picked.
+      if (host !== prev?.host && !this.board.hosts?.some((h) => h.name === host)) throw new BoardError(`There is no host called "${host}" any more.`);
+      svc.host = host;
+    }
     if (input.integration?.type) {
       const fields: Record<string, string> = {};
       for (const [k, v] of Object.entries(input.integration.fields ?? {})) {
@@ -337,6 +384,96 @@ export class Store extends EventEmitter {
     const board = this.clone();
     if (display === 'none') delete board.addresses;
     else board.addresses = display;
+    this.save(board);
+  }
+
+  // ---------------------------------------------------------------- hosts
+
+  /** Check a host from the Hosts window. `prev` is the one being changed. */
+  private buildHost(board: Board, input: HostInput, prev?: Host): Host {
+    const hosts = board.hosts ?? [];
+    const name = (str(input.name) ?? '').replace(/\s+/g, ' ');
+    if (!name) throw new BoardError('A name is needed.');
+    if (name !== prev?.name) {
+      if (name.length > MAX_HOST_NAME) throw new BoardError(`A name can be at most ${MAX_HOST_NAME} characters.`);
+      if (hosts.some((h) => h.name === name)) throw new BoardError(`There is already a host called "${name}".`);
+    }
+    const host: Host = { name };
+    const address = str(input.address);
+    if (address) {
+      // A pasted http://192.0.2.10:8096 is that machine's address too.
+      const hostname = hostnameOf(address);
+      if (!hostname) throw new BoardError(`"${address}" is not an IP address or a hostname.`);
+      host.address = hostname.replace(/^\[|\]$/g, '');
+    }
+    const detail = str(input.detail);
+    if (detail) host.detail = detail;
+    const parent = str(input.in);
+    if (parent) {
+      if (!hosts.some((h) => h.name === parent)) throw new BoardError(`There is no host called "${parent}" any more.`);
+      if (prev && withinHost(hosts, prev.name).has(parent)) throw new BoardError(`${prev.name} can't go inside ${parent === prev.name ? 'itself' : `${parent}, which is inside it`}.`);
+      host.in = parent;
+    }
+    return host;
+  }
+
+  /** Put the ticked services on `name`, and send the unticked ones back to automatic. */
+  private runHere(board: Board, name: string, input: HostInput) {
+    const tick = new Set(input.tick ?? []);
+    const untick = new Set(input.untick ?? []);
+    for (const svc of board.sections.flatMap((s) => s.services)) {
+      if (tick.has(svc.id)) svc.host = name;
+      else if (untick.has(svc.id)) delete svc.host;
+    }
+  }
+
+  addHost(input: HostInput) {
+    const board = this.clone();
+    const host = this.buildHost(board, input);
+    board.hosts = [...(board.hosts ?? []), host];
+    this.runHere(board, host.name, input);
+    this.save(board);
+  }
+
+  /** Change a host. A new name follows through to the services and the hosts that name it. */
+  updateHost(name: string, input: HostInput) {
+    const board = this.clone();
+    const at = board.hosts?.findIndex((h) => h.name === name) ?? -1;
+    if (at < 0) throw new BoardError('That host is no longer there.');
+    const hosts = board.hosts!;
+    const host = this.buildHost(board, input, hosts[at]);
+    hosts[at] = host;
+    if (host.name !== name) {
+      for (const h of hosts) if (h.in === name) h.in = host.name;
+      for (const svc of board.sections.flatMap((s) => s.services)) if (svc.host === name) svc.host = host.name;
+    }
+    this.runHere(board, host.name, input);
+    this.save(board);
+  }
+
+  /** Remove a host. Its services go back to automatic, and the hosts inside it move up a level. */
+  removeHost(name: string) {
+    const board = this.clone();
+    const hosts = board.hosts ?? [];
+    if (!hosts.some((h) => h.name === name)) throw new BoardError('That host is no longer there.');
+    const parents = parentsOf(hosts);
+    const up = parents.get(name);
+    for (const h of hosts) {
+      if (parents.get(h.name) !== name) continue;
+      if (up) h.in = up;
+      else delete h.in;
+    }
+    for (const svc of board.sections.flatMap((s) => s.services)) if (svc.host === name) delete svc.host;
+    board.hosts = hosts.filter((h) => h.name !== name);
+    this.save(board);
+  }
+
+  /** Put the hosts in this order. One the page did not mention (added by hand meanwhile) goes last. */
+  orderHosts(names: unknown) {
+    if (!Array.isArray(names)) throw new BoardError('An order is a list of host names.');
+    const board = this.clone();
+    const place = (h: Host) => (names.includes(h.name) ? names.indexOf(h.name) : names.length);
+    board.hosts = [...(board.hosts ?? [])].sort((a, b) => place(a) - place(b));
     this.save(board);
   }
 

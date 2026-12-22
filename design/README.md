@@ -12,13 +12,17 @@ piece at a time, only when it is missed.
 
 | File | Board |
 |---|---|
-| `V1Board.dc.html` | The board: sections as cards, every service a 1×1 logo tile. Its Edit button (and the `editing` tweak) shows edit mode, and the `moving` tweak draws the cards arranged into two columns, with Hosting / NAS dragged by its header, about to land above Tools; the gear beside it (and the `menu` tweak) opens the settings menu, which for now holds Board (Rename board, Addresses on tiles) and Backup (Download backup, Restore from backup) |
+| `V1Board.dc.html` | The board: sections as cards, every service a 1×1 logo tile. Edit board in the gear's menu (and the `editing` tweak) shows edit mode, and the `moving` tweak draws the cards arranged into two columns, with Hosting / NAS dragged by its header, about to land above Tools; the gear (and the `menu` tweak) opens the menu, which holds Add service, Edit board, Board (Rename board, Hosts, Addresses on tiles) and Backup (Download backup, Restore from backup) |
 | `V1AddService.dc.html` | Add, connect or edit a service, as a window over the dimmed board (`mode` tweak: add — no integration matches; connect — Jellyfin matches and asks for its key; edit — Jellyfin, already connected; `logoList` tweak: the Logo field's list, open; `kind` tweak: tracked, stopped or external, and the preview tile with it) |
 | `V1Restore.dc.html` | Restore from a backup, in the same window (`step` tweak: choose — no file yet; review — what the file holds against the board now, and what it leaves out; refused — not a backup, board untouched) |
 | `V1Rename.dc.html` | Rename the board, in a small window over the dimmed board (`blank` tweak: the name cleared, so Save waits) |
 | `V1Tile.dc.html` | One tile, imported by the boards (`state` tweak, on its own: up, via IP, checking, no reply, stopped, external; `addresses` tweak: both written out; `compact` tweak: the phone size). On the board, Tailscale is external |
-| `V1Mobile.dc.html` | The board on a phone, 390×844: one column of cards, tiles three across, Add and the gear in a compact top bar (`menu` tweak: the settings menu, open) |
+| `V1Mobile.dc.html` | The board on a phone, 390×844: one column of cards, tiles three across, the gear in a compact top bar and the view switch as the page's first row (`menu` tweak: the settings menu, open) |
 | `V1MobileAdd.dc.html` | Add, connect or edit a service on a phone: the window as a sheet that fills the screen (`mode` and `kind` tweaks, as on the wide window) |
+| `HostsBoard.dc.html` | The board by machine: the same tiles, in a card per host, with boxes inside boxes |
+| `HostsWindow.dc.html` | The Hosts window over the dimmed board: the list, and a host's form with What runs here |
+| `HostsForm.dc.html` | The service form with Runs on beside Section |
+| `HostsMobile.dc.html` | The board by machine on a phone |
 
 - **One tile, one size.** A tile shows the service's name, its logo and its status, and
   opens its address. That is all a click does.
@@ -77,7 +81,7 @@ piece at a time, only when it is missed.
   side by side over Hosting / NAS, with Tools beside them. They are data: a service
   picks its section, and a new section name makes a new card.
 - **Add and edit are one small form**: name, address, direct address, logo, section, and what it is
-  (tracked, stopped or external). Edit on the board turns each tile into a handle you drag to reorder and
+  (tracked, stopped or external). Edit board turns each tile into a handle you drag to reorder and
   click to edit. There is no settings page and no first-run wizard; an empty board
   shows Add service.
 - **Sections move by their header, into the column you put them in.** Until a card
@@ -100,9 +104,15 @@ piece at a time, only when it is missed.
   buttons. Clicking the dimmed board does nothing, so a stray click never throws away
   what was typed: Close, Cancel and Escape are the ways out. (An opaque backdrop hid the
   board you were adding to, and was dropped in v1.1.)
-- **Settings live behind a gear: for now Board and Backup.** The gear beside Edit
-  opens a small menu, not a page, so "no settings page" still holds for v1. Its
-  sections are Board and Backup. Later settings join the menu as sections of their own, or the gear
+- **The top bar holds the name, the view switch and the gear, and nothing else**
+  (2026-12-21). This is deliberate and replaces v1's Add and Edit buttons: both are
+  occasional, while the switch is used every day and needed the room. They are now the
+  first two items in the gear's menu. In edit mode the bar also shows a hint, Add
+  service and Done, since that is when they are wanted. An empty board keeps its large
+  Add service button.
+- **Settings live behind the gear: for now Board and Backup.** It
+  opens a small menu, not a page, so "no settings page" still holds for v1. Under Add
+  service and Edit board, its sections are Board and Backup. Later settings join the menu as sections of their own, or the gear
   opens the Settings page drawn below, where Backup is already one of the sections.
   A ⋯ was tried first and dropped, because it didn't say where restore was.
 - **The board's name changes from the menu.** Board › *Rename board…* opens a small
@@ -114,7 +124,7 @@ piece at a time, only when it is missed.
   of `name:` keeps working, and the menu does not limit what was written by hand.
 - **The board comes out and goes back as one file.** The Backup section has
   *Download backup* and *Restore from backup…*. A backup is JSON
-  (`homelabhome-backup-YYYY-MM-DD.json`): the board's name, its sections and services,
+  (`homelabhome-backup-YYYY-MM-DD.json`): the board's name, its sections, services and hosts,
   integration keys included, since it is a full backup and is to be kept like one,
   and the uploaded logos inside it. Logos from dashboard-icons and the apps are left out;
   they are found again. Restoring reads the file first and shows what it holds
@@ -128,8 +138,9 @@ piece at a time, only when it is missed.
   logo and names cut at two lines. The sections come in the wide board's order, its
   columns read one after another, and the phone never writes `lane:`, so the columns
   dragged on a wide screen survive. The top bar keeps the mark, the name (cut short if
-  it must be), Add as an icon and the gear; there is no Edit on a phone, since
-  arranging is by dragging and that is done on a wider screen. The add/edit window
+  it must be) and the gear, with Add service in its menu; the view switch is the first
+  row of the page. There is no Edit on a phone, since arranging is by dragging and that
+  is done on a wider screen. The add/edit window
   becomes a sheet that fills the screen: the tile preview above the fields, the fields
   stacked, and the buttons pinned to the bottom. Touch targets are at least 44px, fields
   use 16px text so the phone does not zoom in, nothing sticks in its hover look after a
@@ -150,6 +161,46 @@ piece at a time, only when it is missed.
 The day-to-day boards, the first-run wizard, the Kuma connect window, notifications,
 off-site, search and the enriched tile catalogue below all remain as the
 **Later** rows on the canvas. Where a decision below conflicts with v1, v1 wins for now.
+
+## Hosts — the same board, by machine
+
+Designed and built 2026-12-21. Sections answer "what is it for"; this answers "what does
+it run on", which is the question when a machine is down.
+
+- **A switch, not a second board.** Categories | Hosts flips the one set of tiles between
+  the two groupings, live tiles and written-out addresses included. The choice is kept by
+  each browser, and starts at Categories.
+- **A host can sit inside another**, drawn as a box in a box: NAS, then TrueNAS apps, then
+  Portainer. A machine shows its own services in a column on the left and its boxes on the
+  right; when there isn't room, and on a phone, the boxes go under them.
+- **Services find their host by address, and never by DNS.** In order: the service's own
+  `host:`, if that host exists; *Off network* for an external service; the host whose
+  address is the one in `direct`, or in `url` without one; *Unplaced*. Names behind a
+  reverse proxy are not looked up, since they all lead to the proxy. A box has no address
+  of its own, so what runs in it is ticked in the Hosts window or picked under Runs on.
+- **Only hosts with something on them are drawn.** The same goes for Off network and
+  Unplaced. A machine whose boxes hold services stays, even with none of its own.
+- **The columns are worked out from the window.** The canvas shows one example, at 1440px.
+  Cards keep the hosts' order down each column, no column is squeezed below the width its
+  widest card wants (that turned small hosts into towers one tile wide), and of what is
+  left the shortest board wins. There is no `lane:` for hosts: their order is the control.
+- **Tiles are dragged only in Categories.** In Hosts, edit mode opens forms: a tile's, or a
+  host's from its pen. Dragging a tile to another host would look like moving the app.
+- **Hosts are reordered in their window**, by dragging the grip or with the arrow keys on
+  it, among the hosts beside them; a host's boxes go with it. *Inside* in its form is what
+  moves it into another.
+- **An untick that can't stick says so.** Unticking a service puts it back on Automatic. If
+  its address would return it to the same host, the row says "Its address puts it back
+  here" instead of the tick seeming to fail.
+- **Renaming a host carries the services and boxes that name it. Removing one** puts its
+  services back on Automatic and moves its boxes up a level.
+- **A hand edit can't break the board.** An unknown `host:` or `in:` is ignored but kept in
+  the file, a repeated name counts once, and a loop of `in:` is cut at the first host in
+  the list.
+- **Runs on is hidden until there is a host**, so a board without them keeps v1's form. The
+  Hosts view then says "No hosts yet" and offers to add one.
+- **Left out on purpose:** lines between hosts, network discovery, services without an
+  address, and dragging between hosts.
 
 ## The integration contract
 
@@ -333,6 +384,8 @@ Moved to spec values in v1.2 (2026-12-18).
 | A down tile's ring | `#6B2F38`, hover `#8A3A46` | *not in the spec*: Red mixed into the background. Red itself, or Functional Red, would outshout the words "no reply", which are what carry the state |
 | A stopped tile's pill; its name | `#C6CBE3` on `#343746`; `#8B95C9` | Secondary text on Background Light, the neutral surface; muted text for the name, with the logo greyscale at 45%. Neutral, so it reads as off rather than as a problem |
 | An external tile's pill | `#8BE9FD` on `#1E3B44` | Info on the info tint: a fact about the service, not a state to act on |
+| A box inside a host, and a box inside that | `#2F313F`, border `#4B4E60`; `#373A4A`, border `#5A5E74` | *not in the spec*: two steps between Background and Selection, so each level reads as raised from the one around it |
+| Muted text in a box | `#A0A9D6` | *not in the spec*: Muted text, lightened to stay readable on the boxes (5.6:1 and 4.9:1) |
 | The live-data section's border | `#4A3F6B` | *not in the spec*: Purple mixed into Background Dark, so the section belongs to the primary colour without the weight of an interactive border |
 
 Every text and background pair is at least 4.5:1. The pairs v1.2 changed:

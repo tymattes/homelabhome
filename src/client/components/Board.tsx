@@ -1,12 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { IntegrationDefinition } from '../../shared/integration';
-import { reachOf, shownAddresses, type Addressed } from '../../shared/reach';
+import { reachOf, type Addressed } from '../../shared/reach';
 import type { AppState, SectionView, ServiceView, Status } from '../../shared/types';
 import { CARD_GAP, cardWidth, columnsOf, NARROW_COLUMNS, narrowTile, planNarrow, planSections, TILE, TILE_GAP } from '../layout';
 import { arrange, moveTo, withLanes, type Drop } from '../reorder';
+import { useBoardWidth } from '../useBoardWidth';
 import { useNarrow } from '../useNarrow';
 import { GripIcon } from './icons';
-import { Tile } from './Tile';
+import { ServiceTile } from './ServiceTile';
 
 export function statusOf(svc: Addressed, status: AppState['status']): Status {
   return reachOf(svc, status).status;
@@ -24,9 +25,7 @@ const order = (sections: SectionView[]) => JSON.stringify(sections.map((s) => [s
 const sameDrop = (a: Drop | null, b: Drop | null) => JSON.stringify(a) === JSON.stringify(b);
 
 export function Board({ state, editing, integrations, onEdit, onReorder }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(1384);
-  const [boardWidth, setBoardWidth] = useState(1440);
+  const { ref, width, boardWidth } = useBoardWidth();
   const narrow = useNarrow();
   const [draft, setDraft] = useState<SectionView[] | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -37,21 +36,6 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
   const sections = draft ?? state.board.sections;
   // Lanes follow the saved board during a tile drag, and the latest arrangement otherwise.
   const planned = dragId ? state.board.sections : sections;
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    // The room for lanes: the board's width less its padding, which is tighter on smaller screens.
-    const measure = () => {
-      const cs = getComputedStyle(el);
-      setBoardWidth(el.clientWidth);
-      setWidth(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // A pushed board replaces the draft once the reorder has been saved.
   useEffect(() => {
@@ -204,32 +188,21 @@ export function Board({ state, editing, integrations, onEdit, onReorder }: Props
             endDrag();
           }}
         >
-          {sec.services.map((svc, i) => {
-            const integ = svc.integration?.type;
-            const reach = reachOf(svc, state.status);
-            return (
-              <Tile
-                key={svc.id}
-                serviceId={svc.id}
-                name={svc.name}
-                url={reach.href}
-                logo={svc.resolvedLogo}
-                status={reach.status}
-                viaDirect={reach.viaDirect}
-                // A phone's tiles are too small to write an address on.
-                addresses={narrow ? undefined : shownAddresses(svc, state.board.addresses)}
-                editing={editing}
-                dragging={dragId === svc.id}
-                integration={integ}
-                live={state.live[svc.id]}
-                liveSize={integrations.find((m) => m.id === integ)?.tile.size}
-                onEdit={() => onEdit(svc, name)}
-                onDragStart={(e) => startDrag(e, svc.id)}
-                onDragEnd={endDrag}
-                onDragOver={(e) => overTile(e, name, i)}
-              />
-            );
-          })}
+          {sec.services.map((svc, i) => (
+            <ServiceTile
+              key={svc.id}
+              svc={svc}
+              state={state}
+              integrations={integrations}
+              narrow={narrow}
+              editing={editing}
+              dragging={dragId === svc.id}
+              onEdit={() => onEdit(svc, name)}
+              onDragStart={(e) => startDrag(e, svc.id)}
+              onDragEnd={endDrag}
+              onDragOver={(e) => overTile(e, name, i)}
+            />
+          ))}
         </div>
       </section>
     );

@@ -21,15 +21,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 <div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #21222C">
 
-  <!-- top bar, compact: the mark, the board's name (cut short with an ellipsis), Add as an icon, the gear. no Edit on a phone: arranging is done on a wider screen. in the build the bar also takes the notch's safe-area padding -->
+  <!-- top bar, compact: the mark, the board's name (cut short with an ellipsis), the gear. Add service is in its menu. no Edit on a phone: arranging is done on a wider screen. in the build the bar also takes the notch's safe-area padding -->
   <div style="height: 60px; flex-shrink: 0; box-sizing: border-box; background: #191A21; padding: 0 8px 0 14px; display: flex; align-items: center; gap: 10px">
     <div style="width: 30px; height: 30px; border-radius: 9px; background: #BD93F9; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#21222C" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><path d="M14 17.5h7"></path><path d="M17.5 14v7"></path></svg>
     </div>
     <h1 style="font-size: 18px; flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Demo Homelab</h1>
-    <a href="V1MobileAdd.dc.html" aria-label="Add service" title="Add service" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 11px; background: #2F2A45; display: flex; align-items: center; justify-content: center">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BD93F9" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
-    </a>
     <!-- the same settings menu as on a wide screen, kept inside the screen's right edge -->
     <div style="position: relative; flex-shrink: 0">
       <button type="button" onClick="{{toggleMenu}}" aria-label="Settings" title="Settings" aria-haspopup="menu" aria-expanded="{{menuOpen}}" style="width: 44px; height: 44px; border-radius: 11px; background: {{menuBg}}; display: flex; align-items: center; justify-content: center">
@@ -37,6 +34,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
       </button>
       <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
         <div role="menu" aria-label="Settings" style="position: absolute; z-index: 30; top: 50px; right: 0; width: 280px; box-sizing: border-box; padding: 6px; background: #343746; border: 1.5px solid #424450; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; gap: 2px">
+          <a href="V1MobileAdd.dc.html" role="menuitem" style="display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 48px; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; text-align: left"><span style="font-size: 13.5px; font-weight: 500">Add service</span><span style="font-size: 12px; color: #C6CBE3; line-height: 1.4">A name and an address are enough</span></a><div role="separator" style="height: 1.5px; margin: 4px 6px; background: #424450"></div>
           <span id="v1m-menu-board" style="padding: 6px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #C6CBE3">Board</span>
           <div role="group" aria-labelledby="v1m-menu-board" style="display: flex; flex-direction: column; gap: 2px">
             <a href="V1Rename.dc.html" role="menuitem" style="display: flex; align-items: flex-start; gap: 11px; min-height: 48px; box-sizing: border-box; padding: 9px 10px; border-radius: 8px">
@@ -72,6 +70,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
   <!-- the board, one column: every section a full-width card, tiles three across, sized from the screen's width. the page scrolls down, never sideways. the order is the desktop's columns read one after another, left to right, so a phone never rewrites the lanes -->
   <div style="flex-grow: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 12px">
+    <!-- the switch to the Hosts view (HostsMobile). it scrolls away with the page -->
+    <div style="flex-shrink: 0"><div role="group" aria-label="Group services by" style="display: flex; gap: 2px; padding: 4px; background: #282A36; border-radius: 11px"><button type="button" aria-pressed="{{segCat.on}}" onClick="{{noop}}" style="flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 12px; border-radius: 8px; background: {{segCat.bg}}; color: {{segCat.fg}}; font-size: 13px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Categories</button><a href="HostsMobile.dc.html" style="flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 12px; border-radius: 8px; background: {{segHosts.bg}}; color: {{segHosts.fg}}; font-size: 13px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg>Hosts</a></div></div>
     <sc-for list="{{sections}}" as="sec" hint-placeholder-count="4">
       <div style="box-sizing: border-box; padding: 10px; background: #282A36; border: 1.5px solid #424450; border-radius: 16px; display: flex; flex-direction: column; gap: 10px">
         <div style="display: flex; align-items: center; gap: 10px; height: 18px; padding: 0 4px">
@@ -110,6 +110,9 @@ class Component extends DCLogic {
     });
     const sec = (name, tiles) => ({ name, count: String(tiles.length), tiles });
     return {
+      noop: () => {},
+      segCat: { on: true, bg: '#44475A', fg: '#F8F8F2' },
+      segHosts: { on: false, bg: 'transparent', fg: '#C6CBE3' },
       menuOpen,
       toggleMenu: () => this.setState({ menu: !menuOpen }),
       menuBg: menuOpen ? '#2F2A45' : '#282A36',

@@ -197,6 +197,42 @@
       "w": 390,
       "x": 7300,
       "y": -1504
+    },
+    "HostsBoard.dc.html": {
+      "h": 1080,
+      "is_interactive": true,
+      "radius": 14,
+      "title": "Hosts · The board by machine",
+      "w": 1440,
+      "x": 0,
+      "y": -3124
+    },
+    "HostsWindow.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "radius": 14,
+      "title": "Hosts · Add, edit and order them",
+      "w": 1440,
+      "x": 1520,
+      "y": -3124
+    },
+    "HostsForm.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "radius": 14,
+      "title": "Hosts · Runs on, in the service form",
+      "w": 1440,
+      "x": 3040,
+      "y": -3124
+    },
+    "HostsMobile.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 28,
+      "title": "Hosts · On a phone",
+      "w": 390,
+      "x": 4560,
+      "y": -3124
     }
   },
   "createdOnFiles": {
@@ -310,7 +346,7 @@
       "w": 440,
       "x": 3270,
       "y": -1504,
-      "text": "v1 is the whole product for now: one board, sections as cards, every service the same 1×1 logo tile that opens its address. HomeLabHome checks each address itself once a minute, so there is no Uptime Kuma to set up first. Up is a quiet dot; anything else says so in words. A service behind a reverse proxy can also have a direct address: that one decides whether it is up, and while its name doesn't answer the tile says via IP and opens the direct address instead (the board's proxyDown tweak). The gear can write the addresses on the tiles. Services are added and edited in one small form, and Edit on the board turns tiles into handles to drag and click, and each section's header into a handle that moves its card: onto another card to stack it above or below, or into a gap to start a new column. Once a card is dragged, every section keeps its column, and each column is a plain stack (the board's moving tweak); until then the columns are worked out. The form is a window over the dimmed board; only Close, Cancel or Escape shut it. The gear beside Edit is where settings will grow; for now its menu holds Board, to rename the board in a small window, and Backup: download the whole board as one file, and restore one after showing what it holds. On a phone the board is one column of cards, tiles three across, and the form is a full-screen sheet (the two phone frames at the end of this row). Everything below this row is Later: live tiles, Kuma, notifications, off-site, search and the first-run wizard come back one at a time, when they are missed. Live data grows the same way: the form offers an integration only when one matches the service's name (the add window's connect tweak). Each integration is one module declaring its names, its fields, its tile and how it fetches, so a new one never changes the form."
+      "text": "v1 is the whole product for now: one board, sections as cards, every service the same 1×1 logo tile that opens its address. HomeLabHome checks each address itself once a minute, so there is no Uptime Kuma to set up first. Up is a quiet dot; anything else says so in words. A service behind a reverse proxy can also have a direct address: that one decides whether it is up, and while its name doesn't answer the tile says via IP and opens the direct address instead (the board's proxyDown tweak). The gear can write the addresses on the tiles. Services are added and edited in one small form, and Edit on the board turns tiles into handles to drag and click, and each section's header into a handle that moves its card: onto another card to stack it above or below, or into a gap to start a new column. Once a card is dragged, every section keeps its column, and each column is a plain stack (the board's moving tweak); until then the columns are worked out. The form is a window over the dimmed board; only Close, Cancel or Escape shut it. The top bar holds only the name, the Categories and Hosts switch and the gear. The gear's menu holds Add service and Edit board, since both are occasional; in edit mode Add service and Done show in the bar. The menu also holds Board, to rename the board in a small window and manage hosts, and Backup: download the whole board as one file, and restore one after showing what it holds. On a phone the board is one column of cards, tiles three across, and the form is a full-screen sheet (the two phone frames at the end of this row). Everything below this row is Later: live tiles, Kuma, notifications, off-site, search and the first-run wizard come back one at a time, when they are missed. Live data grows the same way: the form offers an integration only when one matches the service's name (the add window's connect tweak). Each integration is one module declaring its names, its fields, its tile and how it fetches, so a new one never changes the form."
     },
     "m1": {
       "fill": "purple",
@@ -318,7 +354,7 @@
       "w": 400,
       "x": 7770,
       "y": -1504,
-      "text": "On a phone (under about 700px wide) the board is one column: each section a full-width card, tiles three across, sized from the screen's width rather than the 150px of the wide board. Sections come in the wide board's order, its columns read one after another, so opening it on a phone never rewrites the columns you dragged. The top bar keeps the name, Add as an icon and the gear; there is no Edit, since arranging by dragging is done on a wider screen. The add and edit window becomes a sheet that fills the screen: the tile preview above the fields, the fields stacked, the buttons pinned to the bottom. Touch targets are at least 44px, and fields use 16px text so the phone does not zoom in. A tablet (768px and up) gets the wide board with tighter padding."
+      "text": "On a phone (under about 700px wide) the board is one column: each section a full-width card, tiles three across, sized from the screen's width rather than the 150px of the wide board. Sections come in the wide board's order, its columns read one after another, so opening it on a phone never rewrites the columns you dragged. The top bar keeps the name and the gear, with Add service in the gear's menu; the Categories and Hosts switch is the first row of the page. There is no Edit, since arranging by dragging is done on a wider screen. The add and edit window becomes a sheet that fills the screen: the tile preview above the fields, the fields stacked, the buttons pinned to the bottom. Touch targets are at least 44px, and fields use 16px text so the phone does not zoom in. A tablet (768px and up) gets the wide board with tighter padding."
     },
     "m2": {
       "fill": "gray",
@@ -327,6 +363,22 @@
       "x": 1520,
       "y": 3732,
       "text": "Superseded by v1 · On a phone, in the v1 row. Its search, category tabs and outage banner are Later."
+    },
+    "th": {
+      "kind": "title1",
+      "maxW": 5430,
+      "text": "Hosts · The same board by machine",
+      "w": 240,
+      "x": 0,
+      "y": -3424
+    },
+    "h1": {
+      "fill": "purple",
+      "maxH": 620,
+      "w": 440,
+      "x": 5030,
+      "y": -3124,
+      "text": "A switch in the top bar, beside the gear, flips between Categories (the v1 board) and Hosts: the same tiles, grouped by the machine they run on. Each browser remembers its choice. A host can sit inside another, which draws a box in a box: NAS, then TrueNAS apps, then Portainer. A service goes to the host with its IP address by itself; the boxes have no address, so what runs in them is ticked in the Hosts window or picked under Runs on in the service's form. External services gather in Off network, and one that matches nothing shows under Unplaced. Names behind a reverse proxy are never looked up, since they all lead to the proxy. Tiles are dragged only in Categories. No lines are drawn between hosts. Not drawn: the phone form, where Runs on sits under Section."
     }
   },
   "order": [
@@ -351,7 +403,11 @@
     "V1Restore.dc.html",
     "V1Rename.dc.html",
     "V1Mobile.dc.html",
-    "V1MobileAdd.dc.html"
+    "V1MobileAdd.dc.html",
+    "HostsBoard.dc.html",
+    "HostsWindow.dc.html",
+    "HostsForm.dc.html",
+    "HostsMobile.dc.html"
   ],
   "pages": [],
   "title": "HomeLabHome Wireframes"

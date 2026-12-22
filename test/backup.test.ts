@@ -96,8 +96,8 @@ describe('backup', () => {
     expect(dry.status).toBe(200);
     const summary = (await dry.json()) as RestoreSummary;
     expect(summary).toEqual({
-      now: { sections: 1, services: 1, uploads: 0, connected: 0 },
-      file: { sections: 2, services: 3, uploads: 1, connected: 1, name: 'Test Lab', exportedAt: JSON.parse(text).exportedAt },
+      now: { sections: 1, services: 1, uploads: 0, connected: 0, hosts: 0 },
+      file: { sections: 2, services: 3, uploads: 1, connected: 1, hosts: 0, name: 'Test Lab', exportedAt: JSON.parse(text).exportedAt },
       problems: [],
     });
     expect(b.store.board.name).toBe('Elsewhere'); // a dry run changes nothing

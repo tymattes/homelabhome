@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { automaticPlace, hostRows, placeName } from '../../shared/hosts';
 import { matchIntegration, type IntegrationDefinition, type TestResult } from '../../shared/integration';
 import { hostOf } from '../../shared/reach';
-import type { AppState, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
+import type { AppState, Host, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { api } from '../api';
 import { BoltIcon, CloseIcon } from './icons';
 import { LogoPicker } from './LogoPicker';
@@ -13,6 +14,7 @@ interface Props {
   service?: ServiceView;
   section?: string;
   sections: string[];
+  hosts?: Host[];
   integrations: IntegrationDefinition[];
   status: Status;
   onClose: () => void;
@@ -46,7 +48,7 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-export function ServiceForm({ service, section, sections, integrations, status, onClose, onSaved }: Props) {
+export function ServiceForm({ service, section, sections, hosts = [], integrations, status, onClose, onSaved }: Props) {
   const isEdit = !!service;
   const [name, setName] = useState(service?.name ?? '');
   const [url, setUrl] = useState(service?.url ?? '');
@@ -57,6 +59,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
   const [kind, setKind] = useState<ServiceKind>(service?.kind ?? 'tracked');
   const [sectionName, setSectionName] = useState(section ?? sections[0] ?? NEW_SECTION);
   const [newSection, setNewSection] = useState('');
+  const [host, setHost] = useState(service?.host ?? '');
   const [resolved, setResolved] = useState<ResolvedLogo | null>(service?.resolvedLogo ?? null);
   const [looking, setLooking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -142,7 +145,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
 
   const input = (): ServiceInput => {
     const sectionValue = sectionName === NEW_SECTION ? newSection.trim() : sectionName;
-    const out: ServiceInput = { name: name.trim(), url: url.trim(), direct: direct.trim() || undefined, icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue };
+    const out: ServiceInput = { name: name.trim(), url: url.trim(), direct: direct.trim() || undefined, icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue, host: host || undefined };
     // Leaving the fields empty keeps a plain tile.
     if (integ) {
       const filled = integ.fields.some((f) => fields[f.id]?.trim() || service?.integration?.saved.includes(f.id));
@@ -171,6 +174,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
         setIconTouched(false);
         setLogo('');
         setKind('tracked');
+        setHost('');
         setResolved(null);
         setFields({});
         setType('');
@@ -208,6 +212,7 @@ export function ServiceForm({ service, section, sections, integrations, status, 
 
   const previewStatus = previewStatusFor(kind, service, url, status, direct);
   const shownName = name.trim() || 'This service';
+  const automatic = placeName(automaticPlace({ kind, url, direct }, hosts));
   const sectionOptions = [...new Set([...sections, ...(section ? [section] : [])])];
 
   return (
@@ -296,18 +301,38 @@ export function ServiceForm({ service, section, sections, integrations, status, 
               {uploadProblem ? <span className="error">{uploadProblem}</span> : <span className="help">{logoHint}</span>}
             </div>
 
-            <div className="field">
-              <label htmlFor="f-section">Section</label>
-              <select id="f-section" className="input" value={sectionName} onChange={(e) => setSectionName(e.target.value)}>
-                {sectionOptions.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-                <option value={NEW_SECTION}>New section…</option>
-              </select>
-              {sectionName === NEW_SECTION && (
-                <input className="input" type="text" aria-label="New section name" value={newSection} placeholder="Media" onChange={(e) => setNewSection(e.target.value)} />
+            <div className="pair">
+              <div className="field">
+                <label htmlFor="f-section">Section</label>
+                <select id="f-section" className="input" value={sectionName} onChange={(e) => setSectionName(e.target.value)}>
+                  {sectionOptions.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                  <option value={NEW_SECTION}>New section…</option>
+                </select>
+                {sectionName === NEW_SECTION && (
+                  <input className="input" type="text" aria-label="New section name" value={newSection} placeholder="Media" onChange={(e) => setNewSection(e.target.value)} />
+                )}
+              </div>
+              {/* Where it runs, for the Hosts view. With no hosts there is nothing to pick. */}
+              {(hosts.length > 0 || host) && (
+                <div className="field">
+                  <label htmlFor="f-host">Runs on</label>
+                  <select id="f-host" className="input" value={host} aria-describedby="f-host-help" onChange={(e) => setHost(e.target.value)}>
+                    <option value="">Automatic: {automatic}</option>
+                    {hostRows(hosts).map((r) => (
+                      <option key={r.host.name} value={r.host.name}>
+                        {r.path.join(' › ')}
+                      </option>
+                    ))}
+                    {host && !hosts.some((h) => h.name === host) && <option value={host}>{host} (no such host)</option>}
+                  </select>
+                  <span id="f-host-help" className="help">
+                    Automatic goes by its IP address.
+                  </span>
+                </div>
               )}
             </div>
 

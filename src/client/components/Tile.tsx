@@ -19,6 +19,8 @@ export interface TileProps {
   /** The addresses to write out, each its own link. */
   addresses?: string[];
   editing?: boolean;
+  /** In edit mode, whether it can be dragged too. The Hosts view's tiles can't. */
+  movable?: boolean;
   dragging?: boolean;
   /** The integration type, and its latest data, when the service is connected. */
   integration?: string;
@@ -92,12 +94,13 @@ const TILE_STATE: Partial<Record<Status, string>> = { down: ' down', 'shut-down'
 
 export function Tile(p: TileProps) {
   if (p.editing) {
+    const movable = p.movable ?? true;
     return (
       <button
         type="button"
-        className={`tile editing${p.dragging ? ' dragging' : ''}`}
+        className={`tile editing${p.dragging ? ' dragging' : ''}${movable ? '' : ' fixed'}`}
         aria-label={`Edit ${p.name}`}
-        draggable
+        draggable={movable}
         onClick={p.onEdit}
         onDragStart={p.onDragStart}
         onDragEnd={p.onDragEnd}
@@ -105,9 +108,11 @@ export function Tile(p: TileProps) {
       >
         <span className="tile-name">{p.name}</span>
         <Logo name={p.name} logo={p.logo} />
-        <span className="grip" aria-hidden="true">
-          <GripIcon />
-        </span>
+        {movable && (
+          <span className="grip" aria-hidden="true">
+            <GripIcon />
+          </span>
+        )}
         <span className="pen" aria-hidden="true">
           <PenIcon size={12} color="#BD93F9" />
         </span>

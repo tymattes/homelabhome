@@ -20,6 +20,7 @@ const ROWS: [keyof BoardCounts, string][] = [
   ['services', 'Services'],
   ['uploads', 'Uploaded logos'],
   ['connected', 'Connected services'],
+  ['hosts', 'Hosts'],
 ];
 
 function describe(file: File, summary: RestoreSummary): string {

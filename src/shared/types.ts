@@ -45,7 +45,20 @@ export interface Service {
   logo?: string;
   /** Whether HomeLabHome requests the address once a minute (tracked), and if not, why. */
   kind: ServiceKind;
+  /** The host it runs on, by name. Unset, or naming no host, it is placed by its address (hosts.ts). */
+  host?: string;
   integration?: ServiceIntegration;
+}
+
+/** A machine services run on, or a box inside one (an app platform, a VM), as kept in services.yaml. */
+export interface Host {
+  name: string;
+  /** Its IP or hostname. Services at this address are placed here by themselves. */
+  address?: string;
+  /** Shown beside the address: "Raspberry Pi 4B". */
+  detail?: string;
+  /** The name of the host this one is inside. */
+  in?: string;
 }
 
 export interface Section {
@@ -64,6 +77,8 @@ export interface Board {
   name: string;
   /** Which addresses the tiles write out. Unset means none. */
   addresses?: AddressDisplay;
+  /** The machines, in the order the Hosts view shows them. Unset when there are none. */
+  hosts?: Host[];
   sections: Section[];
 }
 
@@ -95,6 +110,7 @@ export interface SectionView extends Omit<Section, 'services'> {
 export interface BoardView {
   name: string;
   addresses?: AddressDisplay;
+  hosts?: Host[];
   sections: SectionView[];
 }
 
@@ -119,8 +135,21 @@ export interface ServiceInput {
   /** Left out, it is tracked. */
   kind?: ServiceKind;
   section: string;
+  /** The host it runs on. Left out, it is placed by its address. */
+  host?: string;
   /** Leave out for a plain tile. A secret left empty keeps the saved value. */
   integration?: ServiceIntegration;
+}
+
+/** What the Hosts window's form sends. */
+export interface HostInput {
+  name: string;
+  address?: string;
+  detail?: string;
+  in?: string;
+  /** Ids of services to put here, and of services to send back to being placed by address. */
+  tick?: string[];
+  untick?: string[];
 }
 
 export interface LayoutInput {
@@ -135,6 +164,7 @@ export interface BoardCounts {
   uploads: number;
   /** Services connected to an integration. */
   connected: number;
+  hosts: number;
 }
 
 /** What POST /api/restore?dryRun=1 answers: the file read, nothing changed yet. */

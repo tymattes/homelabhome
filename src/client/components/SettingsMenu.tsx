@@ -12,16 +12,20 @@ const ADDRESS_CHOICES: { value: AddressDisplay; label: string; name: string }[] 
 interface Props {
   addresses: AddressDisplay;
   onAddresses: (a: AddressDisplay) => void;
+  onAdd: () => void;
+  /** Left out where the board can't be edited: on a phone, or with nothing on it. */
+  onEditBoard?: () => void;
   onRename: () => void;
+  onHosts: () => void;
   onRestore: () => void;
 }
 
 /**
- * The gear beside Edit: settings. Board renames the board and
- * says which addresses the tiles write out; Backup is the board's file
+ * The gear: Add service and Edit board first, then settings. Board renames the board, opens
+ * the Hosts window and says which addresses the tiles write out; Backup is the board's file
  * whole: download it, or put one back. Later settings join as sections of their own.
  */
-export function SettingsMenu({ addresses, onAddresses, onRename, onRestore }: Props) {
+export function SettingsMenu({ addresses, onAddresses, onAdd, onEditBoard, onRename, onHosts, onRestore }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -64,6 +68,7 @@ export function SettingsMenu({ addresses, onAddresses, onRename, onRestore }: Pr
       <button
         type="button"
         ref={buttonRef}
+        id="settings-button"
         className="btn-more"
         aria-label="Settings"
         title="Settings"
@@ -76,6 +81,35 @@ export function SettingsMenu({ addresses, onAddresses, onRename, onRestore }: Pr
       </button>
       {open && (
         <div className="menu" id="settings-menu" role="menu" aria-label="Settings" ref={menuRef}>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              close(false);
+              onAdd();
+            }}
+          >
+            <span>
+              <span className="title">Add service</span>
+              <span className="help">A name and an address are enough</span>
+            </span>
+          </button>
+          {onEditBoard && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                close();
+                onEditBoard();
+              }}
+            >
+              <span>
+                <span className="title">Edit board</span>
+                <span className="help">Move and change what is on it</span>
+              </span>
+            </button>
+          )}
+          <div className="menu-sep" role="separator" />
           <span className="menu-heading" id="settings-board">
             Board
           </span>
@@ -92,6 +126,20 @@ export function SettingsMenu({ addresses, onAddresses, onRename, onRestore }: Pr
               <span>
                 <span className="title">Rename board…</span>
                 <span className="help">The name in the top bar and the tab</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="no-icon"
+              onClick={() => {
+                close(false);
+                onHosts();
+              }}
+            >
+              <span>
+                <span className="title">Hosts…</span>
+                <span className="help">The machines your services run on</span>
               </span>
             </button>
           </div>

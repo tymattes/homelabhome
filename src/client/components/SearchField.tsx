@@ -77,7 +77,7 @@ export function SearchField({ query, onChange, found, total, narrow }: Props) {
         </button>
       ) : (
         !narrow && (
-          <kbd className="mono" aria-hidden="true">
+          <kbd className="mono" aria-hidden="true" title="Press / to search">
             /
           </kbd>
         )

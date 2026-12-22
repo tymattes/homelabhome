@@ -62,6 +62,7 @@ input, select { font: inherit; color: inherit; }
   .btn-quiet:hover { border-color: #6272a4; }
   .link:hover { color: var(--text); text-decoration: underline; }
   .menu [role='menuitem']:hover { background: var(--float-active); }
+  .menu .menu-main:hover { background: #3a3356; }
   .tile.addressed:hover { border-color: #6272a4; }
   .tile.addressed.down:hover { border-color: #8a3a46; }
   /* the tile opens the app; what does something else lights up by itself */
@@ -78,6 +79,12 @@ input, select { font: inherit; color: inherit; }
 .brand { width: 32px; height: 32px; border-radius: 10px; background: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .topbar h1 { font-size: 20px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar .spacer { flex-grow: 1; }
+/* the bar's two ends are as wide as each other, so the search between them is in the middle of the window */
+.bar-start, .bar-end { flex: 1 1 0; display: flex; align-items: center; gap: 14px; }
+.bar-start { min-width: 0; }
+.bar-start .hint { flex: 0 99999 auto; min-width: 0; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* edit mode has no search, and needs the whole bar for its buttons */
+.topbar.editing > .bar-start, .topbar.editing > .bar-end { display: contents; }
 .topbar .hint { font-size: 13px; color: var(--muted-raised); }
 .btn { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 500; }
 .btn-add { background: var(--primary-tint); color: var(--primary-text); }
@@ -92,8 +99,8 @@ input, select { font: inherit; color: inherit; }
 .switch button[aria-pressed='true'] { background: var(--float-active); color: var(--text); }
 
 /* the search field: beside the switch, or under it on a phone */
-/* short of room it gives way before the board's name does */
-.search { flex: 0 999 260px; min-width: 130px; height: 38px; padding: 0 10px 0 12px; display: flex; align-items: center; gap: 9px; background: var(--card); border: 1.5px solid transparent; border-radius: 11px; color: var(--muted); }
+/* as wide as leaves each end room for the switch and the gear */
+.search { flex: 0 1 clamp(150px, 100vw - 580px, 340px); min-width: 0; height: 38px; padding: 0 10px 0 12px; display: flex; align-items: center; gap: 9px; background: var(--card); border: 1.5px solid transparent; border-radius: 11px; color: var(--muted); }
 .search:focus-within { border-color: var(--primary); }
 .search:focus-within > svg { color: var(--primary); }
 .search > svg { flex-shrink: 0; }
@@ -101,6 +108,8 @@ input, select { font: inherit; color: inherit; }
 .search input::placeholder { color: var(--muted); opacity: 1; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search kbd { flex-shrink: 0; padding: 3px 7px; border-radius: 5px; background: var(--page); font-size: 11px; }
+/* the key that gets here says nothing once you are here */
+.search:focus-within kbd { display: none; }
 .search-count { flex-shrink: 0; font-size: 11px; white-space: nowrap; }
 .search-clear { flex-shrink: 0; width: 24px; height: 24px; margin-right: -4px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
 mark { background: #4a3e6e; color: inherit; border-radius: 3px; }
@@ -111,12 +120,16 @@ mark { background: #4a3e6e; color: inherit; border-radius: 3px; }
 .btn-more[aria-expanded='true'] { background: var(--primary-tint); }
 .menu { position: absolute; z-index: 30; top: 46px; right: 0; width: 264px; padding: 6px; background: var(--float); border: 1.5px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; gap: 2px; }
 .menu [role='menuitem'] { display: flex; align-items: flex-start; gap: 11px; padding: 9px 10px; border-radius: 8px; text-align: left; color: var(--text); }
-.menu [role='menuitem'].no-icon { padding-left: 37px; }
-.menu [role='menuitem'] svg { flex-shrink: 0; margin-top: 1px; }
+.menu [role='menuitem'] svg { flex-shrink: 0; margin-top: 1px; color: var(--text-2); }
+/* what the menu is opened for most, on its own above the sections */
+.menu .menu-main { background: var(--primary-tint); }
+.menu .menu-main .title { color: var(--primary-text); }
 .menu [role='menuitem'] > span { display: flex; flex-direction: column; gap: 2px; }
 .menu [role='menuitem']:focus-visible { background: var(--float-active); outline: none; }
 .menu [role='group'] { display: flex; flex-direction: column; gap: 2px; }
-.menu-choice { padding: 9px 10px; display: flex; flex-direction: column; gap: 8px; }
+.menu .menu-choice { padding: 9px 10px; display: flex; flex-direction: column; gap: 8px; }
+.menu-choice .title { display: flex; align-items: center; gap: 11px; }
+.menu-choice .title svg { flex-shrink: 0; color: var(--text-2); }
 .segments { display: flex; gap: 2px; padding: 3px; background: var(--page); border-radius: 9px; }
 .segments button { flex: 1; height: 28px; border-radius: 7px; font-size: 12.5px; color: var(--text-2); }
 .menu .segments [aria-checked='true'] { background: var(--primary); color: var(--page); font-weight: 600; }
@@ -508,7 +521,7 @@ select.input { padding: 0 10px; font-size: 14px; }
   .topbar { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
   .board { padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   /* short of room the hint gives way before the board's name does */
-  .topbar .hint { min-width: 0; flex-shrink: 999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar.editing .hint { min-width: 0; flex-shrink: 99999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 900px) {
   .topbar .edit-hint { display: none; }
@@ -520,9 +533,10 @@ select.input { padding: 0 10px; font-size: 14px; }
   .topbar { height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); gap: 10px; }
   .brand { width: 30px; height: 30px; border-radius: 9px; }
   .topbar h1 { font-size: 18px; min-width: 0; flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-start, .bar-end { display: contents; }
   .topbar .spacer { flex-grow: 1; min-width: 0; }
   /* the reconnecting or problem line: a strip under the bar, as the bar has no room */
-  .topbar .hint { position: absolute; top: 100%; left: 0; right: 0; padding: 8px 14px; background: var(--bar); border-top: 1.5px solid var(--divider); white-space: normal; }
+  .topbar .hint { display: block; position: absolute; top: 100%; left: 0; right: 0; padding: 8px 14px; background: var(--bar); border-top: 1.5px solid var(--divider); white-space: normal; }
   .switch-row { padding: 12px max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
   .switch button { height: 44px; }
   .switch-row .search { height: 44px; margin-top: 10px; }

@@ -103,13 +103,14 @@ piece at a time, only when it is missed.
   board you were adding to, and was dropped in v1.1.)
 - **The top bar holds the name, the search field, the view switch and the gear, and
   nothing else** (2026-12-21). This is deliberate and replaces v1's Add and Edit buttons: both are
-  occasional, while the switch is used every day and needed the room. They are now the
-  first two items in the gear's menu. In edit mode the bar also shows a hint, Add
+  occasional, while the switch is used every day and needed the room. They are now in
+  the gear's menu. The search field is in the middle of the window, whatever stands at either end. In edit mode the bar also shows a hint, Add
   service, Cancel and Done, since that is when they are wanted. An empty board keeps its large
   Add service button.
 - **Settings live behind the gear: for now Board and Backup.** It
-  opens a small menu, not a page, so "no settings page" still holds for v1. Under Add
-  service and Edit board, its sections are Board and Backup. Later settings join the menu as sections of their own, or the gear
+  opens a small menu, not a page, so "no settings page" still holds for v1. Add service
+  stands alone at the top, as what the menu is opened for most; Edit board is under Board,
+  with the rest of what changes the board. Every row has an icon, so their words line up. Later settings join the menu as sections of their own, or the gear
   opens a Settings page of its own.
   A ⋯ was tried first and dropped, because it didn't say where restore was.
 - **The board's name changes from the menu.** Board › *Rename board…* opens a small

@@ -119,6 +119,12 @@ export function App() {
   else if (editing && view === 'hosts') hint = 'Click a tile or a host to edit it. Drag tiles in Categories.';
   else if (editing) hint = 'Drag a tile, or a section by its header, to move it. Click a tile to edit it.';
 
+  const hintLine = hint && (
+    <span className={connected && !problem ? 'hint edit-hint' : 'hint'} title={hint}>
+      {hint}
+    </span>
+  );
+
   const viewSwitch = (
     <ViewSwitch
       view={view}
@@ -133,49 +139,55 @@ export function App() {
 
   return (
     <>
-      <header className="topbar">
-        <div className="brand">
-          <BrandMark />
+      <header className={`topbar${editing ? ' editing' : ''}`}>
+        {/* The two ends share the room evenly, which keeps the search in the middle of the window. */}
+        <div className="bar-start">
+          <div className="brand">
+            <BrandMark />
+          </div>
+          <h1>{state.board.name}</h1>
+          {!editing && hintLine}
         </div>
-        <h1>{state.board.name}</h1>
-        <div className="spacer" />
-        {hint && <span className={connected && !problem ? 'hint edit-hint' : 'hint'}>{hint}</span>}
-        {/* Only in edit mode: otherwise both live in the gear's menu. */}
-        {editing && (
-          <>
-            <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
-              <PlusIcon />
-              Add service
-            </button>
-            <button type="button" className="btn btn-cancel" disabled={saving} title="Leave edit mode and put moved tiles and sections back" onClick={stopEditing}>
-              Cancel
-            </button>
-            <button type="button" className="btn btn-done" disabled={saving} onClick={finishEditing}>
-              Done
-            </button>
-          </>
-        )}
         {!narrow && search}
-        {!narrow && viewSwitch}
-        <SettingsMenu
-          addresses={state.board.addresses ?? 'none'}
-          onAddresses={(a) => {
-            setProblem(null);
-            api.showAddresses(a).then(setState, (e) => setProblem(e.message));
-          }}
-          onAdd={() => setForm({ mode: 'add' })}
-          onEditBoard={
-            narrow || empty || editing
-              ? undefined
-              : () => {
-                  setQuery('');
-                  setEditing(true);
-                }
-          }
-          onRename={() => setForm({ mode: 'rename' })}
-          onHosts={() => setForm({ mode: 'hosts', start: { mode: 'list' } })}
-          onRestore={() => setForm({ mode: 'restore' })}
-        />
+        <div className="bar-end">
+          <div className="spacer" />
+          {editing && hintLine}
+          {/* Only in edit mode: otherwise both live in the gear's menu. */}
+          {editing && (
+            <>
+              <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
+                <PlusIcon />
+                Add service
+              </button>
+              <button type="button" className="btn btn-cancel" disabled={saving} title="Leave edit mode and put moved tiles and sections back" onClick={stopEditing}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-done" disabled={saving} onClick={finishEditing}>
+                Done
+              </button>
+            </>
+          )}
+          {!narrow && viewSwitch}
+          <SettingsMenu
+            addresses={state.board.addresses ?? 'none'}
+            onAddresses={(a) => {
+              setProblem(null);
+              api.showAddresses(a).then(setState, (e) => setProblem(e.message));
+            }}
+            onAdd={() => setForm({ mode: 'add' })}
+            onEditBoard={
+              narrow || empty || editing
+                ? undefined
+                : () => {
+                    setQuery('');
+                    setEditing(true);
+                  }
+            }
+            onRename={() => setForm({ mode: 'rename' })}
+            onHosts={() => setForm({ mode: 'hosts', start: { mode: 'list' } })}
+            onRestore={() => setForm({ mode: 'restore' })}
+          />
+        </div>
       </header>
 
       <div role="status">

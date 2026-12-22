@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { AddressDisplay } from '../../shared/types';
 import type { Theme } from '../theme';
-import { GearIcon, HostIcon, LinkIcon, PenIcon, PlusIcon, SectionsIcon, ThemeIcon, TrayArrowIcon } from './icons';
+import { GearIcon, HostIcon, LinkIcon, PenIcon, PlusIcon, ThemeIcon, TrayArrowIcon } from './icons';
 
 const ADDRESS_CHOICES: { value: AddressDisplay; label: string; name: string }[] = [
   { value: 'none', label: 'None', name: 'No addresses' },
@@ -20,26 +20,24 @@ interface Props {
   onAddresses: (a: AddressDisplay) => void;
   theme: Theme;
   onTheme: (t: Theme) => void;
-  onAdd: () => void;
-  /** Left out where the board can't be edited: on a phone, or with nothing on it. */
-  onEditBoard?: () => void;
-  onRename: () => void;
-  onHosts: () => void;
+  /** Only where there is no edit mode to hold them: on a phone, or with nothing on the board. */
+  board?: { onAdd: () => void; onRename: () => void; onHosts: () => void };
   onRestore: () => void;
 }
 
 /**
- * The gear: Add service first, on its own, then sections. Board edits and renames the board,
- * opens the Hosts window and says which addresses the tiles write out; Appearance is
- * this browser's light or dark; Backup is the board's file whole: download it, or put one back. Later settings join as sections of their own.
+ * The gear, in sections: Appearance is this browser's light or dark, and which addresses the
+ * tiles write out; Backup is the board's file whole: download it, or put one back. What changes
+ * the board is in edit mode, except where there is none (`board`). Later settings join as
+ * sections of their own.
  */
-export function SettingsMenu({ addresses, onAddresses, theme, onTheme, onAdd, onEditBoard, onRename, onHosts, onRestore }: Props) {
+export function SettingsMenu({ addresses, onAddresses, theme, onTheme, board, onRestore }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const items = () => [...(menuRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])];
+  const items = () => [...(menuRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])].filter((el) => el.offsetParent); // a phone hides the addresses
 
   useEffect(() => {
     if (!open) return;
@@ -89,88 +87,62 @@ export function SettingsMenu({ addresses, onAddresses, theme, onTheme, onAdd, on
       </button>
       {open && (
         <div className="menu" id="settings-menu" role="menu" aria-label="Settings" ref={menuRef}>
-          <button
-            type="button"
-            role="menuitem"
-            className="menu-main"
-            onClick={() => {
-              close(false);
-              onAdd();
-            }}
-          >
-            <PlusIcon size={16} />
-            <span>
-              <span className="title">Add service</span>
-              <span className="help">A name and an address are enough</span>
-            </span>
-          </button>
-          <div className="menu-sep" role="separator" />
-          <span className="menu-heading" id="settings-board">
-            Board
-          </span>
-          <div role="group" aria-labelledby="settings-board">
-            {onEditBoard && (
+          {board && (
+            <>
               <button
                 type="button"
                 role="menuitem"
+                className="menu-main"
                 onClick={() => {
-                  close();
-                  onEditBoard();
+                  close(false);
+                  board.onAdd();
                 }}
               >
-                <SectionsIcon size={16} />
+                <PlusIcon size={16} />
                 <span>
-                  <span className="title">Edit board</span>
-                  <span className="help">Move and change what is on it</span>
+                  <span className="title">Add service</span>
+                  <span className="help">A name and an address are enough</span>
                 </span>
               </button>
-            )}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                close(false);
-                onRename();
-              }}
-            >
-              <PenIcon size={16} />
-              <span>
-                <span className="title">Rename board…</span>
-                <span className="help">The name in the top bar and the tab</span>
+              <div className="menu-sep" role="separator" />
+              <span className="menu-heading" id="settings-board">
+                Board
               </span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                close(false);
-                onHosts();
-              }}
-            >
-              <HostIcon size={16} />
-              <span>
-                <span className="title">Hosts…</span>
-                <span className="help">The machines your services run on</span>
-              </span>
-            </button>
-          </div>
-          {/* Stays open on a choice, so the tiles can be seen changing. A phone's tiles never show addresses. */}
-          <div className="menu-choice addresses-choice" role="group" aria-labelledby="settings-addresses">
-            <span className="title" id="settings-addresses">
-              <LinkIcon />
-              Addresses on tiles
-            </span>
-            <div className="segments">
-              {ADDRESS_CHOICES.map((c) => (
-                <button key={c.value} type="button" role="menuitemradio" aria-checked={addresses === c.value} aria-label={c.name} onClick={() => onAddresses(c.value)}>
-                  {c.label}
+              <div role="group" aria-labelledby="settings-board">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    close(false);
+                    board.onRename();
+                  }}
+                >
+                  <PenIcon size={16} />
+                  <span>
+                    <span className="title">Rename board…</span>
+                    <span className="help">The name in the top bar and the tab</span>
+                  </span>
                 </button>
-              ))}
-            </div>
-          </div>
-          <div className="menu-sep" role="separator" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    close(false);
+                    board.onHosts();
+                  }}
+                >
+                  <HostIcon size={16} />
+                  <span>
+                    <span className="title">Hosts…</span>
+                    <span className="help">The machines your services run on</span>
+                  </span>
+                </button>
+              </div>
+              <div className="menu-sep" role="separator" />
+            </>
+          )}
           <span className="menu-heading">Appearance</span>
-          <div className="menu-choice" role="group" aria-labelledby="settings-theme">
+          <div className="menu-choice" role="group" aria-labelledby="settings-theme" aria-describedby="settings-theme-help">
             <span className="title" id="settings-theme">
               <ThemeIcon />
               Theme
@@ -182,6 +154,26 @@ export function SettingsMenu({ addresses, onAddresses, theme, onTheme, onAdd, on
                 </button>
               ))}
             </div>
+            <span className="help" id="settings-theme-help">
+              Saved in this browser
+            </span>
+          </div>
+          {/* Stays open on a choice, so the tiles can be seen changing. A phone's tiles never show addresses. */}
+          <div className="menu-choice addresses-choice" role="group" aria-labelledby="settings-addresses" aria-describedby="settings-addresses-help">
+            <span className="title" id="settings-addresses">
+              <LinkIcon />
+              Addresses on tiles
+            </span>
+            <div className="segments">
+              {ADDRESS_CHOICES.map((c) => (
+                <button key={c.value} type="button" role="menuitemradio" aria-checked={addresses === c.value} aria-label={c.name} onClick={() => onAddresses(c.value)}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <span className="help" id="settings-addresses-help">
+              For everyone who opens this board
+            </span>
           </div>
           <div className="menu-sep" role="separator" />
           <span className="menu-heading" id="settings-backup">

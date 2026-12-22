@@ -22,15 +22,19 @@ docker compose up -d --build
 ```
 
 Then open <http://localhost:7171>. The first start writes `services.yaml` to the `/data`
-volume; edit it there, or from the board with Add service and Edit board in the gear's menu.
+volume; edit it there, or from the board with Edit board in the top bar.
 Logos are cached next to it in `/data/logos`. Unless you give it your own board (below), that first
 `services.yaml` is a demo board: 23 common self-hosted apps at documentation addresses
 (`192.0.2.x`, `*.example.lan`), so none of them answer and most dots read "no reply".
 
-The gear at the right of the top bar holds everything occasional: add a service, edit the
-board (drag tiles and sections, then Done to keep the moves or Cancel to drop them; click a
-tile to change it), rename the board, manage its
-hosts, choose which addresses the tiles write out (none, the name, the IP or both), and
+**Edit board**, in the top bar, is where the board changes: drag tiles and sections, click a
+tile to change it, click the board's name to rename it, add a service, or manage its hosts.
+Done keeps the moves and Cancel drops them; everything else is saved as you do it. A phone
+and an empty board have no edit mode, so there Add service, Rename and Hosts are in the
+gear's menu.
+
+The gear at the right of the top bar holds the settings: Appearance, which is dark or light
+and which addresses the tiles write out (none, the name, the IP or both), and
 Backup, which downloads the whole board as one JSON file (services, hosts, integration
 keys and uploaded logos, so keep it somewhere safe) and restores one. A restore shows what
 the file holds before it changes anything, and copies the current `services.yaml` to
@@ -57,7 +61,7 @@ its IP, so that it is there when the proxy isn't.
 
 The switch in the top bar flips between **Categories**, your sections, and **Hosts**, the
 same tiles grouped by the machine they run on. Each browser remembers its choice. List
-the machines from the gear (Hosts…) or in `services.yaml`:
+the machines from Edit board › Manage hosts or in `services.yaml`:
 
 ```yaml
 hosts:

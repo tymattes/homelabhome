@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
 import { namesDown } from '../shared/reach';
 import type { AppState, SectionView, ServiceView } from '../shared/types';
@@ -7,7 +7,7 @@ import { Board, statusOf } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
 import { HostsWindow, type HostsScreen } from './components/HostsWindow';
 import { SettingsMenu } from './components/SettingsMenu';
-import { BrandMark, PlusIcon } from './components/icons';
+import { BrandMark, HostIcon, PenIcon, PlusIcon } from './components/icons';
 import { RenameWindow } from './components/RenameWindow';
 import { RestoreWindow } from './components/RestoreWindow';
 import { SearchQuery } from './components/Marked';
@@ -77,11 +77,28 @@ export function App() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [unsaved]);
 
+  // Edit board and the buttons it brings take each other's place, so focus is handed over once
+  // the other is drawn: to the name on the way in, and back to Edit board on the way out.
+  const editButton = useRef<HTMLButtonElement>(null);
+  const nameButton = useRef<HTMLButtonElement>(null);
+  const handFocus = useRef(false);
+  useEffect(() => {
+    if (!handFocus.current) return;
+    handFocus.current = false;
+    (editing ? nameButton : editButton).current?.focus();
+  }, [editing]);
+
+  const startEditing = () => {
+    handFocus.current = true;
+    setQuery('');
+    setEditing(true);
+  };
+
   const stopEditing = () => {
+    handFocus.current = true;
     setMoves(null);
     setProblem(null);
     setEditing(false);
-    document.getElementById('settings-button')?.focus();
   };
 
   const finishEditing = async () => {
@@ -127,6 +144,10 @@ export function App() {
     </span>
   );
 
+  const add = () => setForm({ mode: 'add' });
+  const rename = () => setForm({ mode: 'rename' });
+  const manageHosts = () => setForm({ mode: 'hosts', start: { mode: 'list' } });
+
   const viewSwitch = (
     <ViewSwitch
       view={view}
@@ -147,21 +168,41 @@ export function App() {
           <div className="brand">
             <BrandMark />
           </div>
-          <h1>{state.board.name}</h1>
+          <h1>
+            {editing ? (
+              <button type="button" ref={nameButton} className="board-name" title="Rename the board" onClick={rename}>
+                <span>{state.board.name}</span>
+                <span className="visually-hidden">, rename the board</span>
+                <PenIcon size={15} color="var(--primary)" />
+              </button>
+            ) : (
+              state.board.name
+            )}
+          </h1>
           {!editing && hintLine}
         </div>
         {!narrow && search}
         <div className="bar-end">
           <div className="spacer" />
           {editing && hintLine}
-          {/* Only in edit mode: otherwise both live in the gear's menu. */}
+          {/* Everything that changes the board is here. The windows save as they go; moves wait for Done. */}
           {editing && (
             <>
-              <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
+              <button type="button" className="btn btn-add" title="Add a service" onClick={add}>
                 <PlusIcon />
-                Add service
+                <span className="btn-label">Add service</span>
               </button>
-              <button type="button" className="btn btn-cancel" disabled={saving} title="Leave edit mode and put moved tiles and sections back" onClick={stopEditing}>
+              <button type="button" className="btn btn-bar" title="Manage hosts" onClick={manageHosts}>
+                <HostIcon />
+                <span className="btn-label">Manage hosts</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-cancel"
+                disabled={saving}
+                title="Puts moved tiles and sections back. Added services, renames and host changes are already saved, and stay."
+                onClick={stopEditing}
+              >
                 Cancel
               </button>
               <button type="button" className="btn btn-done" disabled={saving} onClick={finishEditing}>
@@ -169,31 +210,30 @@ export function App() {
               </button>
             </>
           )}
+          {!narrow && !empty && !editing && (
+            <button type="button" ref={editButton} className="btn btn-bar" title="Edit board" onClick={startEditing}>
+              <PenIcon />
+              <span className="btn-label">Edit board</span>
+            </button>
+          )}
           {!narrow && viewSwitch}
-          <SettingsMenu
-            addresses={state.board.addresses ?? 'none'}
-            onAddresses={(a) => {
-              setProblem(null);
-              api.showAddresses(a).then(setState, (e) => setProblem(e.message));
-            }}
-            theme={theme}
-            onTheme={(t) => {
-              setTheme(t);
-              setThemeState(t);
-            }}
-            onAdd={() => setForm({ mode: 'add' })}
-            onEditBoard={
-              narrow || empty || editing
-                ? undefined
-                : () => {
-                    setQuery('');
-                    setEditing(true);
-                  }
-            }
-            onRename={() => setForm({ mode: 'rename' })}
-            onHosts={() => setForm({ mode: 'hosts', start: { mode: 'list' } })}
-            onRestore={() => setForm({ mode: 'restore' })}
-          />
+          {/* Gone while editing: it makes room, and keeps Restore away from moves not saved yet. */}
+          {!editing && (
+            <SettingsMenu
+              addresses={state.board.addresses ?? 'none'}
+              onAddresses={(a) => {
+                setProblem(null);
+                api.showAddresses(a).then(setState, (e) => setProblem(e.message));
+              }}
+              theme={theme}
+              onTheme={(t) => {
+                setTheme(t);
+                setThemeState(t);
+              }}
+              board={narrow || empty ? { onAdd: add, onRename: rename, onHosts: manageHosts } : undefined}
+              onRestore={() => setForm({ mode: 'restore' })}
+            />
+          )}
         </div>
       </header>
 
@@ -218,7 +258,7 @@ export function App() {
           <div className="empty">
             <h2>Nothing on the board yet</h2>
             <p>Add a service: a name and an address are enough. HomeLabHome finds its logo and checks whether it is up.</p>
-            <button type="button" className="btn btn-add" onClick={() => setForm({ mode: 'add' })}>
+            <button type="button" className="btn btn-add" onClick={add}>
               <PlusIcon />
               Add service
             </button>

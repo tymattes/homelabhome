@@ -87,7 +87,9 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   picks its section, and a new section name makes a new card.
 - **Add and edit are one small form**: name, address, secondary address, logo, section, and what it is
   (tracked, stopped or external). Edit board turns each tile into a handle you drag to reorder and
-  click to edit. There is no settings page and no first-run wizard; an empty board
+  click to edit, at the size it has on the board, so a live tile is as wide there as when it
+  shows data. A tile dropped on another's left half lands before it, on its right half after
+  it. There is no settings page and no first-run wizard; an empty board
   shows Add service.
 - **The board fits the window when it can** (2026-12-21). Both views draw tiles as large as
   the window allows without scrolling, from 150px down to 104px, and a column takes more
@@ -227,11 +229,21 @@ it run on", which is the question when a machine is down.
   Unplaced. A machine whose boxes hold services stays, even with none of its own.
 - **The columns are worked out from the window.** Cards keep the hosts' order down each column, no column is squeezed below the width its
   widest card wants (that turned small hosts into towers one tile wide), and of what is
-  left the shortest board wins. There is no `lane:` for hosts: their order is the control.
-- **Tiles are dragged only in Categories.** In Hosts, edit mode opens forms: a tile's, or a
-  host's from its pen. Dragging a tile to another host would look like moving the app.
+  left the shortest board wins. That is until cards are dragged (below).
+- **Edit mode moves things here too** (2026-12-22, replacing "tiles are dragged only in
+  Categories"). A bar shows where the drop lands, and the board keeps still until then. Done
+  saves and Undo moves puts back, as in Categories.
+  - *A tile* goes beside another, or last on a host when dropped on its card. On another host
+    its Runs on changes, or goes back to Automatic where its address leads there anyway: it
+    corrects the record, and doesn't move the app. Off network and Unplaced take only what
+    belongs there. The order is this view's own (`hostOrder:`), so Categories keeps its order.
+  - *A machine's card* goes into the columns you choose, by its header, Off network and
+    Unplaced included. From the first drag the columns are kept (`hostColumns:`); neighbours
+    in a column still share a row where they fit. Columns too wide for the window are worked
+    out for that window, and taking `hostColumns:` off goes back to that for good.
+  - *A box* moves among the boxes beside it. Only what has somewhere to go has a grip.
 - **Hosts are reordered in their window**, by dragging the grip or with the arrow keys on
-  it, among the hosts beside them; a host's boxes go with it. *Inside* in its form is what
+  it, among the hosts beside them; a host's boxes go with it. Arranged cards keep their column, and follow the new order down it. *Inside* in its form is what
   moves it into another.
 - **An untick that can't stick says so.** Unticking a service puts it back on Automatic. If
   its address would return it to the same host, the row says "Its address puts it back
@@ -244,7 +256,7 @@ it run on", which is the question when a machine is down.
 - **Runs on is hidden until there is a host**, so a board without them keeps the shorter form. The
   Hosts view then says "No hosts yet" and offers to add one.
 - **Left out on purpose:** lines between hosts, network discovery, services without an
-  address, and dragging between hosts.
+  address, and dragging a box into another host.
 
 ## Search — the board, filtered
 

@@ -1,11 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { arrange, layoutOf, moveTo, rebase, withLanes } from '../src/client/reorder';
+import { arrange, layoutOf, moveBeside, moveTo, rebase, withLanes } from '../src/client/reorder';
 import { parseBoard } from '../src/server/store';
 import { SEED_YAML } from '../src/server/seed';
 
 const board = () => parseBoard(SEED_YAML).sections;
 // The designed arrangement at 1440: Network, Home Automation and Hosting / NAS in the first lane, Tools in the second.
 const drawn = () => [['Network', 'Home Automation', 'Hosting / NAS'], ['Tools']];
+
+describe('dropping a tile beside another', () => {
+  const secs = () => [
+    { name: 'One', services: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] },
+    { name: 'Two', services: [{ id: 'd' }] },
+  ];
+  const ids = (s: { services: { id: string }[] }[]) => s.map((x) => x.services.map((v) => v.id).join(''));
+
+  it('lands before or after it, in either direction and across sections', () => {
+    expect(ids(moveBeside(secs(), 'a', 'c', false))).toEqual(['bac', 'd']);
+    expect(ids(moveBeside(secs(), 'a', 'c', true))).toEqual(['bca', 'd']);
+    expect(ids(moveBeside(secs(), 'c', 'a', false))).toEqual(['cab', 'd']);
+    expect(ids(moveBeside(secs(), 'a', 'd', true))).toEqual(['bc', 'da']);
+  });
+
+  it('returns the same sections when it is there already', () => {
+    const s = secs();
+    expect(moveBeside(s, 'a', 'b', false)).toBe(s);
+    expect(moveBeside(s, 'b', 'a', true)).toBe(s);
+    expect(moveBeside(s, 'a', 'a', true)).toBe(s);
+    expect(moveBeside(s, 'a', 'nope', true)).toBe(s);
+  });
+});
 
 describe('arranging sections into columns', () => {
   it('drops a card above or below another, in that card’s column', () => {

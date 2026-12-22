@@ -51,6 +51,8 @@ export interface Service {
   kind: ServiceKind;
   /** The host it runs on, by name. Unset, or naming no host, it is placed by its address (hosts.ts). */
   host?: string;
+  /** Its place among the tiles of its host's card, from 1, once they have been arranged in the Hosts view. */
+  hostOrder?: number;
   integration?: ServiceIntegration;
 }
 
@@ -83,6 +85,11 @@ export interface Board {
   addresses?: AddressDisplay;
   /** The machines, in the order the Hosts view shows them. Unset when there are none. */
   hosts?: Host[];
+  /**
+   * The Hosts view's columns, left to right, each its cards' names from the top, once cards
+   * have been arranged there. Unset means they are worked out.
+   */
+  hostColumns?: string[][];
   sections: Section[];
 }
 
@@ -117,6 +124,7 @@ export interface BoardView {
   name: string;
   addresses?: AddressDisplay;
   hosts?: Host[];
+  hostColumns?: string[][];
   sections: SectionView[];
 }
 
@@ -160,6 +168,14 @@ export interface HostInput {
 
 export interface LayoutInput {
   sections: { name: string; ids: string[]; lane?: number }[];
+  /** What was moved in the Hosts view. */
+  hosts?: {
+    /** Every host's name, in order. */
+    order?: string[];
+    columns?: string[][];
+    /** The services whose host or place on it changed. `host: null` is placed by address. */
+    tiles?: { id: string; host: string | null; order: number | null }[];
+  };
 }
 
 /** What a board holds, as the restore window compares it. */

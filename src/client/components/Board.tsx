@@ -3,11 +3,12 @@ import type { IntegrationDefinition } from '../../shared/integration';
 import { reachOf, type Addressed } from '../../shared/reach';
 import type { AppState, SectionView, ServiceView, Status } from '../../shared/types';
 import { CARD_GAP, cardWidth, NARROW_COLUMNS, narrowTile, planFromKey, planKey, TILE, TILE_GAP } from '../layout';
-import { arrange, moveTo, withLanes, type Drop } from '../reorder';
+import { arrange, moveBeside, moveTo, withLanes, type Drop } from '../reorder';
 import { spanOf } from '../span';
 import { tileStyle, useBoardRoom } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
 import { GripIcon } from './icons';
+import { LaneGap, marginBeside } from './LaneGap';
 import { Marked } from './Marked';
 import { ServiceTile } from './ServiceTile';
 
@@ -59,9 +60,12 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder }
 
   // Set while a drag is live, so drop and dragend (both fire) commit it only once.
   const dragging = useRef(false);
+  // Where the pointer was when a tile last gave way to the dragged one.
+  const movedAt = useRef('');
 
   const startDrag = (e: DragEvent, id: string) => {
     dragging.current = true;
+    movedAt.current = '';
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', id);
     setDragId(id);
@@ -76,17 +80,20 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder }
     setDragId(null);
   };
 
-  const overTile = (e: DragEvent, section: string, index: number) => {
+  // A tile's left half lands before it, its right half after it. Tiles differ in width, so
+  // a move can slide another tile under the pointer: nothing more moves until the pointer does.
+  const overTile = (e: DragEvent, target: string) => {
     if (!dragId) return;
     e.preventDefault();
     e.stopPropagation();
-    setDraft((d) => {
-      const cur = d ?? state.board.sections;
-      const sec = cur.find((s) => s.name === section);
-      if (sec?.services[index]?.id === dragId) return cur;
-      const next = moveTo(cur, dragId, section, index);
-      return order(next) === order(cur) ? cur : next;
-    });
+    const at = `${e.clientX},${e.clientY}`;
+    if (at === movedAt.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const cur = draft ?? state.board.sections;
+    const next = moveBeside(cur, dragId, target, e.clientX > r.left + r.width / 2);
+    if (next === cur) return;
+    movedAt.current = at;
+    setDraft(next);
   };
 
   const overSection = (e: DragEvent, section: string) => {
@@ -197,19 +204,20 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder }
             endDrag();
           }}
         >
-          {services.map((svc, i) => (
+          {services.map((svc) => (
             <ServiceTile
               key={svc.id}
               svc={svc}
               state={state}
               integrations={integrations}
               narrow={narrow}
+              columns={narrow ? NARROW_COLUMNS : cols}
               editing={editing}
               dragging={dragId === svc.id}
               onEdit={() => onEdit(svc, name)}
               onDragStart={(e) => startDrag(e, svc.id)}
               onDragEnd={endDrag}
-              onDragOver={(e) => overTile(e, name, i)}
+              onDragOver={(e) => overTile(e, svc.id)}
             />
           ))}
         </div>
@@ -217,32 +225,20 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder }
     );
   };
 
-  // The New column box takes the margin right of the board, never more, so that picking a
-  // card up does not widen the page: a box with room for one, else a strip down the side.
-  const margin = (boardWidth - plan.metrics.reduce((w, m) => w + m.width, CARD_GAP * (plan.lanes.length - 1))) / 2;
-  const roomy = margin >= 130;
-  const newColumn = roomy ? { width: Math.min(160, margin - 20) } : { width: Math.max(6, margin - 10) };
-
-  // Between lanes and at either end: a place to start a new lane, live during a section drag.
-  const gap = (g: number) => {
-    if (narrow) return null;
-    const end = g === 0 || g === plan.lanes.length;
-    const active = !!dropAt && 'gap' in dropAt && dropAt.gap === g;
-    return (
-      <div
+  const margin = marginBeside(boardWidth, plan.metrics.map((m) => m.width));
+  const gap = (g: number) =>
+    narrow ? null : (
+      <LaneGap
         key={`gap-${g}`}
-        className={`lane-gap${g === 0 ? ' start' : end ? ' end' : ''}${sectionDrag ? ' armed' : ''}${active ? ' active' : ''}`}
+        at={g}
+        lanes={plan.lanes.length}
+        armed={!!sectionDrag}
+        active={!!dropAt && 'gap' in dropAt && dropAt.gap === g}
+        margin={margin}
         onDragOver={(e) => aim(e, { gap: g })}
         onDrop={drop}
-      >
-        {sectionDrag && end && g > 0 ? (
-          <span className={roomy ? undefined : 'strip'} style={newColumn}>
-            {roomy || margin >= 26 ? 'New column' : null}
-          </span>
-        ) : null}
-      </div>
+      />
     );
-  };
 
   return (
     <div className={`board${narrow ? ' narrow' : ''}${sectionDrag ? ' arranging' : ''}${!narrow && tile < TILE ? ' compact' : ''}`} ref={ref} style={narrow ? undefined : tileStyle(tile)}>

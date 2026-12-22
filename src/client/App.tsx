@@ -1,6 +1,6 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
-import type { AppState, SectionView, ServiceView } from '../shared/types';
+import type { AppState, BoardView, ServiceView } from '../shared/types';
 import { api } from './api';
 import { Board, statusOf } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
@@ -13,7 +13,7 @@ import { SearchQuery } from './components/Marked';
 import { SearchField } from './components/SearchField';
 import { ServiceForm } from './components/ServiceForm';
 import { ViewSwitch } from './components/ViewSwitch';
-import { layoutOf, rebase } from './reorder';
+import { rebaseBoard, savedMoves } from './reorder';
 import { searchBoard } from './search';
 import { useNarrow } from './useNarrow';
 import { currentTheme, setTheme, type Theme } from './theme';
@@ -62,13 +62,15 @@ export function App() {
 
   // Edit mode's moves are kept here until Done writes them; Undo moves forgets them. `base` is
   // the saved board they were made on, so a change saved meanwhile can be told from a move.
-  const [moves, setMoves] = useState<{ base: SectionView[]; sections: SectionView[] } | null>(null);
+  const [moves, setMoves] = useState<{ base: BoardView; board: BoardView } | null>(null);
   const [saving, setSaving] = useState(false);
   const arranged = useMemo<AppState | null>(
-    () => (state && moves ? { ...state, board: { ...state.board, sections: rebase(moves.sections, moves.base, state.board.sections) } } : state),
+    () => (state && moves ? { ...state, board: rebaseBoard(moves.board, moves.base, state.board) } : state),
     [state, moves],
   );
-  const unsaved = !!moves && JSON.stringify(layoutOf(arranged!.board.sections)) !== JSON.stringify(layoutOf(state!.board.sections));
+  const toSave = useMemo(() => (state && moves ? savedMoves(state.board, arranged!.board) : null), [state, moves, arranged]);
+  const unsaved = !!toSave;
+  const move = (changed: Partial<BoardView>) => setMoves({ base: state!.board, board: { ...arranged!.board, ...changed } });
 
   useEffect(() => {
     if (!unsaved) return;
@@ -106,11 +108,11 @@ export function App() {
 
   const finishEditing = async (e: MouseEvent) => {
     const byKeyboard = e.detail === 0;
-    if (unsaved) {
+    if (toSave) {
       setSaving(true);
       setProblem(null);
       try {
-        setState(await api.layout({ sections: layoutOf(arranged!.board.sections) }));
+        setState(await api.layout(toSave));
       } catch (err) {
         // Still in edit mode, with the moves kept, to try again or undo.
         setProblem(`Your moves aren't saved. ${(err as Error).message}`);
@@ -139,7 +141,7 @@ export function App() {
   let hint: string | null = null;
   if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
   else if (problem) hint = problem;
-  else if (editing && view === 'hosts') hint = 'Click to edit. Drag tiles in Categories.';
+  else if (editing && view === 'hosts') hint = 'Drag to move, click to edit. Moving a tile to another host changes its Runs on.';
   else if (editing) hint = 'Drag to move, click to edit';
 
   const hintLine = hint && (
@@ -218,7 +220,7 @@ export function App() {
                 type="button"
                 className="btn btn-bar"
                 disabled={!unsaved || saving}
-                title="Undo moves: puts moved tiles and sections back. Anything else is already saved, and stays."
+                title="Undo moves: puts moved tiles, sections and hosts back. Anything else is already saved, and stays."
                 onClick={undoMoves}
               >
                 <UndoIcon />
@@ -285,15 +287,16 @@ export function App() {
           </div>
         ) : view === 'hosts' ? (
           <HostsBoard
-            state={state}
+            state={editing ? arranged! : state}
             editing={editing}
+            onMove={move}
             found={found}
             integrations={integrations}
             onEdit={(service, section) => setForm({ mode: 'edit', service, section })}
             onEditHost={(name) => setForm({ mode: 'hosts', start: { mode: 'edit', name } })}
           />
         ) : (
-          <Board state={editing ? arranged! : state} editing={editing} found={found} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={(sections) => setMoves({ base: state.board.sections, sections })} />
+          <Board state={editing ? arranged! : state} editing={editing} found={found} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={(sections) => move({ sections })} />
         )}
       </SearchQuery>
 

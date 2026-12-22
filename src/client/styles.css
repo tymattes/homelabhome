@@ -264,11 +264,21 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .section { position: relative; }
 .section-head.editing { cursor: grab; }
 .section-head .grip { display: flex; width: 14px; flex-shrink: 0; }
-.section.moving { opacity: 0.4; border-style: dashed; border-color: var(--primary-border); }
-/* where a dragged card will land: a bar in the gap above or below the card under it */
-.section[class*='drop-']::after { content: ''; position: absolute; left: 8px; right: 8px; height: 4px; border-radius: 2px; background: var(--primary); pointer-events: none; }
+.section.moving, .host-box.moving { opacity: 0.4; border-style: dashed; border-color: var(--primary-border); }
+/* where a dragged card will land: a bar in the gap above or below the card under it, or beside one that shares its row */
+:is(.section, .host-box)[class*='drop-']::after { content: ''; position: absolute; left: 8px; right: 8px; height: 4px; border-radius: 2px; background: var(--primary); pointer-events: none; }
 .section.drop-before::after { top: -11px; }
 .section.drop-after::after { bottom: -11px; }
+.host-box.drop-before::after { top: -9px; }
+.host-box.drop-after::after { bottom: -9px; }
+:is(.section, .host-box)[class*='drop-'].beside::after, .tile[class*='drop-']::after { top: 8px; bottom: 8px; left: auto; right: auto; width: 4px; height: auto; }
+.section.beside.drop-before::after { left: -11px; }
+.section.beside.drop-after::after { right: -11px; }
+.host-box.beside.drop-before::after, .tile.drop-before::after { left: -9px; }
+.host-box.beside.drop-after::after, .tile.drop-after::after { right: -9px; }
+/* in the Hosts view a tile's landing place is marked too, and the host it would run on */
+.tile[class*='drop-']::after { content: ''; position: absolute; border-radius: 2px; background: var(--primary); pointer-events: none; }
+:is(.section, .host-box).landing { border-color: var(--primary); }
 /* between lanes, and at either end: a new lane. Widened for the pointer while a card is dragged */
 .lane-gap { flex: none; width: 16px; position: relative; }
 .lane-gap.start, .lane-gap.end { width: 0; }
@@ -291,6 +301,8 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .section.host { flex-shrink: 0; }
 .host-head { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 4px; color: var(--muted); }
 .host-head > svg { flex-shrink: 0; }
+.host-head.movable, .host-box > .section-head.movable { cursor: grab; }
+.host-head > .grip { display: flex; justify-content: center; width: 17px; flex-shrink: 0; }
 .host-title { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; container-type: inline-size; }
 .host-title h2 { font-size: 14px; line-height: 18px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .host-title h2 + .mono { margin-top: 2px; }
@@ -303,7 +315,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .host-boxes { display: flex; flex-direction: column; gap: 10px; }
 .host-boxes .host-row { gap: 10px; }
 /* a box inside a host, a step lighter for each level */
-.host-box { padding: 10px; background: var(--box); border: 1.5px solid var(--box-border); border-radius: 15px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; min-width: 0; }
+.host-box { position: relative; padding: 10px; background: var(--box); border: 1.5px solid var(--box-border); border-radius: 15px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; min-width: 0; }
 .host-box.depth-2 { background: var(--box-2); border-color: var(--box-2-border); }
 .host-box > .section-head { padding: 0 2px; }
 .host-box > .section-head h3 { flex-grow: 1; min-width: 0; font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -370,8 +382,6 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 /* edit mode: the tile becomes a handle to drag and a way into its form */
 .tile.editing { border: 1.5px dashed var(--primary-border); cursor: grab; }
 .tile.editing .tile-name, .tile.editing .tile-logo, .tile.editing .monogram { opacity: 0.85; }
-/* the Hosts view edits tiles but does not move them */
-.tile.editing.fixed { cursor: pointer; }
 .tile.dragging { opacity: 0.35; }
 .tile .grip { position: absolute; left: 8px; bottom: 8px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
 .tile .pen { position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 8px; background: var(--primary-tint); display: flex; align-items: center; justify-content: center; }

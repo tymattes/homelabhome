@@ -33,6 +33,7 @@ export function viewOf(board: Board, logos: LogoResolver, modules: IntegrationMo
     name: board.name,
     ...(board.addresses ? { addresses: board.addresses } : {}),
     ...(board.hosts ? { hosts: board.hosts } : {}),
+    ...(board.hostColumns?.length ? { hostColumns: board.hostColumns } : {}),
     sections: board.sections
       .filter((s) => s.services.length > 0)
       .map((s) => ({

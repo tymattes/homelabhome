@@ -370,8 +370,9 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 /* edit mode: the tile becomes a handle to drag and a way into its form */
 .tile.editing { border: 1.5px dashed var(--primary-border); cursor: grab; }
 .tile.editing .tile-name, .tile.editing .tile-logo, .tile.editing .monogram { opacity: 0.85; }
-/* the Hosts view edits tiles but does not move them */
-.tile.editing.fixed { cursor: pointer; }
+/* the Hosts view edits tiles but does not move them: no dashes, which mean it can be dragged */
+.tile.editing.fixed { border-style: solid; cursor: pointer; }
+.tile.editing.fixed:not(:hover) { border-color: var(--border); }
 .tile.dragging { opacity: 0.35; }
 .tile .grip { position: absolute; left: 8px; bottom: 8px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
 .tile .pen { position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 8px; background: var(--primary-tint); display: flex; align-items: center; justify-content: center; }

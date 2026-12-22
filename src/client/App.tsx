@@ -139,7 +139,7 @@ export function App() {
   let hint: string | null = null;
   if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
   else if (problem) hint = problem;
-  else if (editing && view === 'hosts') hint = 'Click to edit. Drag tiles in Categories.';
+  else if (editing && view === 'hosts') hint = 'Click a tile or a pen to edit. To move tiles, use Categories.';
   else if (editing) hint = 'Drag to move, click to edit';
 
   const hintLine = hint && (

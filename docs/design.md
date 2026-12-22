@@ -231,7 +231,8 @@ it run on", which is the question when a machine is down.
   widest card wants (that turned small hosts into towers one tile wide), and of what is
   left the shortest board wins. There is no `lane:` for hosts: their order is the control.
 - **Tiles are dragged only in Categories.** In Hosts, edit mode opens forms: a tile's, or a
-  host's from its pen. Dragging a tile to another host would look like moving the app.
+  host's from its pen. So its tiles keep their plain border: dashes mean a tile can be
+  dragged. Dragging a tile to another host would look like moving the app.
 - **Hosts are reordered in their window**, by dragging the grip or with the arrow keys on
   it, among the hosts beside them; a host's boxes go with it. *Inside* in its form is what
   moves it into another.

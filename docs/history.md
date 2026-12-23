@@ -121,7 +121,7 @@ dragging a tile only changes where it sits.
 
 ## Which apps next: integrations by build order
 
-Jellyfin, Pi-hole, Portainer and TrueNAS are built. The tiers say which apps are worth a live tile, how each is reached and what to build
+Jellyfin, Pi-hole, Portainer, TrueNAS and Uptime Kuma are built. The tiers say which apps are worth a live tile, how each is reached and what to build
 first. The **Probe** column is **illustrative**: it shows the kinds of answer a probe
 gets (a version, a key wanted, a refusal, no reply) against the demo board's made-up
 addresses, and is not a result from any real network. Probe your own services before
@@ -145,8 +145,8 @@ building a module for one.
 
 ### Tier 2 — worth it, more work
 
-Uptime Kuma `192.0.2.10:3001` (no REST API — `/metrics` Prometheus with a key, or a
-socket.io client; **do this one first**, it lights every dot) · UniFi `192.0.2.1`
+Uptime Kuma `192.0.2.10:3001` (built as an ordinary tile, from `/metrics` with a key; it lights
+no dots, unlike in the plan above) · UniFi `192.0.2.1`
 (local login) · Zigbee2MQTT `192.0.2.21:8080` (no REST API — MQTT topics or its
 WebSocket) · Syncthing `:8384` (API key) · Vaultwarden (admin token; little to show).
 

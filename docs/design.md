@@ -416,7 +416,7 @@ Two principles hold either way: **draw the thing, not a bar about the thing**, a
 | Kind | Size | Used by |
 |---|---|---|
 | Plain | 1×1 | Every service that isn't connected |
-| Connected, small | 2×1 | Jellyfin, Pi-hole, Portainer, TrueNAS |
+| Connected, small | 2×1 | Jellyfin, Pi-hole, Portainer, TrueNAS, Uptime Kuma |
 | Connected, large | 2×2 | None yet |
 
 **Jellyfin** (2026-12-20) is small: two streams with a bar each, transcodes first, in orange and
@@ -479,6 +479,27 @@ first, the broken before the worrying.
   REST one would be simpler, but is gone in 27.
 - *The key never travels over plain HTTP*, where TrueNAS revokes it (from 25.04). An `http://` address
   is asked at `https://` on the same host; with a port of its own it is refused, rather than guess.
+
+**Uptime Kuma** (2026-12-23) is small. The question is *is anything down, and what*. The tile always
+has a number for up, down, pending and maintenance, zeros too. Over them is a bar for each monitor
+(past 60, one for each state), or the monitors that are down by name: two, or one on a phone or a low
+tile, and the button counts the rest.
+
+- *Only down is orange.* Pending is failing but still being tried again, and maintenance is planned,
+  so with those the header says "none down".
+- *Paused has no number.* Kuma drops a paused monitor from its metrics, which are all an API key
+  opens. Counting them would take the user name and password, which can change everything in Kuma. So
+  the button says "23 monitors", never "all", and the panel says that paused ones aren't listed.
+- *Why it is down, and since when*, aren't in the metrics either, so the tile doesn't say.
+- *Groups are left out*: one is down when something in it is, so it would be counted twice.
+- *Two monitors with one name stay two*: Kuma 2 numbers them, and in Kuma 1 what they watch tells
+  them apart. In the panel each then has its kind of check beside its name.
+- *The panel* has the numbers, then every monitor by state, problems first, with its response time.
+- *A monitor's address never reaches the page.* It can hold a secret, as a push or heartbeat address
+  does.
+- *It decides no dots*, not even its own. HomeLabHome still checks each address itself.
+- *The key goes over plain HTTP* where the address does, since Kuma has no HTTPS unless it is set up.
+  It can only read the metrics.
 
 An integration earns the large size the same way it earns live data at all: only
 if the extra room answers a question you'd otherwise open the app for. With one answer,

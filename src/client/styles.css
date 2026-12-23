@@ -618,6 +618,57 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .tn-alert { display: flex; align-items: flex-start; gap: 9px; }
 .tn-alert div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; line-height: 17px; overflow-wrap: anywhere; }
 
+/* Uptime Kuma (src/client/integrations/uptime-kuma.tsx) */
+.uk-tile { flex-grow: 1; min-height: 0; container: kuma / size; display: flex; flex-direction: column; gap: 6px; }
+.uk-rows { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 4px; }
+.uk-row { display: flex; align-items: center; gap: 7px; min-width: 0; flex-shrink: 0; line-height: 18px; }
+.uk-name { font-size: 12.5px; font-weight: 500; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uk-detail { flex: 1 1 0; min-width: 0; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uk-state { flex-shrink: 0; font-size: 11px; font-weight: 500; line-height: 18px; padding: 0 7px; border-radius: 6px; white-space: nowrap; background: var(--float-active); color: var(--text); }
+.uk-state.down { background: var(--bad-tint); color: var(--bad-text); }
+.uk-state.pending { background: var(--warn-tint); color: var(--warn); }
+.uk-bars { flex: 1 1 0; min-height: 0; display: flex; gap: 3px; }
+.uk-bars.tight { gap: 1px; }
+.uk-bars div { flex: 1 1 0; min-width: 1px; border-radius: 2px; background: var(--primary); }
+.uk-bars.tight div { border-radius: 1px; }
+.uk-bars .down { background: var(--bad); }
+.uk-bars .pending { background: var(--warn); }
+.uk-bars .maintenance { background: var(--border-hover); }
+.uk-counts { display: flex; justify-content: space-between; gap: 6px; flex-shrink: 0; font-size: 11px; line-height: 18px; color: var(--muted); white-space: nowrap; }
+.uk-counts b { font-size: 12.5px; font-weight: 600; }
+.uk-counts :is(.up, .maintenance) b { color: var(--text); }
+.uk-counts .down b { color: var(--bad-text); }
+.uk-counts .pending b { color: var(--warn); }
+.uk-narrow, .uk-low { display: none; }
+.uk-none { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-size: 12.5px; font-weight: 500; }
+.uk-none span + span { font-size: 11px; font-weight: 400; line-height: 15px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uk-foot { display: flex; align-items: center; height: 14px; flex-shrink: 0; }
+.uk-foot .lt-more { height: 20px; margin: -3px 0; border-radius: 6px; font-size: 11px; }
+/* too low for two that are down, or for one over the bars: one, and the button counts the rest */
+@container kuma (max-height: 81px) {
+  .uk-row + .uk-row, .uk-rows.problem .uk-bars, .uk-none span + span, .uk-high { display: none; }
+  .uk-low { display: inline; }
+  .uk-row, .uk-state, .uk-counts { line-height: 16px; }
+}
+/* the smallest tiles, with or without addresses */
+@container kuma (max-height: 57px) {
+  .uk-rows { gap: 0; }
+  .uk-foot { margin-top: -2px; }
+}
+@container kuma (max-width: 240px) {
+  .uk-wide { display: none; }
+  .uk-narrow { display: inline; }
+}
+.uk-panel, .uk-panel section { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+.uk-panel section { gap: 9px; padding-top: 11px; border-top: 1px solid var(--border); }
+.uk-panel h3 { font-family: var(--sans); font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.uk-panel :is(.uk-counts, .uk-detail), .uk-sum { color: var(--text-2); }
+.uk-sum { font-size: 11px; line-height: 15px; }
+.uk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 22px; }
+.uk-item { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.uk-item span:first-child { font-size: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uk-item span:last-child { font-size: 11px; color: var(--text-2); flex-shrink: 0; }
+
 /* ---------------------------------------------------------------- a window over the dimmed board (V1AddService, V1Restore) */
 
 /* The board stays in sight behind it. Clicking here does nothing; the page under it does not scroll (Modal.tsx). */
@@ -851,8 +902,8 @@ select.input { padding: 0 10px; font-size: 14px; }
   .lt-more { height: 32px; }
   .ph-foot .lt-more { height: 24px; }
   /* two rows leave it no more height than on a wide board, so only what a finger can hit is larger */
-  .pt-foot .lt-more, .tn-foot .lt-more { position: relative; height: 20px; }
-  .pt-foot .lt-more::after, .tn-foot .lt-more::after { content: ''; position: absolute; inset: -10px -8px -8px; }
+  .pt-foot .lt-more, .tn-foot .lt-more, .uk-foot .lt-more { position: relative; height: 20px; }
+  .pt-foot .lt-more::after, .tn-foot .lt-more::after, .uk-foot .lt-more::after { content: ''; position: absolute; inset: -10px -8px -8px; }
   .jf-last .lt-more { height: 24px; }
   /* the panel is a sheet over most of the screen, so here the board behind it is dimmed */
   .expand-scrim { background: var(--scrim-sheet); }

@@ -128,6 +128,10 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     }),
   );
 
+  /** Fields the form showed and somebody emptied. Not secrets: those are never shown, so an empty one means "keep it". */
+  const emptied = (mod: IntegrationModule | undefined, typed: Record<string, string> = {}) =>
+    (mod?.fields ?? []).filter((f) => f.kind !== 'secret' && f.id in typed && !String(typed[f.id] ?? '').trim()).map((f) => f.id);
+
   /**
    * A module's fields as typed, with one left empty read from the saved service. A saved
    * secret only goes to an address that service already has, or whoever could change the
@@ -142,7 +146,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
       if (!v && !known && f.kind === 'secret' && saved[f.id]) {
         throw new BoardError(`New address: enter the ${f.label} again.`);
       }
-      const value = v || (known ? saved[f.id] : '');
+      const value = v || (known && !emptied(mod, typed).includes(f.id) ? saved[f.id] : '');
       if (value) out[f.id] = value;
     }
     return out;
@@ -191,7 +195,8 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
   app.put('/api/services/:id', jsonOnly, async (c) => {
     const input = await jsonBody<ServiceInput>(c);
     await checkConnection(input, c.req.param('id'));
-    const svc = store.update(c.req.param('id'), input);
+    const mod = modules.find((m) => m.id === input.integration?.type);
+    const svc = store.update(c.req.param('id'), input, emptied(mod, input.integration?.fields));
     await logos.resolve(svc).catch(() => {});
     return c.json(state());
   });

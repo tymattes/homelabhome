@@ -26,8 +26,9 @@ export interface FakeSocketService {
   close(): Promise<void>;
 }
 
+/** One self-signed certificate a run. */
 let made: { key: Buffer; cert: Buffer } | undefined;
-function certificate() {
+export function certificate() {
   if (made) return made;
   const dir = mkdtempSync(join(tmpdir(), 'homelabhome-cert-'));
   try {

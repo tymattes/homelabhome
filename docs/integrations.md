@@ -67,6 +67,9 @@ export const myapp = defineModule<MyAppData>({
 });
 ```
 
+A field with `required: false` can be left out, and emptied again later. An empty secret keeps the
+saved one instead, since the form never shows it.
+
 What `ctx` gives a module:
 
 - `ctx.json(path, options)` and `ctx.bytes(path, options)`: a request relative to the

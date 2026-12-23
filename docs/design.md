@@ -306,7 +306,7 @@ Rules that hold for every module:
 - **The auth kinds of the apps worth a live tile** (listed in `history.md`) are what the field kinds must cover: an API
   key (as a query value or an `X-Api-Key` header), a bearer token, an app password,
   none at all (a garage-door controller), a login that returns a session or a JWT
-  (AdGuard Home, UniFi), and an OAuth client (Tailscale). Zigbee2MQTT, with no REST
+  (AdGuard Home), and an OAuth client (Tailscale). Zigbee2MQTT, with no REST
   API, is the case that may need a module to own a connection (MQTT) rather than poll.
 - **A key that must not travel in the clear doesn't** (2026-12-22, with TrueNAS). A module says so
   with `secure`, and its requests then only go over HTTPS, or not at all. Self-signed certificates
@@ -416,7 +416,7 @@ Two principles hold either way: **draw the thing, not a bar about the thing**, a
 | Kind | Size | Used by |
 |---|---|---|
 | Plain | 1×1 | Every service that isn't connected |
-| Connected, small | 2×1 | Jellyfin, Pi-hole, Portainer, TrueNAS, Uptime Kuma |
+| Connected, small | 2×1 | Jellyfin, Pi-hole, Portainer, TrueNAS, Uptime Kuma, UniFi |
 | Connected, large | 2×2 | None yet |
 
 **Jellyfin** (2026-12-20) is small: two streams with a bar each, transcodes first, in orange and
@@ -504,6 +504,28 @@ tile, and the button counts the rest.
 An integration earns the large size the same way it earns live data at all: only
 if the extra room answers a question you'd otherwise open the app for. With one answer,
 a larger tile would be padding.
+
+**UniFi** (2026-12-23) is small. The question is *is the network healthy, and how busy is it*. The tile
+has the clients, split into wireless and wired; the internet, with its latency and how long it has been
+up; and always a number for devices online, offline, in trouble and updating, zeros too. Problems take
+the rows from the top: two by name, or one on a phone or a low tile, and the button counts the rest.
+What loses its row goes to the foot.
+
+- *The internet being down comes first*, then devices offline, then those in trouble: interrupted, or
+  isolated. All of these turn the header orange. Updating doesn't, as it passes by itself.
+- *Two APIs.* The devices and clients come from UniFi's official local API. That one doesn't say how the
+  internet is, so that row comes from the older API behind UniFi's own pages, which takes the same key
+  but isn't documented. When it doesn't answer, the busiest device has the row and nothing else changes.
+- *Clients are only counted.* Their names and addresses stay on the server, and so do the public address
+  and the provider, which the older API also sends.
+- *One site.* The only one is used. With several, the optional Site field picks one, and Test connection
+  lists their names.
+- *Knowing it without a key.* UniFi OS runs other apps too, so its page isn't enough: only a console with
+  Network asks for a key at Network's API.
+- *The panel* has every device with its model, clients and state, problems first, then the clients and
+  the internet.
+- *Checked with Network 11.1 on a UniFi OS console.* Network installed without UniFi OS has other paths,
+  and isn't covered.
 
 **The grid.** Plain tiles are square, 150px where the window has room and down to 104px where
 it doesn't, 10px apart; a connected one spans two columns, or two of each. Cards are up to four

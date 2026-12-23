@@ -16,8 +16,9 @@ fresh install most of its tiles say "no reply".*
 - **Search** filters the board as you type, by name, section, host, IP or address. Press `/`.
 - **Live tiles** for Jellyfin (what is playing, and why a stream is transcoding), Pi-hole 6
   (whether it is blocking, and how much), Portainer 2 (which containers are in trouble,
-  and why), TrueNAS 24.10 or later (the room left in each pool, and what is wrong) and Uptime
-  Kuma 1.21 or later (which monitors are down).
+  and why), TrueNAS 24.10 or later (the room left in each pool, and what is wrong), Uptime
+  Kuma 1.21 or later (which monitors are down) and UniFi Network on a UniFi OS console (who is on,
+  and which devices are offline).
 - **Two addresses per service**, for an app behind a reverse proxy: the tile opens the first
   that works.
 - **Everything is in one file**, `services.yaml`. Edit it by hand or from the page.
@@ -183,6 +184,7 @@ connection, when it finds one of these apps at the address:
 | `pihole` | `password` | Pi-hole 6, Settings › Web interface / API, in Expert mode › Configure app password |
 | `portainer` | `token` | My account › Access tokens. It can do whatever its user can; HomeLabHome only reads |
 | `truenas` | `apiKey` | [Below](#a-truenas-key-that-can-only-read). It is only sent over HTTPS |
+| `unifi` | `apiKey`, and `site` if there are several | In UniFi Network's settings, under Integrations. It can change things in UniFi too, though HomeLabHome only reads with it. It is only sent over HTTPS |
 | `uptime-kuma` | `apiKey` | Settings › API Keys › Add API Key. It can only read the metrics, which then no longer open with your user name and password |
 
 #### A TrueNAS key that can only read

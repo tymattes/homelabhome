@@ -2,6 +2,7 @@ import { jellyfinView } from './jellyfin';
 import { piholeView } from './pihole';
 import { portainerView } from './portainer';
 import { truenasView } from './truenas';
+import { unifiView } from './unifi';
 import { uptimeKumaView } from './uptime-kuma';
 import type { LiveView } from './types';
 
@@ -16,5 +17,6 @@ export const liveViews: Record<string, LiveView<unknown>> = {
   pihole: piholeView,
   portainer: portainerView,
   truenas: truenasView,
+  unifi: unifiView,
   'uptime-kuma': uptimeKumaView,
 };

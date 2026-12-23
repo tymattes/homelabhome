@@ -363,7 +363,7 @@ export class Store extends EventEmitter {
     return structuredClone(this.board);
   }
 
-  private build(input: ServiceInput, prev?: Service): Service {
+  private build(input: ServiceInput, prev?: Service, emptied: string[] = []): Service {
     const name = input.name?.trim();
     if (!name) throw new BoardError('A name is needed.');
     const legacy = input as ServiceInput & { check?: unknown };
@@ -385,6 +385,7 @@ export class Store extends EventEmitter {
       // service didn't have, though: a key is never carried to a new one (app.ts asks for it).
       const keep = prev?.integration?.type === input.integration.type && savedAt(prev, liveAddress(svc));
       const fields: Record<string, string> = keep ? { ...prev.integration!.fields } : {};
+      for (const id of emptied) delete fields[id];
       for (const [k, v] of Object.entries(input.integration.fields ?? {})) {
         const value = String(v ?? '').trim();
         if (value) fields[k] = value;
@@ -412,11 +413,12 @@ export class Store extends EventEmitter {
     return this.findByName(svc.name, input.section)!;
   }
 
-  update(id: string, input: ServiceInput): Service {
+  /** `emptied`: integration fields to drop, where an empty one would otherwise keep its saved value. */
+  update(id: string, input: ServiceInput, emptied: string[] = []): Service {
     const board = this.clone();
     const found = findIn(board, id);
     if (!found) throw new BoardError('That service is no longer on the board.');
-    const svc = this.build(input, found.service);
+    const svc = this.build(input, found.service, emptied);
     const target = input.section?.trim() || found.section.name;
     if (target === found.section.name) {
       found.section.services[found.index] = svc;

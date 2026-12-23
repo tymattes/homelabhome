@@ -7,8 +7,10 @@
 //   expect(svc.requests[0].headers.authorization).toBe('...');
 //   await svc.close();
 
-import { createServer, type IncomingHttpHeaders } from 'node:http';
+import { createServer, type IncomingHttpHeaders, type RequestListener } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
+import { certificate } from './fake-socket-service';
 
 export interface FakeRequest {
   method: string;
@@ -39,11 +41,14 @@ export interface FakeService {
 const isStatus = (a: unknown): a is { status: number; body?: unknown; type?: string } =>
   !!a && typeof a === 'object' && 'status' in a && typeof (a as { status: unknown }).status === 'number';
 
-/** Routes are `"METHOD /path"`, matched on the path without its query. Anything else answers 404. */
-export async function fakeService(routes: Record<string, FakeAnswer>): Promise<FakeService> {
+/**
+ * Routes are `"METHOD /path"`, matched on the path without its query. Anything else answers 404.
+ * `https` is for a module with `secure`: it has a self-signed certificate.
+ */
+export async function fakeService(routes: Record<string, FakeAnswer>, { https = false } = {}): Promise<FakeService> {
   const table = new Map(Object.entries(routes));
   const requests: FakeRequest[] = [];
-  const server = createServer(async (req, res) => {
+  const answerIt: RequestListener = async (req, res) => {
     const u = new URL(req.url ?? '/', 'http://fake');
     let sent = '';
     for await (const chunk of req) sent += chunk;
@@ -56,11 +61,12 @@ export async function fakeService(routes: Record<string, FakeAnswer>): Promise<F
     const body = out.body === undefined ? '' : Buffer.isBuffer(out.body) ? out.body : JSON.stringify(out.body);
     res.writeHead(out.status, { 'content-type': out.type ?? (Buffer.isBuffer(out.body) ? 'application/octet-stream' : 'application/json') });
     res.end(body);
-  });
+  };
+  const server = https ? createSecureServer(certificate(), answerIt) : createServer(answerIt);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
   return {
-    url: `http://127.0.0.1:${port}`,
+    url: `${https ? 'https' : 'http'}://127.0.0.1:${port}`,
     requests,
     set: (route, answer) => void table.set(route, answer),
     count: (path) => requests.filter((q) => q.path === path).length,

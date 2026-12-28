@@ -89,6 +89,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   // Kept with the app they were typed for, so one app's key is never handed to another.
   const [typed, setTyped] = useState<{ type: string; fields: Record<string, string> }>({ type: saved?.type ?? '', fields: saved?.fields ?? {} });
   const fields = typed.type === type ? typed.fields : {};
+  // An app with no fields has nothing to type that would say yes to live data, so it is ticked, for that app.
+  const [wanted, setWanted] = useState('');
   const [test, setTest] = useState<TestResult | 'testing' | null>(null);
 
   const nameRef = useRef<HTMLInputElement>(null);
@@ -175,9 +177,9 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const input = (): ServiceInput => {
     const sectionValue = sectionName === NEW_SECTION ? newSection.trim() : sectionName;
     const out: ServiceInput = { name: name.trim(), url: url.trim(), direct: direct.trim() || undefined, icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue, host: host || undefined };
-    // Leaving the fields empty keeps a plain tile.
+    // Leaving the fields empty, or the box unticked, keeps a plain tile.
     if (integ && !(saved && disconnected)) {
-      const filled = integ.fields.some((f) => fields[f.id]?.trim() || (isSaved && saved?.saved.includes(f.id)));
+      const filled = !integ.fields.length ? isSaved || wanted === type : integ.fields.some((f) => fields[f.id]?.trim() || (isSaved && saved?.saved.includes(f.id)));
       if (filled) out.integration = { type: integ.id, fields };
     }
     return out;
@@ -206,6 +208,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
         setHost('');
         setResolved(null);
         setTyped({ type: '', fields: {} });
+        setWanted('');
         setManual(null);
         setDetected(null);
         if (sectionName === NEW_SECTION) setSectionName(body.section);
@@ -431,6 +434,15 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                         </div>
                       );
                     })}
+                    {!integ.fields.length && !isSaved && (
+                      <label className="check">
+                        <input type="checkbox" checked={wanted === type} onChange={(e) => setWanted(e.target.checked ? type : '')} />
+                        <span>
+                          <span className="title">Show live data on this tile</span>
+                          <span className="help">{integ.name} needs no key.</span>
+                        </span>
+                      </label>
+                    )}
                     <div className="live-actions">
                       <button type="button" className="btn-test" onClick={runTest} disabled={test === 'testing'}>
                         {test === 'testing' ? 'Testing…' : 'Test connection'}
@@ -448,7 +460,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                           Never mind
                         </button>
                       ) : (
-                        <span className="skip">Leave it empty for a plain tile</span>
+                        <span className="skip">Leave it {integ.fields.length ? 'empty' : 'unticked'} for a plain tile</span>
                       )}
                     </div>
                   </>

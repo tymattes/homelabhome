@@ -198,6 +198,22 @@ describe('saving a connection', () => {
   };
   const body = (key: string, extra = {}) => ({ name: 'Den', url: 'http://192.0.2.10:8096', kind: 'shut-down', section: 'Tools', ...extra, integration: { type: 'jellyfin', fields: { apiKey: key } } });
 
+  it('keeps one for an app that needs no key, through a save and a restart', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sw-conn-'));
+    const mod = { ...fake, fields: [], test: async () => ({ ok: true as const, version: '1' }), fetch: { intervalSeconds: 10, run: async () => 'data' } };
+    const store = new Store(join(dir, 'services.yaml'));
+    const live = new LiveRunner([mod]);
+    const app = createApp({ store, monitor: new StatusMonitor(), logos: new LogoResolver(dir), live, modules: [mod] });
+    const put = (integration?: object) =>
+      app.request('/api/services/jellyfin', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Jellyfin', url: 'http://192.0.2.10:8096', kind: 'tracked', section: 'Tools', integration }) });
+    expect((await put({ type: 'jellyfin', fields: {} })).status).toBe(200);
+    await vi.waitFor(() => expect(live.snapshot().jellyfin).toMatchObject({ ok: true, data: 'data' }));
+    expect(new Store(join(dir, 'services.yaml')).find('jellyfin')?.service.integration).toEqual({ type: 'jellyfin', fields: {} });
+    expect((await put()).status).toBe(200);
+    expect(store.find('jellyfin')?.service.integration).toBeUndefined();
+    live.stop();
+  });
+
   it('refuses one the app does not accept, and keeps nothing of it', async () => {
     const { store, live, send } = setupWith(async () => ({ ok: false, error: 'key refused' }));
     const res = await send('POST', '/api/services', body('bad', { kind: 'tracked' }));

@@ -196,7 +196,8 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   something answers. The answer is remembered (`apps.json` on the volume), so an outage or a
   login page doesn't lose it; only another app identifying itself replaces it.
   - *Recognised:* a Live data section with that integration's own fields, a Test connection
-    button and its result. Leaving the key empty keeps a plain tile. Disconnect is a button.
+    button and its result. Leaving the key empty keeps a plain tile. An app that needs no key has a
+    box to tick instead (2026-12-28): finding the app never changes a tile by itself. Disconnect is a button.
   - *Not recognised:* one line saying so, with "Connect it anyway" for an app that hides who
     it is until you log in. It is the only place an app is picked by hand.
   - *Either way* a new or changed connection is saved only once the app has accepted the key
@@ -416,7 +417,7 @@ Two principles hold either way: **draw the thing, not a bar about the thing**, a
 | Kind | Size | Used by |
 |---|---|---|
 | Plain | 1×1 | Every service that isn't connected |
-| Connected, small | 2×1 | Jellyfin, Pi-hole, Portainer, TrueNAS, Uptime Kuma, UniFi |
+| Connected, small | 2×1 | HDHomeRun, Jellyfin, Pi-hole, Portainer, ratgdo, TrueNAS, Uptime Kuma, UniFi |
 | Connected, large | 2×2 | None yet |
 
 **Jellyfin** (2026-12-20) is small: two streams with a bar each, transcodes first, in orange and
@@ -526,6 +527,32 @@ What loses its row goes to the foot.
   the internet.
 - *Checked with Network 11.1 on a UniFi OS console.* Network installed without UniFi OS has other paths,
   and isn't covered.
+
+**ratgdo** (2026-12-28) is small. The question is *is the garage door shut*. The tile draws the door as it
+stands, and says its state, for how long, and when it was last the other way. Under that are the light and
+whether remote controls work.
+
+- *Open is orange*, and so are stopped part way, something in the sensor's way, and not knowing. Opening and
+  closing aren't, as they pass by themselves.
+- *It never moves the door.* The board has no login, so a button would open the garage for anyone on the
+  network. The one request made is for its status.
+- *After a restart* ratgdo may not know when the door last moved, and gives the time since the restart
+  instead. The tile then says "since before restart".
+- *A hidden door is an error, not a guess.* With "Protect sensitive status values" on, ratgdo sends
+  "Auth required" for the state and "no" for the rest. The tile says its status is protected; the README
+  says which setting that is.
+- *Only the HomeKit firmware* is covered. The ESPHome and MQTT ones have other APIs.
+- *No panel*: nothing is left out. Its Wi-Fi name, addresses and pairing code never reach the page.
+
+**HDHomeRun** (2026-12-28) is small. The question is *is a tuner free, and what are the others on*. Each tuner
+has a box with its channel, or "Free", those in use first. The boxes stay when nothing is on, so the tile
+is never blank. Under them are the number of channels, and a word when there is newer firmware.
+
+- *Past four tuners* the header counts the rest, and the panel lists them all with their signal quality.
+- *All in use isn't orange*: it is what the tuners are for.
+- *Who is watching isn't shown.* HDHomeRun only knows an address, and that stays on the server, as does
+  its account token.
+- *A weak signal isn't called a problem*. The numbers start at nothing each time a channel is tuned.
 
 **The grid.** Plain tiles are square, 150px where the window has room and down to 104px where
 it doesn't, 10px apart; a connected one spans two columns, or two of each. Cards are up to four

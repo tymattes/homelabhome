@@ -1,6 +1,8 @@
+import { hdhomerunView } from './hdhomerun';
 import { jellyfinView } from './jellyfin';
 import { piholeView } from './pihole';
 import { portainerView } from './portainer';
+import { ratgdoView } from './ratgdo';
 import { truenasView } from './truenas';
 import { unifiView } from './unifi';
 import { uptimeKumaView } from './uptime-kuma';
@@ -13,9 +15,11 @@ export type { LiveView, LiveViewProps } from './types';
 // docs/integrations.md. A service whose module has no view here, or whose data has not
 // arrived, is drawn as its plain 1×1 self.
 export const liveViews: Record<string, LiveView<unknown>> = {
+  hdhomerun: hdhomerunView,
   jellyfin: jellyfinView,
   pihole: piholeView,
   portainer: portainerView,
+  ratgdo: ratgdoView,
   truenas: truenasView,
   unifi: unifiView,
   'uptime-kuma': uptimeKumaView,

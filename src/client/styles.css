@@ -375,7 +375,8 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .board.compact .lt { padding: 8px 10px 7px; gap: 6px; }
 .board.compact .jf-rows { gap: 6px; }
 .board.compact .jf-row { gap: 3px; }
-.board.compact .jf-count span:first-child, .board.compact .ph-count span:first-child { font-size: 17px; }
+.board.compact .jf-count span:first-child, .board.compact :is(.ph-count, .rg-state, .hh-box) span:first-child { font-size: 17px; }
+.board.compact .hh-tile { gap: 4px; }
 .board.compact .ph-counts { max-height: 34px; column-gap: 12px; }
 .board.compact .ph-tile .ph-bar { display: none; }
 
@@ -672,6 +673,53 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .uf-grid div { display: flex; align-items: baseline; justify-content: space-between; }
 .uf-grid span + span { font-size: 11px; color: var(--text-2); }
 
+/* ratgdo (src/client/integrations/ratgdo.tsx) */
+.rg-tile { flex: 1 1 0; min-height: 0; container: door / size; display: flex; gap: 16px; }
+.rg-door { height: 100%; aspect-ratio: 72 / 52; flex-shrink: 0; fill: var(--primary); }
+.rg-frame { fill: none; stroke: var(--border-hover); stroke-width: 3; stroke-linecap: round; }
+.rg-door text { font-family: var(--display); font-size: 26px; font-weight: 600; }
+.rg-says { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.rg-state { display: flex; flex-direction: column; white-space: nowrap; flex-shrink: 0; }
+.rg-state span { overflow: hidden; text-overflow: ellipsis; }
+.rg-state span:first-child { font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1.15; }
+.rg-state span:last-child, .rg-other, .rg-foot { font-size: 11px; line-height: 14px; color: var(--muted); }
+.rg-other { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rg-foot { padding-right: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt.pill .rg-foot { padding-right: 76px; }
+.lt.via .rg-foot { padding-right: 104px; }
+.rg-tile.warn .rg-door { fill: var(--warn); }
+.rg-tile.warn .rg-state span:first-child { color: var(--warn); }
+/* too low for four lines */
+@container door (max-height: 68px) {
+  .rg-other { display: none; }
+}
+@container (max-width: 240px) {
+  .rg-tile { gap: 9px; }
+}
+
+/* HDHomeRun (src/client/integrations/hdhomerun.tsx) */
+.hh-tile { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.hh-boxes { flex: 1 1 0; min-height: 0; display: flex; gap: 8px; }
+.hh-box { flex: 1 1 0; min-width: 0; padding: 0 clamp(5px, 9%, 10px); border-radius: 9px; background: var(--divider); display: flex; flex-direction: column; justify-content: center; }
+.hh-box span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+.hh-box span:first-child { font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1.15; }
+.hh-box span:last-child { font-size: 11px; line-height: 14px; }
+.hh-box.on span:first-child { color: var(--primary); }
+.hh-foot { flex-shrink: 0; min-height: 14px; padding-right: 14px; font-size: 11px; line-height: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt.pill .hh-foot { padding-right: 76px; }
+.lt.via .hh-foot { padding-right: 104px; }
+.hh-update { color: var(--info); }
+/* three or more on a small tile */
+@container (max-width: 240px) {
+  .hh-boxes:has(:nth-child(3)) { gap: 5px; }
+  .hh-boxes:has(:nth-child(3)) .hh-box { padding: 0 5px; }
+  .board .hh-boxes:has(:nth-child(3)) .hh-box span:first-child { font-size: 14px; }
+}
+.hh-panel { display: flex; flex-direction: column; gap: 11px; }
+.hh-row { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.hh-row span:first-child { flex: 1 1 0; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.hh-sum { font-size: 11px; line-height: 15px; color: var(--text-2); }
+
 /* Uptime Kuma (src/client/integrations/uptime-kuma.tsx) */
 .uk-tile { flex-grow: 1; min-height: 0; container: kuma / size; display: flex; flex-direction: column; gap: 6px; }
 .uk-rows { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 4px; }
@@ -950,7 +998,8 @@ select.input { padding: 0 10px; font-size: 14px; }
   .board .lt-logo, .board .monogram.lt-logo { width: 24px; height: 24px; border-radius: 7px; font-size: 10px; }
   .board .jf-rows { gap: 6px; }
   .board .jf-row { gap: 3px; }
-  .board .jf-count span:first-child, .board .ph-count span:first-child { font-size: 17px; }
+  .board .jf-count span:first-child, .board :is(.ph-count, .rg-state, .hh-box) span:first-child { font-size: 17px; }
+  .board .hh-tile { gap: 4px; }
   .board .ph-counts { max-height: 34px; }
   .board .ph-tile .ph-bar { display: none; }
   .lt-more { height: 32px; }

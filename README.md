@@ -17,8 +17,9 @@ fresh install most of its tiles say "no reply".*
 - **Live tiles** for Jellyfin (what is playing, and why a stream is transcoding), Pi-hole 6
   (whether it is blocking, and how much), Portainer 2 (which containers are in trouble,
   and why), TrueNAS 24.10 or later (the room left in each pool, and what is wrong), Uptime
-  Kuma 1.21 or later (which monitors are down) and UniFi Network on a UniFi OS console (who is on,
-  and which devices are offline).
+  Kuma 1.21 or later (which monitors are down), UniFi Network on a UniFi OS console (who is on,
+  and which devices are offline), a ratgdo garage door controller with the HomeKit firmware
+  (whether the door is shut) and HDHomeRun (which tuners are free).
 - **Two addresses per service**, for an app behind a reverse proxy: the tile opens the first
   that works.
 - **Everything is in one file**, `services.yaml`. Edit it by hand or from the page.
@@ -175,14 +176,16 @@ sections:
 | `hostOrder` | Its place on its host's card, from 1. Dragging it in the Hosts view sets it. Left out, it goes after those with one |
 | `integration` | Live data, below |
 
-**`integration:`** has a `type` and that app's key. The form fills it in, and tests the
+**`integration:`** has a `type` and that app's key, if it needs one. The form fills it in, and tests the
 connection, when it finds one of these apps at the address:
 
 | `type` | Key | Where to find it |
 |---|---|---|
+| `hdhomerun` | None | |
 | `jellyfin` | `apiKey` | Dashboard › API Keys |
 | `pihole` | `password` | Pi-hole 6, Settings › Web interface / API, in Expert mode › Configure app password |
 | `portainer` | `token` | My account › Access tokens. It can do whatever its user can; HomeLabHome only reads |
+| `ratgdo` | None | It needs "Protect sensitive status values" off in ratgdo's settings, as it is unless you turned it on |
 | `truenas` | `apiKey` | [Below](#a-truenas-key-that-can-only-read). It is only sent over HTTPS |
 | `unifi` | `apiKey`, and `site` if there are several | In UniFi Network's settings, under Integrations. It can change things in UniFi too, though HomeLabHome only reads with it. It is only sent over HTTPS |
 | `uptime-kuma` | `apiKey` | Settings › API Keys › Add API Key. It can only read the metrics, which then no longer open with your user name and password |

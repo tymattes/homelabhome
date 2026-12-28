@@ -396,6 +396,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     const root = resolve(clientDir);
     app.use('/assets/*', serveStatic({ root }));
     app.use('/favicon.svg', serveStatic({ root }));
+    app.use('/apple-touch-icon.png', serveStatic({ root }));
     const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
     app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.notFound() : c.html(indexHtml)));
   }

@@ -310,7 +310,7 @@ export const truenas = defineModule<TruenasData>({
       label: 'API key',
       kind: 'secret',
       required: true,
-      hint: 'In TrueNAS 25.04 or later: give a user the Read-Only Administrator privilege, then Credentials › Users › that user › View API Keys › Add. On 24.10 a key can do anything, unless it is made as the README says. It is only sent over HTTPS: if a proxy is in front, add the IP as the secondary address.',
+      hint: 'In TrueNAS 25.04 or later: give a user the Read-Only Administrator privilege, then Credentials › Users › that user › View API Keys › Add. On 24.10 a key can do anything, unless it is made as docs/live-tiles.md says. It is only sent over HTTPS: if a proxy is in front, add the IP as the secondary address.',
     },
   ],
   tile: { size: 'small' },

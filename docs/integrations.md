@@ -178,5 +178,6 @@ that needs HTTPS, `test/helpers/fake-socket-service.ts` is the fake.
 
 ## 5. The design
 
-Note in [`design.md`](design.md) what the tile and its panel show, and why. Then try it against the real app
+Note in [`design.md`](design.md) what the tile and its panel show, and why, and add the app to
+[`live-tiles.md`](live-tiles.md) and the README's list. Then try it against the real app
 (`npm run dev` with your board in `data/`) and open a PR.

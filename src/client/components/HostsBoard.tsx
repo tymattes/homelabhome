@@ -1,13 +1,13 @@
-import { useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { arrangedCards, dropTile, groupByHost, moveHost, OFF_NETWORK, orderMachines, placeName, type HostDrop, type HostGroup, type TileDrop } from '../../shared/hosts';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type RefObject } from 'react';
+import { arrangedCards, dropTile, groupByHost, moveHost, orderMachines, placeName, type HostDrop, type HostGroup, type TileDrop } from '../../shared/hosts';
 import type { IntegrationDefinition } from '../../shared/integration';
 import type { AppState, BoardView, Host, ServiceView } from '../../shared/types';
 import { fitHosts, HOST_HEADER, SUB_LINE, type HostSize, type PlacedHost } from '../hostLayout';
 import { NARROW_COLUMNS, narrowTile, TILE, TILE_GAP } from '../layout';
 import { arrange, type Drop } from '../reorder';
-import { spanOf } from '../span';
+import { sizeOf, subOf } from '../span';
 import { fitText } from '../fitText';
-import { tileStyle, useBoardRoom } from '../useBoardRoom';
+import { tileStyle, useBoardRoom, type Room } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
 import { GripIcon, HostIcon, PenIcon } from './icons';
 import { LaneGap, marginBeside } from './LaneGap';
@@ -24,6 +24,8 @@ interface Props {
   onEditHost: (name: string) => void;
   /** Something was moved: the parts of the board it changed. */
   onMove: (changed: Partial<BoardView>) => void;
+  /** Told the room there is for cards, which Optimize layout arranges them for. */
+  roomRef: RefObject<Room | null>;
 }
 
 type Group = HostGroup<ServiceView>;
@@ -33,21 +35,19 @@ type Dragged = { tile: string } | { card: string } | { box: string };
 /** Where it would land. The board keeps still until the drop. */
 type Landing = { tile: TileDrop } | { card: Drop } | { box: HostDrop };
 
-/** What the line under a card's name says, in parts: a host's address and its detail. */
-const subOf = (g: Group): string[] =>
-  g.host ? [g.host.address, g.host.detail].filter((s): s is string => !!s) : [g.name === OFF_NETWORK ? 'External services' : 'No host has their address'];
-
 /** The board by machine (HostsBoard, HostsMobile): the same tiles, grouped by the host they run on. */
-export function HostsBoard({ state, editing, found, integrations, onEdit, onEditHost, onMove }: Props) {
+export function HostsBoard({ state, editing, found, integrations, onEdit, onEditHost, onMove, roomRef }: Props) {
   const { ref, width, height, boardWidth } = useBoardRoom();
   const narrow = useNarrow();
   const { board } = state;
+  useEffect(() => {
+    roomRef.current = { width, height };
+  }, [roomRef, width, height]);
 
   const { groups, runs } = useMemo(() => arrangedCards(groupByHost(board.hosts ?? [], board.sections.flatMap((s) => s.services)), board.hostColumns), [board]);
   const sectionOf = useMemo(() => new Map(board.sections.flatMap((s) => s.services.map((v) => [v.id, s.name] as const))), [board]);
   // Planned from the sizes as text, so a push that only changes a status doesn't plan again.
-  const size = (g: Group): HostSize => ({ sub: subOf(g).map((s) => s.length), tiles: g.services.map((s) => spanOf(s, integrations)), boxes: g.boxes.map(size) });
-  const sizes = JSON.stringify([groups.map(size), runs]);
+  const sizes = JSON.stringify([groups.map((g) => sizeOf(g, integrations)), runs]);
   const { lanes, tile } = useMemo(
     () => {
       if (narrow) return { lanes: [], tile: TILE };

@@ -1,5 +1,10 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 
+export interface Room {
+  width: number;
+  height: number;
+}
+
 /**
  * A board's width, and the room for cards in it: less its padding, which is tighter on
  * smaller screens, and down to the bottom of the window from wherever the board starts.

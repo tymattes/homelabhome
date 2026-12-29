@@ -437,7 +437,7 @@ Two principles hold either way: **draw the thing, not a bar about the thing**, a
 | Kind | Size | Used by |
 |---|---|---|
 | Plain | 1×1 | Every service that isn't connected |
-| Connected, small | 2×1 | HDHomeRun, Jellyfin, Pi-hole, Portainer, ratgdo, TrueNAS, Uptime Kuma, UniFi |
+| Connected, small | 2×1 | HDHomeRun, Homebridge, Jellyfin, Pi-hole, Portainer, ratgdo, TrueNAS, Uptime Kuma, UniFi |
 | Connected, large | 2×2 | None yet |
 
 **Jellyfin** (2026-12-20) is small: two streams with a bar each, transcodes first, in orange and
@@ -573,6 +573,27 @@ is never blank. Under them are the number of channels, and a word when there is 
 - *Who is watching isn't shown.* HDHomeRun only knows an address, and that stays on the server, as does
   its account token.
 - *A weak signal isn't called a problem*. The numbers start at nothing each time a channel is tuned.
+
+**Homebridge** (2026-12-28) is small. The question is *is Homebridge running, is any child bridge down, and
+are updates waiting*. Each bridge has a box with its state, its name and its plugin, the main one first
+among equals and problems before it. Under them the foot names the updates, in cyan, and counts the plugins.
+
+- *Down is orange*, the main bridge or a child. Starting isn't, as it passes, and a child bridge stopped by
+  hand is said in grey: someone meant it.
+- *Not running* is when Homebridge itself is down while its UI, which the dot checks, still answers. The
+  child bridges go with it, so the tile has one box and says so in the foot.
+- *Updates are news*: Homebridge, its UI, the plugins and Node.js, as the UI's own dashboard counts them.
+  The header counts them when nothing is wrong, since a phone's tile has no foot.
+- *Past three bridges* the header counts the rest, and the panel lists every bridge with its plugin and
+  each update with its versions.
+- *It signs in as a user*, and keeps the token between runs, as it costs Homebridge nothing. A refused
+  password waits five minutes; Homebridge locks a user out after ten in a row. A non-admin user can read
+  all of this, so the README recommends one. A user with 2FA can't be used.
+- *It never signs out.* Signing out with a token ends every session that user has, in every browser.
+  The token runs out by itself, after the UI's session timeout.
+- *Only ever read*: nothing restarts, updates or changes config. The child bridges' answer carries each
+  one's pairing PIN, setup code and MAC address, and none of them reach the page.
+- *Checked with Homebridge 2.6 and its UI 5.31.* Older UIs have the same paths, but weren't tried.
 
 **The grid.** Plain tiles are square, 150px where the window has room and down to 104px where
 it doesn't, 10px apart; a connected one spans two columns, or two of each. Cards are up to four

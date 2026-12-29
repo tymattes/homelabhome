@@ -121,7 +121,7 @@ dragging a tile only changes where it sits.
 
 ## Which apps next: integrations by build order
 
-HDHomeRun, Jellyfin, Pi-hole, Portainer, ratgdo (the garage door), TrueNAS, Uptime Kuma and UniFi are built. The tiers say which apps are worth a live tile, how each is reached and what to build
+HDHomeRun, Homebridge, Jellyfin, Pi-hole, Portainer, ratgdo (the garage door), TrueNAS, Uptime Kuma and UniFi are built. The tiers say which apps are worth a live tile, how each is reached and what to build
 first. The **Probe** column is **illustrative**: it shows the kinds of answer a probe
 gets (a version, a key wanted, a refusal, no reply) against the demo board's made-up
 addresses, and is not a result from any real network. Probe your own services before
@@ -151,6 +151,21 @@ local login) · Zigbee2MQTT `192.0.2.21:8080` (no REST API — MQTT topics or it
 WebSocket) · Syncthing `:8384` (API key) · Vaultwarden (admin token; little to show).
 
 ### Tier 3 — link and a dot only
+
+**Scrypted** was tried on 2026-12-28, for a tile saying whether the cameras are online, and stays a link and
+a dot. It has no REST endpoint for device state; that goes through its own RPC over engine.io. Its client,
+`@scrypted/client`, does read it: a user without admin rights, given only each camera's Online interface,
+saw every camera and whether it was online, and the client accepts a self-signed certificate. It was turned
+down for what it costs:
+
+- *It is heavy*: 26 MB installed, 19 MB of it the OpenAI SDK, which `@scrypted/types` brings in. It would
+  have to ship in the image, as the build leaves packages out of the bundle.
+- *It logs its login token* to the console on every connect, which would land in the container's logs.
+  Stopping it means silencing the whole server's console while each connect runs.
+- *It doesn't reconnect by itself*, so a module would have to, around a full RPC client.
+
+Writing our own copy of the RPC was ruled out too. A slim client, or a REST endpoint for device state,
+would change the answer.
 
 Gitea (status + version), Node-RED (flows, little worth a tile), Grafana (a dashboard
 already), FreshRSS (an unread count at best), Speedtest Tracker, IT Tools, and a

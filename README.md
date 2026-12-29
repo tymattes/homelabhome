@@ -14,14 +14,9 @@ fresh install most of its tiles say "no reply".*
 - **Logos are found for you**, from the service's name or from the app itself.
 - **Group by category or by host**: the same tiles by section, or by the machine they run on.
 - **Search** filters the board as you type, by name, section, host, IP or address. Press `/`.
-- **Live tiles** for Jellyfin (what is playing, and why a stream is transcoding), Pi-hole 6
-  (whether it is blocking, and how much), Portainer 2 (which containers are in trouble,
-  and why), TrueNAS 24.10 or later (the room left in each pool, and what is wrong), Uptime
-  Kuma 1.21 or later (which monitors are down), UniFi Network on a UniFi OS console (who is on,
-  and which devices are offline), a ratgdo garage door controller with the HomeKit firmware
-  (whether the door is shut), HDHomeRun (which tuners are free), Homebridge with its UI 5
-  (whether it and its child bridges are running, and which updates are waiting) and Dozzle 11.3
-  or later (which containers are logging errors, and since when).
+- **[Live tiles](docs/live-tiles.md)** for Dozzle, HDHomeRun, Homebridge, Jellyfin, Pi-hole,
+  Portainer, ratgdo, TrueNAS, UniFi Network and Uptime Kuma: what is playing, which containers are
+  in trouble, whether the garage door is shut.
 - **Two addresses per service**, for an app behind a reverse proxy: the tile opens the first
   that works.
 - **Everything is in one file**, `services.yaml`. Edit it by hand or from the page.
@@ -91,14 +86,17 @@ It is best opened by its IP all the same, so that it is there when the proxy isn
 
 ### On the page
 
-**Edit board** is where the board changes: drag tiles, sections and hosts, click a tile to change it,
-click the board's name to rename it or the pen on a section to rename that, add a service, or manage its hosts. **Done** keeps the
-moves and **Undo moves** puts them back; everything else is saved as you do it. A phone and an
-empty board have no edit mode, so Add service, Rename and Hosts are in the gear's menu there.
+**Edit board** is where the board changes:
 
-**Optimize layout**, in edit mode, rearranges the cards and tiles to fit the window you are
-in on one screen, with as little blank space in the cards as it can. Every service stays in its section and on its host, each view
-is arranged on its own, and nothing is saved until **Done**.
+- Drag tiles, sections and hosts to move them. **Done** keeps the moves and **Undo moves** puts
+  them back; everything else is saved as you do it.
+- Click a tile to change it, the board's name to rename it, or the pen on a section to rename that.
+- **Optimize layout** rearranges the view you are in to fit the window with little blank space.
+  Every service stays in its section and on its host, and nothing is saved until **Done**.
+- Add a service, or manage the hosts.
+
+A phone and an empty board have no edit mode, so Add service, Rename and Hosts are in the gear's
+menu there.
 
 The **gear** has the theme, which addresses the tiles write out, and backup and restore. A
 restore shows what the file holds before it changes anything, and first copies the current
@@ -180,50 +178,10 @@ sections:
 | `logo` | An uploaded image. The form sets it |
 | `host` | The host it runs on, by name. Left out, it is placed by its address. Dragging its tile to another host in the Hosts view sets it |
 | `hostOrder` | Its place on its host's card, from 1. Dragging it in the Hosts view, or Optimize layout there, sets it. Left out, it goes after those with one |
-| `integration` | Live data, below |
+| `integration` | [Live data](docs/live-tiles.md), below |
 
-**`integration:`** has a `type` and that app's key, if it needs one. The form fills it in, and tests the
-connection, when it finds one of these apps at the address:
-
-| `type` | Key | Where to find it |
-|---|---|---|
-| `dozzle` | `username`, and `password` if it has a sign-in | Best a user of its own in Dozzle's `users.yml`, with `roles: none`, which can read logs and nothing else. Left empty, `roles` gives every permission. It works with Dozzle's own sign-in, or none |
-| `hdhomerun` | None | |
-| `homebridge` | `username`, `password` | Best a user of its own: User Accounts › Add User, with Administrator off, which can read all the tile needs. A user with 2FA on can't be used, as Homebridge asks for a code at every sign-in |
-| `jellyfin` | `apiKey` | Dashboard › API Keys |
-| `pihole` | `password` | Pi-hole 6, Settings › Web interface / API, in Expert mode › Configure app password |
-| `portainer` | `token` | My account › Access tokens. It can do whatever its user can; HomeLabHome only reads |
-| `ratgdo` | None | It needs "Protect sensitive status values" off in ratgdo's settings, as it is unless you turned it on |
-| `truenas` | `apiKey` | [Below](#a-truenas-key-that-can-only-read). It is only sent over HTTPS |
-| `unifi` | `apiKey`, and `site` if there are several | In UniFi Network's settings, under Integrations. It can change things in UniFi too, though HomeLabHome only reads with it. It is only sent over HTTPS |
-| `uptime-kuma` | `apiKey` | Settings › API Keys › Add API Key. It can only read the metrics, which then no longer open with your user name and password |
-
-#### A TrueNAS key that can only read
-
-**On 25.04 or later**, a key can do what its user can, so make a user for it:
-
-1. Credentials › Groups: add a group with the **Read-Only Administrator** privilege.
-2. Credentials › Users: add a user in that group.
-3. On that user's row, View API Keys › **Add**.
-
-**On 24.10**, a key made on its pages can do anything. One that can only make the four calls the tile
-needs is made in its shell, as an administrator. The answer holds the key, which is shown once:
-
-```sh
-midclt call api_key.create '{"name": "homelabhome", "allowlist": [
-  {"method": "CALL", "resource": "alert.list"},
-  {"method": "CALL", "resource": "pool.query"},
-  {"method": "CALL", "resource": "pool.dataset.query"},
-  {"method": "CALL", "resource": "system.info"}]}'
-```
-
-Updating to 25.04 or later revokes a key like that, so make a new one then, as above.
-
-**The key only travels over HTTPS**, as TrueNAS revokes one that arrives without it. An address such
-as `http://192.0.2.10` is asked at `https://192.0.2.10`, and its self-signed certificate is fine. If
-HTTPS is on another port, give that address: `https://192.0.2.10:8443`. Behind a proxy, add
-TrueNAS's own IP as the secondary address: a proxy that passes the key on over HTTP gets it
-revoked too, and HomeLabHome can't tell.
+**`integration:`** has a `type` and that app's key, if it needs one. The form fills it in, and
+tests the connection. [Live tiles](docs/live-tiles.md) has each app's keys and where to find them.
 
 **A host**
 

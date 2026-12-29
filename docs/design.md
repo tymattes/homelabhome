@@ -2,7 +2,8 @@
 
 What HomeLabHome does now, and why it does it that way. When a decision changes, change it
 here in the same pull request, and move what it replaces to [`history.md`](history.md), which
-also holds the plans that were never built.
+also holds the plans that were never built. What each live tile shows and needs, in short, is in
+[`live-tiles.md`](live-tiles.md).
 
 ## The board — a logo, a link and a dot
 
@@ -559,8 +560,8 @@ whether remote controls work.
 - *After a restart* ratgdo may not know when the door last moved, and gives the time since the restart
   instead. The tile then says "since before restart".
 - *A hidden door is an error, not a guess.* With "Protect sensitive status values" on, ratgdo sends
-  "Auth required" for the state and "no" for the rest. The tile says its status is protected; the README
-  says which setting that is.
+  "Auth required" for the state and "no" for the rest. The tile says its status is protected;
+  [`live-tiles.md`](live-tiles.md) says which setting that is.
 - *Only the HomeKit firmware* is covered. The ESPHome and MQTT ones have other APIs.
 - *No panel*: nothing is left out. Its Wi-Fi name, addresses and pairing code never reach the page.
 
@@ -588,7 +589,7 @@ among equals and problems before it. Under them the foot names the updates, in c
   each update with its versions.
 - *It signs in as a user*, and keeps the token between runs, as it costs Homebridge nothing. A refused
   password waits five minutes; Homebridge locks a user out after ten in a row. A non-admin user can read
-  all of this, so the README recommends one. A user with 2FA can't be used.
+  all of this, so `live-tiles.md` recommends one. A user with 2FA can't be used.
 - *It never signs out.* Signing out with a token ends every session that user has, in every browser.
   The token runs out by itself, after the UI's session timeout.
 - *Only ever read*: nothing restarts, updates or changes config. The child bridges' answer carries each

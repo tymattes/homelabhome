@@ -1,20 +1,22 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { AppState } from '../../shared/types';
-import { api } from '../api';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { CloseIcon } from './icons';
 import { Modal } from './Modal';
 
 interface Props {
+  heading: string;
   name: string;
+  /** The line under the field. */
+  help: ReactNode;
   onClose: () => void;
-  onRenamed: (state: AppState) => void;
+  /** Save the new name, tidied. A rejection's message is shown under the field. */
+  onSave: (name: string) => Promise<void>;
 }
 
-/** The longest name this window takes; the server says the same (store.ts, MAX_BOARD_NAME). */
+/** The longest name this window takes; the server says the same (store.ts, MAX_BOARD_NAME and MAX_SECTION_NAME). */
 const MAX = 60;
 
-/** Rename the board (V1Rename): one field. Save writes name: in services.yaml. */
-export function RenameWindow({ name, onClose, onRenamed }: Props) {
+/** Rename the board or a section (V1Rename): one field. Save writes its name: in services.yaml. */
+export function RenameWindow({ heading, name, help, onClose, onSave }: Props) {
   const [value, setValue] = useState(name);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -22,7 +24,8 @@ export function RenameWindow({ name, onClose, onRenamed }: Props) {
   useEffect(() => inputRef.current?.select(), []);
 
   const blank = !value.trim();
-  const unchanged = value.trim().replace(/\s+/g, ' ') === name;
+  const tidied = value.trim().replace(/\s+/g, ' ');
+  const unchanged = tidied === name;
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -31,7 +34,7 @@ export function RenameWindow({ name, onClose, onRenamed }: Props) {
     setSaving(true);
     setProblem(null);
     try {
-      onRenamed(await api.rename(value));
+      await onSave(tidied);
       onClose();
     } catch (err) {
       setProblem((err as Error).message);
@@ -44,7 +47,7 @@ export function RenameWindow({ name, onClose, onRenamed }: Props) {
     <Modal onClose={onClose}>
       <form className="window rename" role="dialog" aria-modal="true" aria-labelledby="rename-heading" onSubmit={save}>
         <div className="window-head">
-          <h2 id="rename-heading">Rename the board</h2>
+          <h2 id="rename-heading">{heading}</h2>
           <button type="button" className="close" aria-label="Close" onClick={onClose}>
             <CloseIcon />
           </button>
@@ -62,7 +65,10 @@ export function RenameWindow({ name, onClose, onRenamed }: Props) {
               autoComplete="off"
               aria-invalid={!!error}
               aria-describedby="rename-help"
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => {
+                setValue(e.target.value);
+                setProblem(null);
+              }}
             />
             {error ? (
               <span id="rename-help" className="error" role="alert">
@@ -70,7 +76,7 @@ export function RenameWindow({ name, onClose, onRenamed }: Props) {
               </span>
             ) : (
               <span id="rename-help" className="help">
-                Shown in the top bar and the browser tab. It is the <span className="mono">name:</span> line in services.yaml.
+                {help}
               </span>
             )}
           </div>

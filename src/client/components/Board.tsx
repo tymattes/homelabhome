@@ -7,7 +7,7 @@ import { arrange, moveBeside, moveTo, withLanes, type Drop } from '../reorder';
 import { spanOf } from '../span';
 import { tileStyle, useBoardRoom, type Room } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
-import { GripIcon } from './icons';
+import { GripIcon, PenIcon } from './icons';
 import { LaneGap, marginBeside } from './LaneGap';
 import { Marked } from './Marked';
 import { ServiceTile } from './ServiceTile';
@@ -23,6 +23,7 @@ interface Props {
   found: Set<string> | null;
   integrations: IntegrationDefinition[];
   onEdit: (svc: ServiceView, section: string) => void;
+  onRenameSection: (name: string) => void;
   onReorder: (sections: SectionView[]) => void;
   /** Told the room there is for cards, which Optimize layout arranges them for. */
   roomRef: RefObject<Room | null>;
@@ -31,7 +32,7 @@ interface Props {
 const order = (sections: SectionView[]) => JSON.stringify(sections.map((s) => [s.name, s.lane ?? 0, s.services.map((v) => v.id)]));
 const sameDrop = (a: Drop | null, b: Drop | null) => JSON.stringify(a) === JSON.stringify(b);
 
-export function Board({ state, editing, found, integrations, onEdit, onReorder, roomRef }: Props) {
+export function Board({ state, editing, found, integrations, onEdit, onRenameSection, onReorder, roomRef }: Props) {
   const { ref, width, height, boardWidth } = useBoardRoom();
   const narrow = useNarrow();
   useEffect(() => {
@@ -186,6 +187,9 @@ export function Board({ state, editing, found, integrations, onEdit, onReorder, 
             </span>
             <h2>{name}</h2>
             <span className="mono count">{sec.services.length}</span>
+            <button type="button" className="host-pen" aria-label={`Rename section ${name}`} title={`Rename ${name}`} onClick={() => onRenameSection(name)}>
+              <PenIcon size={13} color="var(--primary)" />
+            </button>
           </div>
         ) : (
           <div className="section-head">

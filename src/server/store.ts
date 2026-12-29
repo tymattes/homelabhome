@@ -200,6 +200,9 @@ export function parseBoard(text: string, warn: (problem: string) => void = () =>
 /** The longest board name the settings menu accepts; a hand edit may write a longer one. */
 export const MAX_BOARD_NAME = 60;
 
+/** The longest section name its rename window accepts; a hand edit may write a longer one. */
+export const MAX_SECTION_NAME = 60;
+
 /** The longest host name the Hosts window accepts; a hand edit may write a longer one. */
 export const MAX_HOST_NAME = 60;
 
@@ -445,6 +448,21 @@ export class Store extends EventEmitter {
     if (n.length > MAX_BOARD_NAME) throw new BoardError(`A name can be at most ${MAX_BOARD_NAME} characters.`);
     const board = this.clone();
     board.name = n;
+    this.save(board);
+  }
+
+  /** Rename a section, from its header in edit mode. It keeps its place, its width and its services. */
+  renameSection(name: string, to: unknown) {
+    const n = typeof to === 'string' ? to.trim().replace(/\s+/g, ' ') : '';
+    if (!n) throw new BoardError('A name is needed.');
+    const board = this.clone();
+    const section = board.sections.find((s) => s.name === name);
+    if (!section) throw new BoardError('That section is no longer there.');
+    if (n === name) return;
+    if (n.length > MAX_SECTION_NAME) throw new BoardError(`A name can be at most ${MAX_SECTION_NAME} characters.`);
+    // Two of one name are read back as one section, which a rename shouldn't do by surprise.
+    if (board.sections.some((s) => s.name === n)) throw new BoardError(`There is already a section called "${n}".`);
+    section.name = n;
     this.save(board);
   }
 

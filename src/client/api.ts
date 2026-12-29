@@ -31,6 +31,7 @@ export const api = {
   removeHost: (name: string) => call<AppState>('DELETE', `/api/hosts?${new URLSearchParams({ name })}`),
   orderHosts: (names: string[]) => call<AppState>('PUT', '/api/hosts/order', { names }),
   rename: (name: string) => call<AppState>('PUT', '/api/board', { name }),
+  renameSection: (section: string, name: string) => call<AppState>('PUT', `/api/sections?${new URLSearchParams({ name: section })}`, { name }),
   showAddresses: (addresses: AddressDisplay) => call<AppState>('PUT', '/api/board', { addresses }),
   integrations: () => call<IntegrationDefinition[]>('GET', '/api/integrations'),
   /** The integration whose app is at an address, or null, and whether anything answered. */

@@ -171,6 +171,11 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   under the field, with Save off until there is one; spaces at either end are dropped
   and runs of them closed up, and the window takes at most 60 characters. A hand edit
   of `name:` keeps working, and the window does not limit what was written by hand.
+- **A section's name changes in edit mode too** (2026-12-28), from the pen on its header, as a
+  host's card has: the header itself is the drag handle. It opens the same window as the board's
+  name. Save writes it at once; the section keeps its services, place and width, and moves not
+  saved yet stay. A name another section has is refused, as the two would be read back as one.
+  Phones have no edit mode, so sections aren't renamed there.
 - **The board comes out and goes back as one file.** The Backup section has
   *Download backup* and *Restore from backup…*. A backup is JSON
   (`homelabhome-backup-YYYY-MM-DD.json`): the board's name, its sections, services and hosts,

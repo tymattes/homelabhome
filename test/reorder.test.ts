@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { arrange, layoutOf, moveBeside, moveTo, rebase, withLanes } from '../src/client/reorder';
+import { arrange, layoutOf, moveBeside, moveTo, rebase, rebaseBoard, withLanes, withSectionRenamed } from '../src/client/reorder';
+import type { BoardView } from '../src/shared/types';
 import { parseBoard } from '../src/server/store';
 import { SEED_YAML } from '../src/server/seed';
 
@@ -105,6 +106,13 @@ describe('unsaved moves over a board that changed meanwhile', () => {
     const now = structuredClone(base);
     now[0].services[0] = { ...now[0].services[0], id: 'uno', name: 'uno' };
     expect(layoutOf(rebase(moved, base, now))[1].ids).toEqual(['uno', 'three']);
+  });
+
+  it('follow a section renamed in its window', () => {
+    const now = { ...parseBoard(''), sections: base } as unknown as BoardView;
+    const to = (b: BoardView) => withSectionRenamed(b, 'B', 'Apps');
+    const out = rebaseBoard(to({ ...now, sections: moved } as unknown as BoardView), to(now), to(now));
+    expect(out.sections.map((s) => [s.name, s.services.map((v) => v.name)])).toEqual([['A', ['two']], ['Apps', ['one', 'three']]]);
   });
 
   it('take in added services and sections, and leave out removed ones', () => {

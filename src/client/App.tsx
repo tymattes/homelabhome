@@ -15,7 +15,7 @@ import { ServiceForm } from './components/ServiceForm';
 import { ViewSwitch } from './components/ViewSwitch';
 import { optimizeLayout } from './optimize';
 import { optimizeHosts } from './optimizeHosts';
-import { rebaseBoard, savedMoves } from './reorder';
+import { rebaseBoard, savedMoves, withSectionRenamed } from './reorder';
 import { searchBoard } from './search';
 import { spanOf } from './span';
 import type { Room } from './useBoardRoom';
@@ -23,7 +23,7 @@ import { useNarrow } from './useNarrow';
 import { currentTheme, setTheme, type Theme } from './theme';
 import { savedView, saveView, type View } from './view';
 
-type FormState = { mode: 'add' } | { mode: 'edit'; service: ServiceView; section: string } | { mode: 'restore' } | { mode: 'rename' } | { mode: 'hosts'; start: HostsScreen } | null;
+type FormState = { mode: 'add' } | { mode: 'edit'; service: ServiceView; section: string } | { mode: 'restore' } | { mode: 'rename' } | { mode: 'rename-section'; name: string } | { mode: 'hosts'; start: HostsScreen } | null;
 
 /** Pushed from the server: the board, every check result and any live data. */
 function useAppState() {
@@ -337,7 +337,16 @@ export function App() {
             onEditHost={(name) => setForm({ mode: 'hosts', start: { mode: 'edit', name } })}
           />
         ) : (
-          <Board state={editing ? arranged! : state} editing={editing} found={found} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={(sections) => move({ sections })} roomRef={room} />
+          <Board
+            state={editing ? arranged! : state}
+            editing={editing}
+            found={found}
+            integrations={integrations}
+            onEdit={(service, section) => setForm({ mode: 'edit', service, section })}
+            onRenameSection={(name) => setForm({ mode: 'rename-section', name })}
+            onReorder={(sections) => move({ sections })}
+            roomRef={room}
+          />
         )}
       </SearchQuery>
 
@@ -354,7 +363,33 @@ export function App() {
         />
       )}
 
-      {form?.mode === 'rename' && <RenameWindow name={state.board.name} onClose={close} onRenamed={setState} />}
+      {form?.mode === 'rename' && (
+        <RenameWindow
+          heading="Rename the board"
+          name={state.board.name}
+          help={
+            <>
+              Shown in the top bar and the browser tab. It is the <span className="mono">name:</span> line in services.yaml.
+            </>
+          }
+          onClose={close}
+          onSave={async (name) => setState(await api.rename(name))}
+        />
+      )}
+
+      {form?.mode === 'rename-section' && (
+        <RenameWindow
+          heading="Rename the section"
+          name={form.name}
+          help="Its services stay in it."
+          onClose={close}
+          onSave={async (name) => {
+            const saved = await api.renameSection(form.name, name);
+            setState(saved);
+            setMoves((m) => m && { base: withSectionRenamed(m.base, form.name, name), board: withSectionRenamed(m.board, form.name, name) });
+          }}
+        />
+      )}
 
       {form?.mode === 'hosts' && (
         <HostsWindow hosts={hosts} services={state.board.sections.flatMap((s) => s.services)} start={form.start} onClose={close} onChanged={setState} />

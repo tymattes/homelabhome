@@ -141,6 +141,25 @@ describe('services.yaml', () => {
     expect(store.board.sections.map((s) => s.services.length)).toEqual([4, 4, 4, 11]);
   });
 
+  it('renames a section in its place, keeping its services and settings', () => {
+    const store = fresh();
+    const before = structuredClone(store.board.sections);
+    store.renameSection('Network', '  Home   net ');
+    expect(store.board.sections).toEqual(before.map((s) => (s.name === 'Network' ? { ...s, name: 'Home net' } : s)));
+    expect(parseBoard(readFileSync(store.path, 'utf8')).sections).toEqual(store.board.sections);
+  });
+
+  it('refuses a section name that is blank, overlong or taken, and a section that is gone', () => {
+    const store = fresh();
+    const before = structuredClone(store.board);
+    expect(() => store.renameSection('Tools', '  ')).toThrow('A name is needed.');
+    expect(() => store.renameSection('Tools', 'x'.repeat(61))).toThrow('at most 60');
+    expect(() => store.renameSection('Tools', 'Network')).toThrow('already a section called "Network"');
+    expect(() => store.renameSection('Nope', 'Apps')).toThrow('no longer there');
+    store.renameSection('Tools', 'Tools');
+    expect(store.board).toEqual(before);
+  });
+
   it('refuses a blank or overlong name, and leaves the board as it was', () => {
     const store = fresh();
     expect(() => store.rename('   ')).toThrow('A name is needed.');

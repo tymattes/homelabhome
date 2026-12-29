@@ -721,6 +721,42 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .hh-row span:first-child { flex: 1 1 0; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
 .hh-sum { font-size: 11px; line-height: 15px; color: var(--text-2); }
 
+/* Homebridge (src/client/integrations/homebridge.tsx) */
+.hb-tile { flex: 1 1 0; min-height: 0; container: homebridge / size; display: flex; flex-direction: column; gap: 6px; }
+.hb-boxes { flex: 1 1 0; min-height: 0; display: flex; gap: 6px; }
+.hb-box { flex: 1 1 0; min-width: 0; padding: 5px 8px; border-radius: 9px; border: 1px solid transparent; background: var(--divider); display: flex; flex-direction: column; justify-content: space-between; }
+.hb-box span { min-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; line-height: 13px; color: var(--muted); }
+.hb-box span:first-child { flex-grow: 1; font-family: var(--display); font-size: 17px; font-weight: 600; line-height: 1.15; color: var(--text); }
+.hb-box span:nth-child(2) { font-weight: 500; color: var(--text-2); }
+.hb-box.down { border-color: var(--warn); }
+.hb-box.down span:first-child { color: var(--warn); }
+.hb-box.stopped span:first-child { color: var(--muted); }
+.hb-foot { flex-shrink: 0; min-height: 14px; padding-right: 14px; font-size: 11px; line-height: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt.pill .hb-foot { padding-right: 76px; }
+.lt.via .hb-foot { padding-right: 104px; }
+.hb-update { color: var(--info); }
+/* A low tile (a phone's): the boxes keep the state and name, and the header says what the foot would. */
+@container homebridge (max-height: 74px) {
+  .hb-foot, .hb-box span:last-child { display: none; }
+  .hb-boxes { padding-right: 14px; }
+  .hb-box span:first-child { font-size: 15px; }
+}
+/* A narrow tile (a small window's): "Starting" still fits a box. */
+@container homebridge (max-width: 240px) {
+  .hb-boxes { gap: 4px; }
+  .hb-box { padding: 4px; }
+  .hb-box span { font-size: 10px; letter-spacing: -0.01em; }
+  .hb-box span:first-child { font-size: 12.5px; letter-spacing: 0; }
+}
+.hb-panel { display: flex; flex-direction: column; gap: 11px; }
+.hb-head { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.hb-row { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.hb-row span:first-child { flex: 1 1 0; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.hb-row span:nth-child(3) { width: 52px; text-align: right; }
+.hb-row.down span:first-child, .hb-row.down span:nth-child(3) { color: var(--warn); }
+.hb-row.update span:first-child { color: var(--info); }
+.hb-sum { font-size: 11px; line-height: 15px; color: var(--text-2); }
+
 /* Uptime Kuma (src/client/integrations/uptime-kuma.tsx) */
 .uk-tile { flex-grow: 1; min-height: 0; container: kuma / size; display: flex; flex-direction: column; gap: 6px; }
 .uk-rows { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 4px; }

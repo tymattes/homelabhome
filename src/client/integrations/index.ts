@@ -1,4 +1,5 @@
 import { hdhomerunView } from './hdhomerun';
+import { homebridgeView } from './homebridge';
 import { jellyfinView } from './jellyfin';
 import { piholeView } from './pihole';
 import { portainerView } from './portainer';
@@ -16,6 +17,7 @@ export type { LiveView, LiveViewProps } from './types';
 // arrived, is drawn as its plain 1×1 self.
 export const liveViews: Record<string, LiveView<unknown>> = {
   hdhomerun: hdhomerunView,
+  homebridge: homebridgeView,
   jellyfin: jellyfinView,
   pihole: piholeView,
   portainer: portainerView,

@@ -121,7 +121,7 @@ dragging a tile only changes where it sits.
 
 ## Which apps next: integrations by build order
 
-HDHomeRun, Homebridge, Jellyfin, Pi-hole, Portainer, ratgdo (the garage door), TrueNAS, Uptime Kuma and UniFi are built. The tiers say which apps are worth a live tile, how each is reached and what to build
+Dozzle, HDHomeRun, Homebridge, Jellyfin, Pi-hole, Portainer, ratgdo (the garage door), TrueNAS, Uptime Kuma and UniFi are built. The tiers say which apps are worth a live tile, how each is reached and what to build
 first. The **Probe** column is **illustrative**: it shows the kinds of answer a probe
 gets (a version, a key wanted, a refusal, no reply) against the demo board's made-up
 addresses, and is not a result from any real network. Probe your own services before

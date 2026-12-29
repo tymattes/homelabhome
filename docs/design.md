@@ -110,7 +110,16 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   picking up a card never widens the page.
   If the columns are too wide for the window even with small tiles, the board works them out again for that
   window, and taking `lane:` off every section by hand goes back to worked-out columns.
-  Dragging is the only way to move a card.
+  A card moves only by dragging, or by *Optimize layout*.
+- **Optimize layout arranges the board for you** (2026-12-28). A button in edit mode, in
+  Categories only. It changes which column each card is in, how wide the columns are and the
+  order of the tiles, and never which section a service is in. In order, it wants the board
+  on one screen, then the fewest blank tile spaces inside the cards, then larger tiles: one
+  blank space fewer is worth tiles up to 24px smaller. Cards and tiles keep the order they had
+  where that costs nothing, and no column is under two tiles wide, which a section's name
+  needs. It is for the window it is pressed in; another window still fits what was saved as it
+  would any arrangement. It is a move like a drag: Done saves it and Undo moves puts it back. When it finds
+  nothing better it says so and changes nothing. It sets `lane:` and `columns:` on every section.
 - **Moves are saved by Done and put back by Undo moves** (2026-12-22). Dragging tiles and
   sections changes only the page until Done writes it, and closing the page with moves
   unsaved asks first. Undo moves leaves you in edit mode, and is off until something has
@@ -129,15 +138,15 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   its large Add service button.
 - **Everything that changes the board is in edit mode** (2026-12-22). There the
   whole bar is tinted purple, so it reads as a mode, and is grouped. On the left is what
-  changes the board: the name with a pen (click it to rename the board), Add service and
-  Manage hosts. At the far right, past a short hint and the view switch, is the way out:
+  changes the board: the name with a pen (click it to rename the board), Add service,
+  Manage hosts and, in Categories, Optimize layout. At the far right, past a short hint and the view switch, is the way out:
   Undo moves and Done. A second bar would push the board down just as a drag starts, and one
   floating at the bottom would cover tiles, so the top bar changes instead. It says *Manage* hosts so as not to be a second button
   called Hosts beside the switch. The search and the gear are gone while editing: that makes
   the room, and keeps Restore away from moves not saved yet. Adding a service takes two clicks, as it
-  did from the menu, and leaves you in edit mode until Done. Under 1100px Edit board,
-  Manage hosts and Undo moves are icons, their words kept for screen readers and in the
-  tooltip; under 800px so is Add service, and the hint goes under 1200px.
+  did from the menu, and leaves you in edit mode until Done. Under 1240px
+  Manage hosts, Optimize layout and Undo moves are icons and the hint goes, and under 1100px so is
+  Edit board, their words kept for screen readers and in the tooltip; under 800px so is Add service.
 - **Settings live behind the gear: Appearance and Backup.** It opens a small menu, not a
   page, so there is still no settings page. Appearance has the theme, saved in the
   browser, and Addresses on tiles, which only changes how tiles look but does so for
@@ -563,6 +572,11 @@ added. On a phone they go three across, and a connected tile takes the whole row
 **Planning the columns** tries every way to split the sections into one to four columns, at each
 tile size it considers (`layout.ts`). Each run of sections is measured once, and the plan is
 made again only when a tile, a section or the window changes, not on every pushed update.
+
+**Optimize layout** (`optimize.ts`) plans each arrangement it tries with that same code, so what it
+judges is what will be drawn. Trying them all is too slow on a board of many sections: it starts from the
+best few ways to cut the sections into columns, and improves each by moving or swapping a card or
+changing a column's width until nothing helps. So it finds a good arrangement, not always the best there is.
 
 ## The demo board
 

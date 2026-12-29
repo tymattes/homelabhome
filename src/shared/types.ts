@@ -167,7 +167,7 @@ export interface HostInput {
 }
 
 export interface LayoutInput {
-  sections: { name: string; ids: string[]; lane?: number }[];
+  sections: { name: string; ids: string[]; lane?: number; /** Left out, the section keeps its own. */ columns?: number }[];
   /** What was moved in the Hosts view. */
   hosts?: {
     /** Every host's name, in order. */

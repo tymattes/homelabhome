@@ -571,7 +571,7 @@ export class Store extends EventEmitter {
       const services = ls.ids.map((id) => all.get(id)).filter((v): v is Service => !!v && !placed.has(v.id));
       services.forEach((v) => placed.add(v.id));
       const { lane: _old, ...rest } = prev ?? { name: ls.name };
-      sections.push({ ...rest, ...(ls.lane ? { lane: ls.lane } : {}), services });
+      sections.push({ ...rest, ...(ls.lane ? { lane: ls.lane } : {}), ...(isTilesAcross(ls.columns) ? { columns: ls.columns } : {}), services });
     }
     // Anything the page did not mention (added by hand meanwhile) stays where it was.
     for (const s of board.sections) {
@@ -612,6 +612,8 @@ function sortHosts(board: Board, names: unknown[]) {
   const place = (h: Host) => (names.includes(h.name) ? names.indexOf(h.name) : names.length);
   board.hosts = (board.hosts ?? []).toSorted((a, b) => place(a) - place(b));
 }
+
+const isTilesAcross = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 4;
 
 function findIn(board: Board, id: string) {
   for (const section of board.sections) {

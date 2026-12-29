@@ -271,12 +271,24 @@ it run on", which is the question when a machine is down.
   its address would return it to the same host, the row says "Its address puts it back
   here" instead of the tick seeming to fail.
 - **Renaming a host carries the services and boxes that name it. Removing one** puts its
-  services back on Automatic and moves its boxes up a level.
+  services back on Automatic, takes off the agents on it and moves its boxes up a level.
 - **A hand edit can't break the board.** An unknown `host:` or `in:` is ignored but kept in
   the file, a repeated name counts once, and a loop of `in:` is cut at the first host in
   the list.
 - **Runs on is hidden until there is a host**, so a board without them keeps the shorter form. The
   Hosts view then says "No hosts yet" and offers to add one.
+- **An app can also run on other hosts** (2026-12-29): an agent on a Pi that reports to a page on the
+  NAS. It is still one service with one `host:`, and `also:` lists the others.
+  - *One tile in Categories*, as there is one app to open. Here each other host gets a plain 1×1
+    tile, with what runs there under the name ("agent" unless said). It opens the app, as an
+    agent has no page.
+  - *Its status is what the app says*, never a guess and never a request of ours: most agents
+    speak nothing a browser would. A view that knows its app's machines lists them (`machines`),
+    and one is matched to the host by name, then address, or by the name picked in the form.
+    Anything else is "not checked", in words, as an empty corner would look like an oversight.
+  - *Edit mode* moves the tile by itself, and leaves the service where it is. It can't join another part of
+    the same app on a host. Its pen opens the service's form, where **Also runs on** is.
+  - *Separate installs stay separate services*: two Pi-holes have two pages and two addresses.
 - **Left out on purpose:** lines between hosts, network discovery, services without an
   address, and dragging a box into another host.
 
@@ -285,7 +297,7 @@ it run on", which is the question when a machine is down.
 Built 2026-12-21. It filters the board in place, rather than opening a list of results.
 
 - **Every word typed must be somewhere in what the board knows of a service**: its name,
-  its section, its address and secondary address, or the host it runs on (name, address and
+  its section, its address and secondary address, or a host it runs on or also runs on (name, address and
   detail) and whatever that host is inside. So an IP, a port, a machine or a name all
   work, and `nas media` narrows one by the other. Schemes are not searched, since "http"
   would match everything. What matched is marked where the board shows it.

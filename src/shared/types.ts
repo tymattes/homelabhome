@@ -13,8 +13,11 @@
 export type ServiceKind = 'tracked' | 'shut-down' | 'external';
 export const SERVICE_KINDS: readonly ServiceKind[] = ['tracked', 'shut-down', 'external'];
 
-/** What a tile shows: an address check's result for a tracked service, or the service's kind. */
-export type Status = 'up' | 'down' | 'checking' | 'shut-down' | 'external';
+/**
+ * What a tile shows: an address check's result for a tracked service, or the service's kind.
+ * `unchecked` is only an agent's (AlsoOn), when nothing can say whether it is up.
+ */
+export type Status = 'up' | 'down' | 'checking' | 'shut-down' | 'external' | 'unchecked';
 
 /**
  * The result of one address check. A gateway reply (502, 503, 504) is a reply, so it counts
@@ -30,6 +33,21 @@ export const ADDRESS_DISPLAYS: readonly AddressDisplay[] = ['none', 'name', 'dir
 export interface ServiceIntegration {
   type: string;
   fields: Record<string, string>;
+}
+
+/**
+ * Another host a service has a part on, such as an agent that reports to it: `also:` in
+ * services.yaml. The Hosts view draws it there as a small tile that opens the service.
+ */
+export interface AlsoOn {
+  /** The host's name. One that names no host is kept, and not drawn. */
+  host: string;
+  /** What runs there, in a word or two. Unset, the tile says "agent". */
+  as?: string;
+  /** What the app itself calls that machine, when that isn't the host's name or address. */
+  machine?: string;
+  /** Its tile's place on that host, as a service's `hostOrder`. */
+  hostOrder?: number;
 }
 
 /** One service, as kept in services.yaml (plus an id the server assigns). */
@@ -53,6 +71,8 @@ export interface Service {
   host?: string;
   /** Its place among the tiles of its host's card, from 1, once they have been arranged in the Hosts view. */
   hostOrder?: number;
+  /** The other hosts it has a part on. */
+  also?: AlsoOn[];
   integration?: ServiceIntegration;
 }
 
@@ -108,6 +128,8 @@ export interface ServiceView extends Omit<Service, 'integration'> {
   resolvedLogo: ResolvedLogo;
   /** The integration whose app is known to answer at its address (detect.ts), connected or not. */
   app?: string;
+  /** Set only by the Hosts view, on the tile it draws for an `also` entry: that entry, and the id of the service it is of (hosts.ts). */
+  agent?: AlsoOn & { of: string };
   integration?: {
     type: string;
     /** Non-secret values. Secret fields are listed in `saved` instead. */
@@ -151,6 +173,8 @@ export interface ServiceInput {
   section: string;
   /** The host it runs on. Left out, it is placed by its address. */
   host?: string;
+  /** The other hosts it has a part on. Left out, they stay as they are. */
+  also?: AlsoOn[];
   /** Leave out for a plain tile. A secret left empty keeps the saved value. */
   integration?: ServiceIntegration;
 }
@@ -174,7 +198,7 @@ export interface LayoutInput {
     order?: string[];
     columns?: string[][];
     /** The services whose host or place on it changed. `host: null` is placed by address. */
-    tiles?: { id: string; host: string | null; order: number | null }[];
+    tiles?: { id: string; host: string | null; order: number | null; /** All of them, when one was moved. */ also?: AlsoOn[] }[];
   };
 }
 

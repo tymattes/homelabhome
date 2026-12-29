@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { automaticPlace, hostDrop, hostnameOf, hostRows, hostSub, moveHost, placeName, placeOf, stepHost, withinHost, type HostDrop, type Place } from '../../shared/hosts';
+import { automaticPlace, hostDrop, hostnameOf, hostRows, hostSub, moveHost, placeName, placeOf, stepHost, withAgents, withinHost, type HostDrop, type Place } from '../../shared/hosts';
 import type { AppState, Host, HostInput, ServiceView } from '../../shared/types';
+import { AGENT } from '../agents';
 import { api } from '../api';
 import { CloseIcon, GripIcon, PenIcon, PlusIcon } from './icons';
 import { Modal } from './Modal';
@@ -145,7 +146,7 @@ function HostList({ hosts: saved, services, onOpen, onAdd, onClose, onChanged }:
         {rows.length > 0 && (
           <ul className="host-list">
             {rows.map(({ host, depth, path }) => {
-              const here = services.filter((s) => placeName(placeOf(s, hosts)) === host.name && placeOf(s, hosts).at === 'host').length;
+              const here = withAgents(services, hosts).filter((s) => placeName(placeOf(s, hosts)) === host.name && placeOf(s, hosts).at === 'host').length;
               const landing = mark === host.name ? ` drop-${drop!.after ? 'after' : 'before'}` : '';
               return (
                 <li key={host.name} data-host={host.name} className={`host-item depth-${Math.min(depth, 2)}${drag && path.includes(drag) ? ' moving' : ''}${landing}`} style={{ marginLeft: depth * 26 }}>
@@ -223,7 +224,9 @@ export function pickOf(svc: ServiceView, hosts: Host[], name: string, flip: bool
   const place = placeOf(svc, hosts);
   const here = flip ?? isHere(place);
   if (here) return { here, where: '', returns: false };
-  if (!isHere(place)) return { here, where: placeName(place), returns: false };
+  // Its agent here is the service form's to change; the tick is for the service itself.
+  const agent = svc.also?.find((a) => a.host === name);
+  if (!isHere(place)) return { here, where: agent ? `${placeName(place)}, ${agent.as ?? AGENT} here` : placeName(place), returns: false };
   const returns = isHere(automaticPlace(svc, hosts));
   return { here, where: returns ? '' : 'Automatic', returns };
 }

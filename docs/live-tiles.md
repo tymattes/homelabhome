@@ -34,6 +34,9 @@ The form fills them in for you.
 
 ### Dozzle
 
+Its agents can have tiles of their own in the Hosts view, up or not as Dozzle says:
+[An app on more than one host](../README.md#an-app-on-more-than-one-host).
+
 `type: dozzle`, with `username` and `password` if it has a sign-in.
 
 Best a user of its own in Dozzle's `users.yml`, with `roles: none`, which can read logs and
@@ -61,6 +64,8 @@ be used, as Homebridge asks for a code at every sign-in.
 password. There is only one, so a new one replaces it.
 
 ### Portainer
+
+Its agents can too, matched to Portainer's environments.
 
 `type: portainer`, with `token`: My account › Access tokens.
 

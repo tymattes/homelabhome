@@ -27,7 +27,7 @@ For an app with id `<id>` (lower case, as in `pihole`, `uptime-kuma`):
 |---|---|
 | `src/shared/integrations/<id>.ts` | The data type the server hands the tile. Only what the tile draws. |
 | `src/server/integrations/<id>.ts` | The module: identity, fields, tile size, `test`, `fetch`, optionally `image`, `apiBase` and `close`. Listed in `src/server/integrations/index.ts`. |
-| `src/client/integrations/<id>.tsx` | The view: `summary`, `Body`, and optionally `warn`, `more` and `Expanded`. Listed in `src/client/integrations/index.ts` under the same id. |
+| `src/client/integrations/<id>.tsx` | The view: `summary`, `Body`, and optionally `warn`, `more`, `Expanded` and `machines` (for an app with agents: each machine's name and whether it answers, which **Also runs on** tiles show). Listed in `src/client/integrations/index.ts` under the same id. |
 | `test/<id>.test.ts` | The module against a fake of the app (`test/helpers/fake-service.ts`), and the view's small functions. |
 
 `test/integrations.test.ts` fails if a module has no view, a view has no module, or a

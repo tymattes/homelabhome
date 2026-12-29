@@ -6,7 +6,7 @@
 // optimize.ts, each arrangement is planned as the board will plan it and judged on that, and the
 // most promising ones are improved a step at a time until no step helps.
 
-import { arrangedCards, groupByHost, orderMachines, type HostGroup } from '../shared/hosts';
+import { arrangedCards, groupByHost, orderMachines, withTilesAt, type HostGroup } from '../shared/hosts';
 import type { IntegrationDefinition } from '../shared/integration';
 import type { BoardView, ServiceView } from '../shared/types';
 import { across, BOX_HEADER, BOX_PAD, fitHosts, HOST_GAP, HOST_HEADER, planMemo, SUB_LINE, type HostLane, type HostSize, type PlacedHost } from './hostLayout';
@@ -198,14 +198,14 @@ function changes(board: BoardView, lanes: Node[][], before: HostGroup<ServiceVie
     g.boxes.forEach(note);
   };
   before.forEach(note);
-  const place = new Map<string, number>();
+  const place = new Map<string, Pick<ServiceView, 'host' | 'hostOrder'>>();
   const visit = (n: Node) => {
     // Hosts keep their list order among the others inside the same parent.
     hosts = orderMachines(hosts, n.boxes.map((b) => b.group.name));
-    if (n.group.services.map((s) => s.id).join('\n') !== ids.get(n.group.name)) n.group.services.forEach((s, i) => place.set(s.id, i + 1));
+    if (n.group.services.map((s) => s.id).join('\n') !== ids.get(n.group.name)) n.group.services.forEach((s, i) => place.set(s.id, { host: s.host, hostOrder: i + 1 }));
     n.boxes.forEach(visit);
   };
   lanes.flat().forEach(visit);
-  const sections = place.size ? board.sections.map((s) => ({ ...s, services: s.services.map((v) => (place.has(v.id) ? { ...v, hostOrder: place.get(v.id) } : v)) })) : board.sections;
+  const sections = place.size ? withTilesAt(board.sections, place) : board.sections;
   return { hostColumns, hosts, sections };
 }

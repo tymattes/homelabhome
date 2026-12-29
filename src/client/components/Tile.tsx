@@ -15,6 +15,8 @@ export interface TileProps {
   /** The service's id; live tiles use it for their images. */
   serviceId?: string;
   name: string;
+  /** A line under the name: what of the service runs here, on an agent's tile. */
+  note?: string;
   url: string;
   logo: ResolvedLogo;
   status: Status;
@@ -38,7 +40,7 @@ export interface TileProps {
   onDragOver?: (e: DragEvent) => void;
 }
 
-export const WORD: Record<Status, string> = { up: 'up', down: 'no reply', checking: 'checking', 'shut-down': 'stopped', external: 'external' };
+export const WORD: Record<Status, string> = { up: 'up', down: 'no reply', checking: 'checking', 'shut-down': 'stopped', external: 'external', unchecked: 'not checked' };
 
 export function Logo({ name, logo, small }: { name: string; logo: ResolvedLogo; small?: boolean }) {
   if (logo.src) return <img className={small ? 'lt-logo' : 'tile-logo'} src={logo.src} alt="" draggable={false} onLoad={markDarkOnly} />;
@@ -65,6 +67,12 @@ export function StatusMark({ status, viaDirect }: { status: Status; viaDirect?: 
   if (status === 'up') return <span className="dot up" />;
   if (status === 'checking') return <span className="dot checking" />;
   if (status === 'down') return <span className="no-reply">no reply</span>;
+  if (status === 'unchecked')
+    return (
+      <span className="kind-pill unchecked" title="Nothing here can say whether it is up">
+        not checked
+      </span>
+    );
   if (status === 'shut-down')
     return (
       <span className="kind-pill shut-down">
@@ -99,23 +107,43 @@ export function Addresses({ name, urls, oneLine }: { name: string; urls: string[
 
 const TILE_STATE: Partial<Record<Status, string>> = { down: ' down', 'shut-down': ' shut-down' };
 
+/** A tile's name, and the line under it when it has one. */
+function TileTitle({ name, note }: { name: string; note?: string }) {
+  const title = (
+    <span className="tile-name">
+      <Marked text={name} />
+    </span>
+  );
+  if (!note) return title;
+  return (
+    <span className="tile-title">
+      {title}
+      <span className="tile-note">
+        <Marked text={note} />
+      </span>
+    </span>
+  );
+}
+
 export function Tile(p: TileProps) {
+  const noted = p.note ? ' noted' : '';
+  const called = p.note ? `${p.name}, ${p.note}` : p.name;
   if (p.editing) {
     const { cols, rows } = p.span ?? { cols: 1, rows: 1 };
     const style: CSSProperties | undefined = cols > 1 || rows > 1 ? { gridColumn: `span ${cols}`, gridRow: `span ${rows}` } : undefined;
     return (
       <button
         type="button"
-        className={`tile editing${p.dragging ? ' dragging' : ''}${p.mark ? ` drop-${p.mark}` : ''}`}
+        className={`tile editing${noted}${p.dragging ? ' dragging' : ''}${p.mark ? ` drop-${p.mark}` : ''}`}
         style={style}
-        aria-label={`Edit ${p.name}`}
+        aria-label={`Edit ${called}`}
         draggable
         onClick={p.onEdit}
         onDragStart={p.onDragStart}
         onDragEnd={p.onDragEnd}
         onDragOver={p.onDragOver}
       >
-        <span className="tile-name">{p.name}</span>
+        <TileTitle name={p.name} note={p.note} />
         <Logo name={p.name} logo={p.logo} />
         <span className="grip" aria-hidden="true">
           <GripIcon />
@@ -158,15 +186,13 @@ export function Tile(p: TileProps) {
 
   return (
     <a
-      className={`tile${TILE_STATE[p.status] ?? ''}`}
+      className={`tile${noted}${TILE_STATE[p.status] ?? ''}`}
       href={p.url}
       target="_blank"
       rel="noreferrer"
-      aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}`}
+      aria-label={`Open ${called}, ${stateWords(p.status, p.viaDirect)}`}
     >
-      <span className="tile-name">
-        <Marked text={p.name} />
-      </span>
+      <TileTitle name={p.name} note={p.note} />
       <Logo name={p.name} logo={p.logo} />
       {error}
       <StatusMark status={p.status} viaDirect={p.viaDirect} />

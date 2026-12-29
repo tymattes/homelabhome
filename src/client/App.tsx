@@ -1,6 +1,7 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
 import type { AppState, BoardView, ServiceView } from '../shared/types';
+import { machinesOf } from './agents';
 import { api } from './api';
 import { Board, statusOf } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
@@ -181,6 +182,9 @@ export function App() {
   const rename = () => setForm({ mode: 'rename' });
   const manageHosts = () => setForm({ mode: 'hosts', start: { mode: 'list' } });
 
+  // Services, not the tiles their agents have in the Hosts view.
+  const foundCount = found ? state.board.sections.reduce((n, s) => n + s.services.filter((v) => found.has(v.id)).length, 0) : total;
+
   const viewSwitch = (
     <ViewSwitch
       view={view}
@@ -192,7 +196,7 @@ export function App() {
     />
   );
 
-  const search = !empty && !editing && <SearchField query={query} onChange={setQuery} found={found?.size ?? total} total={total} narrow={narrow} />;
+  const search = !empty && !editing && <SearchField query={query} onChange={setQuery} found={foundCount} total={total} narrow={narrow} />;
 
   return (
     <>
@@ -402,6 +406,7 @@ export function App() {
           section={form.mode === 'edit' ? form.section : undefined}
           sections={sections}
           hosts={hosts}
+          machines={form.mode === 'edit' ? machinesOf(form.service, state.live[form.service.id]) : []}
           integrations={integrations}
           status={form.mode === 'edit' ? statusOf(form.service, state.status) : 'checking'}
           onClose={close}

@@ -3,7 +3,7 @@
 // all point at the proxy, so looking them up would put every service on its machine.
 
 import { appAddresses } from './reach.js';
-import type { Host, ServiceKind } from './types.js';
+import type { AlsoOn, Host, ServiceKind } from './types.js';
 
 /** What placement needs to know of a service. */
 export interface Placeable {
@@ -12,6 +12,9 @@ export interface Placeable {
   direct?: string;
   host?: string;
   hostOrder?: number;
+  id?: string;
+  also?: AlsoOn[];
+  agent?: AlsoOn & { of: string };
 }
 
 export type Place = { at: 'host'; name: string } | { at: 'off-network' } | { at: 'unplaced' };
@@ -53,6 +56,38 @@ export function automaticPlace(svc: Placeable, hosts: Host[]): Place {
 export function placeOf(svc: Placeable, hosts: Host[]): Place {
   if (svc.host && hosts.some((h) => h.name === svc.host)) return { at: 'host', name: svc.host };
   return automaticPlace(svc, hosts);
+}
+
+/** An agent tile's id. A service's own never has an @ in it. */
+const agentId = (of: string, host: string) => `${of}@${host}`;
+
+/**
+ * The services, and after them a tile for each other host one has a part on (`also`): the same
+ * service, placed there, and plain. Not where the host is gone, or is the one the service is on.
+ */
+export function withAgents<S extends Placeable>(services: S[], hosts: Host[]): S[] {
+  const agents = services.flatMap((svc) =>
+    (svc.also ?? [])
+      .filter((a) => hosts.some((h) => h.name === a.host) && !samePlace(placeOf(svc, hosts), { at: 'host', name: a.host }))
+      .map((a) => ({ ...svc, id: agentId(svc.id ?? '', a.host), host: a.host, hostOrder: a.hostOrder, also: undefined, integration: undefined, agent: { ...a, of: svc.id ?? '' } })),
+  );
+  return [...services, ...agents];
+}
+
+/** The sections with tiles put on a host and at a place there, by the tile's id: a service's own, or an agent's. */
+export function withTilesAt<S extends Placeable & { id: string }, T extends { services: S[] }>(sections: T[], moved: Map<string, Pick<Placeable, 'host' | 'hostOrder'>>): T[] {
+  return sections.map((s) => ({
+    ...s,
+    services: s.services.map((v) => {
+      const to = moved.get(v.id);
+      const also = v.also?.map((a) => {
+        const at = moved.get(agentId(v.id, a.host));
+        return at ? { ...a, host: at.host ?? a.host, hostOrder: at.hostOrder } : a;
+      });
+      const agentMoved = also?.some((a, i) => a !== v.also![i]);
+      return to || agentMoved ? { ...v, ...(to && { host: to.host, hostOrder: to.hostOrder }), ...(agentMoved && { also }) } : v;
+    }),
+  }));
 }
 
 /**
@@ -119,14 +154,14 @@ export interface HostGroup<S> {
 }
 
 /**
- * The Hosts view's cards: machines in list order with their boxes inside them, then Off
+ * The Hosts view's cards, agents' tiles included: machines in list order with their boxes inside them, then Off
  * network and Unplaced. Whatever holds nothing is left out, but a parent stays for its boxes.
  */
 export function groupByHost<S extends Placeable>(hosts: Host[], services: S[]): HostGroup<S>[] {
   const on = new Map<string, S[]>(hosts.map((h) => [h.name, []]));
   const off: S[] = [];
   const unplaced: S[] = [];
-  for (const svc of services) {
+  for (const svc of withAgents(services, hosts)) {
     const p = placeOf(svc, hosts);
     (p.at === 'host' ? on.get(p.name)! : p.at === 'off-network' ? off : unplaced).push(svc);
   }
@@ -231,14 +266,19 @@ const samePlace = (a: Place, b: Place) => a.at === b.at && placeName(a) === plac
  */
 function putAt<S extends Placeable>(svc: S, hosts: Host[], at: Place): S | null {
   if (samePlace(placeOf(svc, hosts), at)) return svc;
+  // An agent is only ever where it was put.
+  if (svc.agent) return at.at === 'host' ? { ...svc, host: at.name } : null;
   if (samePlace(automaticPlace(svc, hosts), at)) return { ...svc, host: undefined };
   return at.at === 'host' ? { ...svc, host: at.name } : null;
 }
 
 /** The sections with a service moved on the Hosts view. The same array when it can't go there or is there already. */
 export function dropTile<S extends Placeable & { id: string }, T extends { services: S[] }>(sections: T[], hosts: Host[], id: string, drop: TileDrop): T[] {
-  const all = sections.flatMap((s) => s.services);
+  const all = withAgents(sections.flatMap((s) => s.services), hosts);
   const svc = all.find((s) => s.id === id);
+  const partOf = (s: S) => s.agent?.of ?? s.id;
+  // One part of an app on a host is all the board can say, so an agent can't join another there.
+  if (svc?.agent && all.some((s) => s.id !== id && partOf(s) === partOf(svc) && samePlace(placeOf(s, hosts), drop.at))) return sections;
   const placed = svc && drop.target !== id ? putAt(svc, hosts, drop.at) : null;
   if (!placed) return sections;
   const there = inHostOrder(all.filter((s) => samePlace(placeOf(s, hosts), drop.at)));
@@ -246,6 +286,5 @@ export function dropTile<S extends Placeable & { id: string }, T extends { servi
   const target = rest.findIndex((s) => s.id === drop.target);
   const next = rest.toSpliced(target < 0 ? rest.length : target + (drop.after ? 1 : 0), 0, placed);
   if (next.length === there.length && next.every((s, i) => s.id === there[i].id)) return sections;
-  const changed = new Map(next.map((s, i) => [s.id, { ...s, hostOrder: i + 1 }]));
-  return sections.map((s) => ({ ...s, services: s.services.map((v) => changed.get(v.id) ?? v) }));
+  return withTilesAt(sections, new Map(next.map((s, i) => [s.id, { host: s.host, hostOrder: i + 1 }])));
 }

@@ -1,7 +1,7 @@
 // Edit mode's moves, as pure functions over the board. The Hosts view's own are in
 // shared/hosts.ts; saving them, and keeping them over a board that changed, is here.
 
-import type { BoardView, Host, LayoutInput, ServiceView } from '../shared/types';
+import type { AlsoOn, BoardView, Host, LayoutInput, ServiceView } from '../shared/types';
 
 interface Movable<S> {
   name: string;
@@ -83,7 +83,7 @@ export function withLanes<T extends { name: string; lane?: number }>(sections: T
   return [...placed, ...rest];
 }
 
-interface Placed extends Movable<{ id: string; name: string; url: string; host?: string; hostOrder?: number }> {
+interface Placed extends Movable<{ id: string; name: string; url: string; host?: string; hostOrder?: number; also?: AlsoOn[] }> {
   lane?: number;
   columns?: number;
 }
@@ -105,11 +105,11 @@ export function rebase<T extends Placed>(moved: T[], base: T[], now: T[], hostNo
   const found = new Map<string, (typeof left)[number]>();
   const before = flat(base);
   const tests: ((a: S, b: S) => boolean)[] = [(a, b) => a.name === b.name && a.url === b.url, (a, b) => a.name === b.name, (a, b) => a.url === b.url];
-  for (const same of tests) {
+  for (const alike of tests) {
     for (const { svc, section } of before) {
       if (found.has(svc.id)) continue;
       // Of two that match alike, the one still in the same section.
-      const matches = left.filter((l) => same(svc, l.svc));
+      const matches = left.filter((l) => alike(svc, l.svc));
       const match = matches.find((l) => l.section === section) ?? matches[0];
       if (!match) continue;
       found.set(svc.id, match);
@@ -121,10 +121,23 @@ export function rebase<T extends Placed>(moved: T[], base: T[], now: T[], hostNo
   /** The saved service with what a move in the Hosts view changed. A host saved for it since wins. */
   const carry = (v: S, saved: S): S => {
     const old = wasOn.get(v.id);
-    if (!old || (v.host === old.host && v.hostOrder === old.hostOrder)) return saved;
+    return old ? carryAlso(v, old, carryPlace(v, old, saved)) : saved;
+  };
+  const carryPlace = (v: S, old: S, saved: S): S => {
+    if (v.host === old.host && v.hostOrder === old.hostOrder) return saved;
     const host = v.host && hostNow(v.host);
     if (saved.host !== (old.host && (hostNow(old.host) ?? saved.host)) || (v.host && !host)) return saved;
     return { ...saved, host, hostOrder: v.hostOrder };
+  };
+  /** Its agents' tiles too, unless what was saved since changed where it also runs. */
+  const carryAlso = (v: S, old: S, saved: S): S => {
+    const follow = (also: AlsoOn[] = []) =>
+      also.flatMap((a) => {
+        const host = hostNow(a.host);
+        return host ? [{ ...a, host }] : [];
+      });
+    if (same(v.also, old.also) || !same(follow(old.also), saved.also ?? [])) return saved;
+    return { ...saved, also: follow(v.also) };
   };
   // A width the moves left alone is whatever is saved now.
   const widthOf = (s: T) => {
@@ -196,8 +209,9 @@ export function savedMoves(now: BoardView, next: BoardView): LayoutInput | null 
   const before = new Map(now.sections.flatMap((s) => s.services.map((v) => [v.id, v] as const)));
   const tiles = next.sections
     .flatMap((s) => s.services)
-    .filter((v: ServiceView) => v.host !== before.get(v.id)?.host || v.hostOrder !== before.get(v.id)?.hostOrder)
-    .map((v) => ({ id: v.id, host: v.host ?? null, order: v.hostOrder ?? null }));
+    .map((v: ServiceView) => ({ v, was: before.get(v.id), alsoMoved: !same(v.also, before.get(v.id)?.also) }))
+    .filter(({ v, was, alsoMoved }) => v.host !== was?.host || v.hostOrder !== was?.hostOrder || alsoMoved)
+    .map(({ v, alsoMoved }) => ({ id: v.id, host: v.host ?? null, order: v.hostOrder ?? null, ...(alsoMoved ? { also: v.also ?? [] } : {}) }));
   const hosts: LayoutInput['hosts'] = {
     ...(same(namesOf(next.hosts), namesOf(now.hosts)) ? {} : { order: namesOf(next.hosts) }),
     ...(same(next.hostColumns, now.hostColumns) ? {} : { columns: next.hostColumns ?? [] }),

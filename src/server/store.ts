@@ -2,10 +2,10 @@ import { EventEmitter } from 'node:events';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, unwatchFile, watchFile, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import YAML from 'yaml';
-import { hostnameOf, parentsOf, withinHost } from '../shared/hosts.js';
+import { hostnameOf, parentsOf, placeOf, withinHost } from '../shared/hosts.js';
 import { slugify } from '../shared/integration.js';
 import { liveAddress, savedAt } from '../shared/reach.js';
-import { ADDRESS_DISPLAYS, SERVICE_KINDS, type AddressDisplay, type Board, type Host, type HostInput, type LayoutInput, type Section, type Service, type ServiceInput, type ServiceKind } from '../shared/types.js';
+import { ADDRESS_DISPLAYS, SERVICE_KINDS, type AddressDisplay, type AlsoOn, type Board, type Host, type HostInput, type LayoutInput, type Section, type Service, type ServiceInput, type ServiceKind } from '../shared/types.js';
 import { SEED_YAML } from './seed.js';
 
 export class BoardError extends Error {}
@@ -103,6 +103,20 @@ function hostsOf(raw: unknown): Host[] {
 
 const isOrder = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
+/** The other hosts a service has a part on, each once. An entry may be just the host's name. */
+function alsoOf(raw: unknown): AlsoOn[] {
+  const also: AlsoOn[] = [];
+  for (const entry of Array.isArray(raw) ? raw : raw ? [raw] : []) {
+    const r = (entry && typeof entry === 'object' ? entry : { host: entry }) as Record<string, unknown>;
+    const host = str(r.host);
+    if (!host || also.some((a) => a.host === host)) continue;
+    const as = str(r.as);
+    const machine = str(r.machine);
+    also.push({ host, ...(as ? { as } : {}), ...(machine ? { machine } : {}), ...(isOrder(r.hostOrder) ? { hostOrder: r.hostOrder } : {}) });
+  }
+  return also;
+}
+
 /** The Hosts view's columns: lists of card names, each name once. A column of one may be written without its list. */
 function columnsOf(raw: unknown): string[][] {
   const seen = new Set<string>();
@@ -172,6 +186,8 @@ export function parseBoard(text: string, warn: (problem: string) => void = () =>
       const host = str(s.host);
       if (host) svc.host = host;
       if (isOrder(s.hostOrder)) svc.hostOrder = s.hostOrder;
+      const also = alsoOf(s.also);
+      if (also.length) svc.also = also;
       const integ = s.integration as Record<string, unknown> | undefined;
       if (integ && typeof integ === 'object' && str(integ.type)) {
         const fields: Record<string, string> = {};
@@ -205,6 +221,9 @@ export const MAX_SECTION_NAME = 60;
 
 /** The longest host name the Hosts window accepts; a hand edit may write a longer one. */
 export const MAX_HOST_NAME = 60;
+
+/** The longest word for what runs on another host that the form accepts; a hand edit may write a longer one. */
+export const MAX_AS = 24;
 
 /** How many copies of services.yaml a restore keeps in backups/. */
 export const KEEP_SNAPSHOTS = 10;
@@ -242,6 +261,7 @@ export function boardDoc(board: Board) {
           ...(v.kind === 'tracked' ? {} : { check: false, kind: FILE_KIND[v.kind] ?? v.kind }),
           ...(v.host ? { host: v.host } : {}),
           ...(v.hostOrder ? { hostOrder: v.hostOrder } : {}),
+          ...(v.also?.length ? { also: v.also } : {}),
           ...(v.integration ? { integration: { type: v.integration.type, ...v.integration.fields } } : {}),
         })),
       })),
@@ -380,6 +400,11 @@ export class Store extends EventEmitter {
       if (host !== prev?.host && !this.board.hosts?.some((h) => h.name === host)) throw new BoardError(`There is no host called "${host}" any more.`);
       svc.host = host;
     }
+    // Left out by a page from before there were any, so they stay. One on the host it is on itself says nothing new.
+    const also = input.also === undefined ? (prev?.also ?? []) : this.checkAlso(input.also, prev?.also);
+    const place = placeOf(svc, this.board.hosts ?? []);
+    const elsewhere = also.filter((a) => place.at !== 'host' || place.name !== a.host);
+    if (elsewhere.length) svc.also = elsewhere;
     // On another host its old place means nothing: it goes last there.
     if (prev?.hostOrder && svc.host === prev.host) svc.hostOrder = prev.hostOrder;
     if (input.integration?.type) {
@@ -396,6 +421,16 @@ export class Store extends EventEmitter {
       svc.integration = { type: input.integration.type, fields };
     }
     return svc;
+  }
+
+  /** The other hosts as the page sent them. One a hand edit left naming no host may stay. */
+  private checkAlso(raw: unknown, prev: AlsoOn[] = []): AlsoOn[] {
+    const also = alsoOf(raw);
+    for (const a of also) {
+      if (!prev.some((p) => p.host === a.host) && !this.board.hosts?.some((h) => h.name === a.host)) throw new BoardError(`There is no host called "${a.host}" any more.`);
+      if ((a.as?.length ?? 0) > MAX_AS && !prev.some((p) => p.as === a.as)) throw new BoardError(`What runs on ${a.host} can be at most ${MAX_AS} characters.`);
+    }
+    return also;
   }
 
   private sectionFor(board: Board, name: string): Section {
@@ -536,14 +571,17 @@ export class Store extends EventEmitter {
     hosts[at] = host;
     if (host.name !== name) {
       for (const h of hosts) if (h.in === name) h.in = host.name;
-      for (const svc of board.sections.flatMap((s) => s.services)) if (svc.host === name) svc.host = host.name;
+      for (const svc of board.sections.flatMap((s) => s.services)) {
+        if (svc.host === name) svc.host = host.name;
+        for (const a of svc.also ?? []) if (a.host === name) a.host = host.name;
+      }
       board.hostColumns = board.hostColumns?.map((c) => c.map((n) => (n === name ? host.name : n)));
     }
     this.runHere(board, host.name, input);
     this.save(board);
   }
 
-  /** Remove a host. Its services go back to automatic, and the hosts inside it move up a level. */
+  /** Remove a host. Its services go back to automatic, agents on it go, and the hosts inside it move up a level. */
   removeHost(name: string) {
     const board = this.clone();
     const hosts = board.hosts ?? [];
@@ -556,6 +594,7 @@ export class Store extends EventEmitter {
       else delete h.in;
     }
     for (const svc of board.sections.flatMap((s) => s.services)) {
+      svc.also = svc.also?.filter((a) => a.host !== name);
       if (svc.host !== name) continue;
       delete svc.host;
       delete svc.hostOrder;
@@ -615,6 +654,7 @@ export class Store extends EventEmitter {
       else delete svc.host;
       if (isOrder(t.order)) svc.hostOrder = t.order;
       else delete svc.hostOrder;
+      if (t.also) svc.also = this.checkAlso(t.also, svc.also);
     }
   }
 

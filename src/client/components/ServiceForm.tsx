@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { automaticPlace, hostRows, placeName } from '../../shared/hosts';
+import { automaticPlace, hostRows, placeName, placeOf } from '../../shared/hosts';
 import type { IntegrationDefinition, TestResult } from '../../shared/integration';
 import { hostOf, liveAddress, savedAt } from '../../shared/reach';
-import type { AppState, Host, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
+import type { AlsoOn, AppState, Host, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { api } from '../api';
+import type { Machine } from '../integrations';
+import { AlsoRunsOn } from './AlsoRunsOn';
 import { BoltIcon, CloseIcon } from './icons';
 import { LogoPicker } from './LogoPicker';
 import { Modal } from './Modal';
@@ -15,6 +17,8 @@ interface Props {
   section?: string;
   sections: string[];
   hosts?: Host[];
+  /** The machines the service's app says it knows, for matching to the hosts it also runs on. */
+  machines?: Machine[];
   integrations: IntegrationDefinition[];
   status: Status;
   onClose: () => void;
@@ -48,7 +52,7 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-export function ServiceForm({ service, section, sections, hosts = [], integrations, status, onClose, onSaved }: Props) {
+export function ServiceForm({ service, section, sections, hosts = [], machines = [], integrations, status, onClose, onSaved }: Props) {
   const isEdit = !!service;
   const [name, setName] = useState(service?.name ?? '');
   const [url, setUrl] = useState(service?.url ?? '');
@@ -60,6 +64,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const [sectionName, setSectionName] = useState(section ?? sections[0] ?? NEW_SECTION);
   const [newSection, setNewSection] = useState('');
   const [host, setHost] = useState(service?.host ?? '');
+  const [also, setAlso] = useState<AlsoOn[]>(service?.also ?? []);
   const [resolved, setResolved] = useState<ResolvedLogo | null>(service?.resolvedLogo ?? null);
   const [looking, setLooking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -176,7 +181,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
 
   const input = (): ServiceInput => {
     const sectionValue = sectionName === NEW_SECTION ? newSection.trim() : sectionName;
-    const out: ServiceInput = { name: name.trim(), url: url.trim(), direct: direct.trim() || undefined, icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue, host: host || undefined };
+    const out: ServiceInput = { name: name.trim(), url: url.trim(), direct: direct.trim() || undefined, icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue, host: host || undefined, also };
     // Leaving the fields empty, or the box unticked, keeps a plain tile.
     if (integ && !(saved && disconnected)) {
       const filled = !integ.fields.length ? isSaved || wanted === type : integ.fields.some((f) => fields[f.id]?.trim() || (isSaved && saved?.saved.includes(f.id)));
@@ -192,6 +197,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
     if (!name.trim()) return setProblem('Give it a name.');
     if (!url.trim()) return setUrlProblem('An address is needed: it is what the tile opens.');
     if (sectionName === NEW_SECTION && !newSection.trim()) return setProblem('Name the new section.');
+    if (also.some((a) => !a.host)) return setProblem('Pick the other host it runs on, or remove that line.');
     setSaving(true);
     try {
       const body = input();
@@ -206,6 +212,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
         setLogo('');
         setKind('tracked');
         setHost('');
+        setAlso([]);
         setResolved(null);
         setTyped({ type: '', fields: {} });
         setWanted('');
@@ -367,6 +374,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                 </div>
               )}
             </div>
+
+            {(hosts.length > 0 || also.length > 0) && <AlsoRunsOn also={also} onChange={setAlso} hosts={hosts} own={placeOf({ kind, url, direct, host }, hosts)} machines={machines} />}
 
             <fieldset className="kinds">
               <legend>What it is</legend>

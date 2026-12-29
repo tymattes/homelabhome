@@ -113,4 +113,5 @@ export const dozzleView = defineView<DozzleData>({
   more: (d) => moreLabel(failing(d).length, ROWS),
   Body,
   Expanded,
+  machines: (d) => d.machines,
 });

@@ -37,6 +37,16 @@ export interface LiveView<Data> {
   Body: ComponentType<LiveViewProps<Data>>;
   more?(data: Data): string | null;
   Expanded?: ComponentType<LiveViewProps<Data>>;
+  /**
+   * For an app with agents on other machines: each machine as the app names it, and whether it
+   * answers the app. It is where the tile for "Also runs on" gets its status (agents.ts).
+   */
+  machines?(data: Data): Machine[];
+}
+
+export interface Machine {
+  name: string;
+  up: boolean;
 }
 
 /** For a view file: keeps its data type, and lets it sit in the one `liveViews` list. */

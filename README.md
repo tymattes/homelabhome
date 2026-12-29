@@ -178,6 +178,7 @@ sections:
 | `logo` | An uploaded image. The form sets it |
 | `host` | The host it runs on, by name. Left out, it is placed by its address. Dragging its tile to another host in the Hosts view sets it |
 | `hostOrder` | Its place on its host's card, from 1. Dragging it in the Hosts view, or Optimize layout there, sets it. Left out, it goes after those with one |
+| `also` | Other hosts it has a part on, such as an agent ([below](#an-app-on-more-than-one-host)) |
 | `integration` | [Live data](docs/live-tiles.md), below |
 
 **`integration:`** has a `type` and that app's key, if it needs one. The form fills it in, and
@@ -217,6 +218,32 @@ The first of these that fits:
 Names are never looked up: behind a reverse proxy they would all lead to the proxy. So a
 service opened by a proxied name needs its IP as `secondary:`, or a `host:`. Hosts with nothing
 on them aren't drawn. A `host:` or `in:` that names no host is ignored and kept in the file.
+
+### An app on more than one host
+
+Some apps have a page on one machine and an agent on others: Dozzle, Portainer, Tailscale. Give
+the service its other hosts under **Also runs on** in its form, or as `also:`
+
+```yaml
+      - name: Dozzle
+        url: http://192.0.2.10:8080
+        also:
+          - host: Docker Pi
+            as: agent
+            machine: pi4
+```
+
+| Key | |
+|---|---|
+| `host` | Needed: a host's name |
+| `as` | What runs there, on the tile under the name. Left out, it says "agent" |
+| `machine` | What the app calls that machine, when that isn't the host's name or address |
+| `hostOrder` | Its place on that host's card. Dragging it there sets it |
+
+The Hosts view then has a small tile on each of those hosts, which opens the app. The Categories
+view still has one. The tile is up or "no reply" by what the app's [live data](docs/live-tiles.md)
+says of that machine, which Dozzle's and Portainer's do; otherwise it says "not checked". Two separate
+installs, such as two Pi-holes, are two services.
 
 ### Start with your own board
 

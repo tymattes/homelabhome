@@ -231,4 +231,5 @@ export const portainerView = defineView<PortainerData>({
   warn: (d) => problems(d).length > 0 || blind(d),
   Body,
   Expanded,
+  machines: (d) => d.environments.map((e) => ({ name: e.name, up: e.reachable })),
 });

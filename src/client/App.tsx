@@ -2,7 +2,7 @@ import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } fr
 import type { IntegrationDefinition } from '../shared/integration';
 import type { AppState, BoardView, ServiceView } from '../shared/types';
 import { api } from './api';
-import { Board, statusOf, type Room } from './components/Board';
+import { Board, statusOf } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
 import { HostsWindow, type HostsScreen } from './components/HostsWindow';
 import { SettingsMenu } from './components/SettingsMenu';
@@ -14,9 +14,11 @@ import { SearchField } from './components/SearchField';
 import { ServiceForm } from './components/ServiceForm';
 import { ViewSwitch } from './components/ViewSwitch';
 import { optimizeLayout } from './optimize';
+import { optimizeHosts } from './optimizeHosts';
 import { rebaseBoard, savedMoves } from './reorder';
 import { searchBoard } from './search';
 import { spanOf } from './span';
+import type { Room } from './useBoardRoom';
 import { useNarrow } from './useNarrow';
 import { currentTheme, setTheme, type Theme } from './theme';
 import { savedView, saveView, type View } from './view';
@@ -81,8 +83,15 @@ export function App() {
   const room = useRef<Room | null>(null);
   const optimize = () => {
     if (!room.current) return;
-    const better = optimizeLayout(arranged!.board.sections, (v) => spanOf(v, integrations), room.current.width, room.current.height);
-    if (better) move({ sections: better });
+    const { width, height } = room.current;
+    const { board: now } = arranged!;
+    let better: Partial<BoardView> | null;
+    if (view === 'hosts') better = optimizeHosts(now, integrations, width, height);
+    else {
+      const sections = optimizeLayout(now.sections, (v) => spanOf(v, integrations), width, height);
+      better = sections && { sections };
+    }
+    if (better) move(better);
     setProblem(null);
     setNotice(better ? 'Layout optimized for this window. Done saves it.' : 'No better layout found for this window.');
   };
@@ -216,12 +225,12 @@ export function App() {
                 <HostIcon />
                 <span className="btn-label">Manage hosts</span>
               </button>
-              {view !== 'hosts' && (
+              {(view !== 'hosts' || hosts.length > 0) && (
                 <button
                   type="button"
                   className="btn btn-bar"
                   disabled={saving}
-                  title="Optimize layout: rearranges the cards and tiles to fill this window with the least blank space. Every service stays in its section."
+                  title={`Optimize layout: rearranges the cards and tiles to fill this window with the least blank space. Every service stays ${view === 'hosts' ? 'on its host' : 'in its section'}.`}
                   onClick={optimize}
                 >
                   <LayoutIcon />
@@ -321,6 +330,7 @@ export function App() {
             state={editing ? arranged! : state}
             editing={editing}
             onMove={move}
+            roomRef={room}
             found={found}
             integrations={integrations}
             onEdit={(service, section) => setForm({ mode: 'edit', service, section })}

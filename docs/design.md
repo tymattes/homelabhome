@@ -112,7 +112,7 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   window, and taking `lane:` off every section by hand goes back to worked-out columns.
   A card moves only by dragging, or by *Optimize layout*.
 - **Optimize layout arranges the board for you** (2026-12-28). A button in edit mode, in
-  Categories only. It changes which column each card is in, how wide the columns are and the
+  both views (Hosts has its own rules, below). In Categories it changes which column each card is in, how wide the columns are and the
   order of the tiles, and never which section a service is in. In order, it wants the board
   on one screen, then the fewest blank tile spaces inside the cards, then larger tiles: one
   blank space fewer is worth tiles up to 24px smaller. Cards and tiles keep the order they had
@@ -139,7 +139,7 @@ A tile for every service, live data on the few that earn it, in one Docker conta
 - **Everything that changes the board is in edit mode** (2026-12-22). There the
   whole bar is tinted purple, so it reads as a mode, and is grouped. On the left is what
   changes the board: the name with a pen (click it to rename the board), Add service,
-  Manage hosts and, in Categories, Optimize layout. At the far right, past a short hint and the view switch, is the way out:
+  Manage hosts and Optimize layout. At the far right, past a short hint and the view switch, is the way out:
   Undo moves and Done. A second bar would push the board down just as a drag starts, and one
   floating at the bottom would cover tiles, so the top bar changes instead. It says *Manage* hosts so as not to be a second button
   called Hosts beside the switch. The search and the gear are gone while editing: that makes
@@ -252,6 +252,12 @@ it run on", which is the question when a machine is down.
     in a column still share a row where they fit. Columns too wide for the window are worked
     out for that window, and taking `hostColumns:` off goes back to that for good.
   - *A box* moves among the boxes beside it. Only what has somewhere to go has a grip.
+- **Optimize layout works here too** (2026-12-28), on this view alone: Categories stays as it was.
+  It changes which column each card is in and the order of cards, boxes and tiles, and never which
+  host a service is on or what a box is inside. A card's width is still worked out from the
+  window, as nothing keeps one. Blank room here is also what is left under a card, or under a machine's
+  own services, beside something taller. It sets `hostColumns:`, the order of `hosts:`, and `hostOrder:`
+  on a host whose tiles it reordered. With no hosts there is no button.
 - **Hosts are reordered in their window**, by dragging the grip or with the arrow keys on
   it, among the hosts beside them; a host's boxes go with it. Arranged cards keep their column, and follow the new order down it. *Inside* in its form is what
   moves it into another.
@@ -573,7 +579,7 @@ added. On a phone they go three across, and a connected tile takes the whole row
 tile size it considers (`layout.ts`). Each run of sections is measured once, and the plan is
 made again only when a tile, a section or the window changes, not on every pushed update.
 
-**Optimize layout** (`optimize.ts`) plans each arrangement it tries with that same code, so what it
+**Optimize layout** (`optimize.ts`, and `optimizeHosts.ts` for the Hosts view) plans each arrangement it tries with that same code, so what it
 judges is what will be drawn. Trying them all is too slow on a board of many sections: it starts from the
 best few ways to cut the sections into columns, and improves each by moving or swapping a card or
 changing a column's width until nothing helps. So it finds a good arrangement, not always the best there is.

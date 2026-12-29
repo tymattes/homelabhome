@@ -94,9 +94,9 @@ click the board's name to rename it, add a service, or manage its hosts. **Done*
 moves and **Undo moves** puts them back; everything else is saved as you do it. A phone and an
 empty board have no edit mode, so Add service, Rename and Hosts are in the gear's menu there.
 
-**Optimize layout**, in edit mode under Categories, rearranges the cards and tiles to fit the window you are
-in on one screen, with as little blank space in the cards as it can. Every service stays in its section, and
-nothing is saved until **Done**.
+**Optimize layout**, in edit mode, rearranges the cards and tiles to fit the window you are
+in on one screen, with as little blank space in the cards as it can. Every service stays in its section and on its host, each view
+is arranged on its own, and nothing is saved until **Done**.
 
 The **gear** has the theme, which addresses the tiles write out, and backup and restore. A
 restore shows what the file holds before it changes anything, and first copies the current
@@ -153,7 +153,7 @@ sections:
 | `name` | The board's name, in the top bar and the browser tab |
 | `addresses` | Which addresses the tiles write out: `main`, `secondary` or `both`. Leave it out for none |
 | `hosts` | The machines, for the Hosts view. Optional |
-| `hostColumns` | The Hosts view's columns, each a list of the cards in it by name, such as `[[NAS], [Mini PC, Off network]]`. Dragging a host's card sets it; take it off to have the columns worked out |
+| `hostColumns` | The Hosts view's columns, each a list of the cards in it by name, such as `[[NAS], [Mini PC, Off network]]`. Dragging a host's card, or Optimize layout, sets it; take it off to have the columns worked out |
 | `sections` | The cards, in order |
 
 **A section**
@@ -177,7 +177,7 @@ sections:
 | `icon` | A [dashboard-icons](https://dashboardicons.com) name, when the logo found is the wrong one |
 | `logo` | An uploaded image. The form sets it |
 | `host` | The host it runs on, by name. Left out, it is placed by its address. Dragging its tile to another host in the Hosts view sets it |
-| `hostOrder` | Its place on its host's card, from 1. Dragging it in the Hosts view sets it. Left out, it goes after those with one |
+| `hostOrder` | Its place on its host's card, from 1. Dragging it in the Hosts view, or Optimize layout there, sets it. Left out, it goes after those with one |
 | `integration` | Live data, below |
 
 **`integration:`** has a `type` and that app's key, if it needs one. The form fills it in, and tests the

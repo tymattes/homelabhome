@@ -5,7 +5,7 @@ import type { AppState, SectionView, ServiceView, Status } from '../../shared/ty
 import { CARD_GAP, cardWidth, NARROW_COLUMNS, narrowTile, planFromKey, planKey, TILE, TILE_GAP } from '../layout';
 import { arrange, moveBeside, moveTo, withLanes, type Drop } from '../reorder';
 import { spanOf } from '../span';
-import { tileStyle, useBoardRoom } from '../useBoardRoom';
+import { tileStyle, useBoardRoom, type Room } from '../useBoardRoom';
 import { useNarrow } from '../useNarrow';
 import { GripIcon } from './icons';
 import { LaneGap, marginBeside } from './LaneGap';
@@ -26,11 +26,6 @@ interface Props {
   onReorder: (sections: SectionView[]) => void;
   /** Told the room there is for cards, which Optimize layout arranges them for. */
   roomRef: RefObject<Room | null>;
-}
-
-export interface Room {
-  width: number;
-  height: number;
 }
 
 const order = (sections: SectionView[]) => JSON.stringify(sections.map((s) => [s.name, s.lane ?? 0, s.services.map((v) => v.id)]));

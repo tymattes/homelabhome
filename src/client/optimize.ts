@@ -27,9 +27,9 @@ const LEAST_COLUMNS = 2;
 const STARTS = 8;
 const MAX_LANES = 4;
 /** Tile px one blank space is worth: tiles are not shrunk by more than this to be rid of one. */
-const BLANK_PX = 24;
+export const BLANK_PX = 24;
 
-const cellsOf = (tiles: Span[]) => tiles.reduce((n, t) => n + t.cols * t.rows, 0);
+export const cellsOf = (tiles: Span[]) => tiles.reduce((n, t) => n + t.cols * t.rows, 0);
 
 /** Blank tile spaces in a plan's cards. */
 export function blankSpaces(plan: Plan, spans: Span[][]): number {

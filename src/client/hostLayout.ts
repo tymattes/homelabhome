@@ -53,7 +53,7 @@ export interface HostLane {
   rows: PlacedHost[][];
 }
 
-const across = (columns: number, tile: number) => columns * tile + (columns - 1) * TILE_GAP;
+export const across = (columns: number, tile: number) => columns * tile + (columns - 1) * TILE_GAP;
 const fitting = (width: number, tile: number) => Math.floor((width + TILE_GAP) / (tile + TILE_GAP));
 
 const tilesHeight = (tiles: Span[], columns: number, tile: number) => {
@@ -195,54 +195,72 @@ function best<T extends { width: number; height: number }>(all: T[]): T[] {
 }
 
 /**
+ * What planning worked out about cards and lanes, for a caller that plans the same cards over
+ * and over in one width (optimizeHosts.ts). Cards are told apart by object, so one that changes must be a new one.
+ */
+export interface PlanMemo {
+  ids: Map<HostSize, number>;
+  placed: Map<string, Placed>;
+  ways: Map<string, HostLane[]>;
+}
+
+export const planMemo = (): PlanMemo => ({ ids: new Map(), placed: new Map(), ways: new Map() });
+
+function remember<T>(known: Map<string, T>, key: string, make: () => T): T {
+  const had = known.get(key);
+  if (had !== undefined) return had;
+  const made = make();
+  known.set(key, made);
+  return made;
+}
+
+/**
  * The lanes for these cards in `available` by `height` px, with the largest tiles that need no
  * scrolling. `runs` is how many cards each lane holds, once they have been arranged; where
  * those lanes don't fit the window at any size, they are worked out.
  */
-export function fitHosts(hosts: HostSize[], available: number, height: number, runs: number[] | null = null): { tile: number; lanes: HostLane[] } {
+export function fitHosts(hosts: HostSize[], available: number, height: number, runs: number[] | null = null, memo = planMemo()): { tile: number; lanes: HostLane[] } {
   if (runs) {
     const at = (h: number) =>
       largestTile((tile) => {
-        const lanes = planRuns(hosts, available, tile, runs);
+        const lanes = planRuns(hosts, available, tile, runs, memo);
         return lanes?.every((l) => l.height <= h) ? { tile, lanes } : null;
       });
     const arranged = at(height) ?? at(Infinity);
     if (arranged) return arranged;
   }
   const fitted = largestTile((tile) => {
-    const lanes = planHosts(hosts, available, tile);
+    const lanes = planHosts(hosts, available, tile, memo);
     return lanes.every((l) => l.width <= available && l.height <= height) ? { tile, lanes } : null;
   });
-  return fitted ?? { tile: TILE, lanes: planHosts(hosts, available) };
+  return fitted ?? { tile: TILE, lanes: planHosts(hosts, available, TILE, memo) };
 }
 
 /** The ways worth having to draw the cards from one to another as a lane, by its width. */
-function laneWays(hosts: HostSize[], available: number, tile: number): (from: number, to: number) => HostLane[] {
+function laneWays(hosts: HostSize[], available: number, tile: number, memo: PlanMemo): (from: number, to: number) => HostLane[] {
   const STEP = (tile + TILE_GAP) / 4;
   const widths: number[] = [];
   for (let w = across(1, tile) + 2 * (CARD_PAD + CARD_BORDER); w < available; w += STEP) widths.push(w);
   widths.push(available);
   // A lane is never narrower than its widest card would like to be: squeezing cards to fit
   // more lanes in turns every small host into a tower one tile across.
-  const cache = new Map(hosts.map((h) => [h, new Map<number, Placed>()]));
-  const placedAt = (h: HostSize, w: number): Placed => {
-    const known = cache.get(h)!;
-    if (!known.has(w)) known.set(w, place(h, w, 0, tile));
-    return known.get(w)!;
+  const idOf = (h: HostSize) => {
+    if (!memo.ids.has(h)) memo.ids.set(h, memo.ids.size);
+    return memo.ids.get(h)!;
   };
+  const placedAt = (h: HostSize, w: number): Placed => remember(memo.placed, `${idOf(h)} ${tile} ${w}`, () => place(h, w, 0, tile));
   const natural = hosts.map((h) => Math.min(available, placedAt(h, available).width));
-  return (from, to) =>
-    best(
-      [...natural.slice(from, to), ...widths].filter((w) => w >= Math.max(...natural.slice(from, to))).map((w) => {
-        const l = pack(hosts.slice(from, to), w, CARD_GAP, 0, tile, (h) => placedAt(h, w));
-        return { ...l, rows: l.rows.map((r) => r.map((p) => ({ ...p, index: p.index + from }))) };
-      }),
+  // Kept with the cards numbered from the lane's own first.
+  const ways = (from: number, to: number) =>
+    remember(memo.ways, `${available} ${tile} ${hosts.slice(from, to).map(idOf).join()}`, () =>
+      best([...natural.slice(from, to), ...widths].filter((w) => w >= Math.max(...natural.slice(from, to))).map((w) => pack(hosts.slice(from, to), w, CARD_GAP, 0, tile, (h) => placedAt(h, w)))),
     );
+  return (from, to) => ways(from, to).map((l) => ({ ...l, rows: l.rows.map((r) => r.map((p) => ({ ...p, index: p.index + from }))) }));
 }
 
 /** The arranged lanes, `runs` cards in each: the shortest board they make in `available` px, and of those the narrowest. Null when they don't fit it. */
-export function planRuns(hosts: HostSize[], available: number, tile: number, runs: number[]): HostLane[] | null {
-  const lane = laneWays(hosts, available, tile);
+export function planRuns(hosts: HostSize[], available: number, tile: number, runs: number[], memo = planMemo()): HostLane[] | null {
+  const lane = laneWays(hosts, available, tile, memo);
   let fronts: Front[] = [{ width: -CARD_GAP, height: 0, lanes: [] }];
   let from = 0;
   for (const n of runs) {
@@ -257,12 +275,12 @@ export function planRuns(hosts: HostSize[], available: number, tile: number, run
 }
 
 /** The lanes for these cards in `available` px. */
-export function planHosts(hosts: HostSize[], available: number, tile = TILE): HostLane[] {
+export function planHosts(hosts: HostSize[], available: number, tile = TILE, memo = planMemo()): HostLane[] {
   const n = hosts.length;
   if (!n) return [];
 
   // Every run of cards as one lane.
-  const lane = laneWays(hosts, available, tile);
+  const lane = laneWays(hosts, available, tile, memo);
   const lanes = hosts.map((_, from) => hosts.map((_, to) => (to >= from ? lane(from, to + 1) : [])));
 
   // fronts[j]: the ways to draw the first j cards in the lanes so far.

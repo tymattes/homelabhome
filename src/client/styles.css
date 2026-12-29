@@ -757,6 +757,47 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .hb-row.update span:first-child { color: var(--info); }
 .hb-sum { font-size: 11px; line-height: 15px; color: var(--text-2); }
 
+/* Dozzle (src/client/integrations/dozzle.tsx) */
+.dz-tile { flex: 1 1 0; min-height: 0; container: dozzle / size; display: flex; flex-direction: column; gap: 5px; padding-right: 14px; }
+/* The words on one line, the bars under them in whatever height is left: with one row, all of it. */
+.dz-row { flex: 1 1 0; min-height: 0; display: grid; grid-template: 15px minmax(0, 1fr) / minmax(0, 1fr) auto auto; gap: 3px 6px; font-size: 11px; line-height: 15px; white-space: nowrap; }
+.dz-name { font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.dz-count { font-size: 12.5px; font-weight: 600; text-align: right; }
+.dz-when { color: var(--muted); }
+.dz-bars { display: flex; align-items: flex-end; gap: 2px; min-width: 0; }
+.dz-row .dz-bars { grid-column: 1 / -1; }
+.dz-bars span { flex: 1 1 0; height: 2px; border-radius: 1.5px; background: var(--border); }
+.dz-bars .some { background: var(--primary); }
+.dz-bars.quiet .some { background: var(--border-hover); }
+.dz-none { flex-grow: 1; display: flex; align-items: center; font-size: 12.5px; font-weight: 500; }
+@container dozzle (min-height: 74.1px) {
+  .lt.pill .dz-row:last-child:not(:first-child) .dz-bars { margin-right: 62px; }
+  .lt.via .dz-row:last-child:not(:first-child) .dz-bars { margin-right: 90px; }
+  .lt.pill .dz-row:only-child .dz-bars { margin-bottom: 20px; }
+}
+/* A low tile (a phone's): each container on one line, its bars between the name and the count. */
+@container dozzle (max-height: 74px) {
+  .dz-row { grid-template: minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 5fr) minmax(44px, auto); gap: 10px; align-items: center; }
+  .dz-row .dz-bars { grid-area: 1 / 2; height: min(100%, 16px); }
+  .dz-row:only-child .dz-bars { height: 100%; }
+  .dz-row .dz-count { grid-area: 1 / 3; }
+  .dz-when { display: none; }
+  /* Every row stops short of the pill, so the bars still line up. */
+  .lt.pill .dz-row { padding-right: 62px; }
+  .lt.via .dz-row { padding-right: 76px; }
+}
+.dz-panel { display: flex; flex-direction: column; gap: 10px; }
+.dz-head { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.dz-line { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 16px; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.dz-line span { flex-shrink: 0; }
+.dz-line > span:first-child { flex: 1 1 0; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.dz-line .dz-host { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.dz-line .dz-bars { flex: 0 0 71px; height: 14px; gap: 1px; }
+.dz-line .dz-bars span { flex-shrink: 1; }
+.dz-line .dz-count { min-width: 24px; color: var(--text); }
+.dz-line .dz-lines { min-width: 66px; text-align: right; }
+.dz-sum { font-size: 11px; line-height: 15px; color: var(--text-2); }
+
 /* Uptime Kuma (src/client/integrations/uptime-kuma.tsx) */
 .uk-tile { flex-grow: 1; min-height: 0; container: kuma / size; display: flex; flex-direction: column; gap: 6px; }
 .uk-rows { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 4px; }

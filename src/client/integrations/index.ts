@@ -1,3 +1,4 @@
+import { dozzleView } from './dozzle';
 import { hdhomerunView } from './hdhomerun';
 import { homebridgeView } from './homebridge';
 import { jellyfinView } from './jellyfin';
@@ -16,6 +17,7 @@ export type { LiveView, LiveViewProps } from './types';
 // docs/integrations.md. A service whose module has no view here, or whose data has not
 // arrived, is drawn as its plain 1×1 self.
 export const liveViews: Record<string, LiveView<unknown>> = {
+  dozzle: dozzleView,
   hdhomerun: hdhomerunView,
   homebridge: homebridgeView,
   jellyfin: jellyfinView,

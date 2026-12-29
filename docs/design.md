@@ -437,7 +437,7 @@ Two principles hold either way: **draw the thing, not a bar about the thing**, a
 | Kind | Size | Used by |
 |---|---|---|
 | Plain | 1×1 | Every service that isn't connected |
-| Connected, small | 2×1 | HDHomeRun, Homebridge, Jellyfin, Pi-hole, Portainer, ratgdo, TrueNAS, Uptime Kuma, UniFi |
+| Connected, small | 2×1 | Dozzle, HDHomeRun, Homebridge, Jellyfin, Pi-hole, Portainer, ratgdo, TrueNAS, Uptime Kuma, UniFi |
 | Connected, large | 2×2 | None yet |
 
 **Jellyfin** (2026-12-20) is small: two streams with a bar each, transcodes first, in orange and
@@ -594,6 +594,26 @@ among equals and problems before it. Under them the foot names the updates, in c
 - *Only ever read*: nothing restarts, updates or changes config. The child bridges' answer carries each
   one's pairing PIN, setup code and MAC address, and none of them reach the page.
 - *Checked with Homebridge 2.6 and its UI 5.31.* Older UIs have the same paths, but weren't tried.
+
+**Dozzle** (2026-12-29) is small. The question is *which apps are logging errors, and when did it start*.
+The two containers with the most errors in the last 24 hours each have a count, how long since the last one,
+and a bar for each hour. With one, its bars take the whole tile; with none, the two busiest logs have the rows,
+in lines and quieter bars, so the tile is never blank.
+
+- *Errors aren't orange.* Most apps log a few on an ordinary day, so the tile would nearly always be. The bars
+  say what a total can't: steady, one burst, or just started.
+- *A machine Dozzle can't reach is orange*, as its errors are missing from the count.
+- *No log line reaches the page*, here or in the panel. One can hold a token or an address, and the board has
+  no login, so it would go round Dozzle's own. That is also why it is small: only the messages would need the room.
+- *Dozzle decides what is an error*, and counts it. Nothing here reads a log.
+- *Whole hours by the clock*, so a bar doesn't change once its hour is over, and "3h ago" is as close as it gets.
+- *Names are shortened* where Docker Compose made them up: "ix-pihole-pihole-1" is "pihole".
+- *A container made again starts from nothing*, as Docker drops its old log with it.
+- *The panel* has every container with its machine and its lines, those with errors first, with their bars.
+- *It signs in as a user*, and keeps the session between runs. One with `roles: none` can read all of this. A
+  refused password waits five minutes. Only Dozzle's own sign-in works, or none: not OpenID Connect or a proxy's.
+- *The API isn't documented*; these are the requests Dozzle's own page makes. Checked with 11.6.7. Counting by the
+  hour came with 11.3.
 
 **The grid.** Plain tiles are square, 150px where the window has room and down to 104px where
 it doesn't, 10px apart; a connected one spans two columns, or two of each. Cards are up to four

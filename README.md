@@ -19,8 +19,9 @@ fresh install most of its tiles say "no reply".*
   and why), TrueNAS 24.10 or later (the room left in each pool, and what is wrong), Uptime
   Kuma 1.21 or later (which monitors are down), UniFi Network on a UniFi OS console (who is on,
   and which devices are offline), a ratgdo garage door controller with the HomeKit firmware
-  (whether the door is shut), HDHomeRun (which tuners are free) and Homebridge with its UI 5
-  (whether it and its child bridges are running, and which updates are waiting).
+  (whether the door is shut), HDHomeRun (which tuners are free), Homebridge with its UI 5
+  (whether it and its child bridges are running, and which updates are waiting) and Dozzle 11.3
+  or later (which containers are logging errors, and since when).
 - **Two addresses per service**, for an app behind a reverse proxy: the tile opens the first
   that works.
 - **Everything is in one file**, `services.yaml`. Edit it by hand or from the page.
@@ -186,6 +187,7 @@ connection, when it finds one of these apps at the address:
 
 | `type` | Key | Where to find it |
 |---|---|---|
+| `dozzle` | `username`, and `password` if it has a sign-in | Best a user of its own in Dozzle's `users.yml`, with `roles: none`, which can read logs and nothing else. Left empty, `roles` gives every permission. It works with Dozzle's own sign-in, or none |
 | `hdhomerun` | None | |
 | `homebridge` | `username`, `password` | Best a user of its own: User Accounts › Add User, with Administrator off, which can read all the tile needs. A user with 2FA on can't be used, as Homebridge asks for a code at every sign-in |
 | `jellyfin` | `apiKey` | Dashboard › API Keys |

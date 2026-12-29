@@ -1,3 +1,4 @@
+import { dozzle } from './dozzle.js';
 import { hdhomerun } from './hdhomerun.js';
 import { homebridge } from './homebridge.js';
 import { jellyfin } from './jellyfin.js';
@@ -16,4 +17,4 @@ import type { IntegrationModule } from './types.js';
 // src/client/integrations/<id>.tsx (listed in src/client/integrations/index.ts under the
 // same id), and a test against a fake of the service. The form offers it where
 // `detect` recognises the app, and the board draws its tile once it has data.
-export const modules: IntegrationModule<unknown>[] = [hdhomerun, homebridge, jellyfin, pihole, portainer, ratgdo, truenas, unifi, uptimeKuma];
+export const modules: IntegrationModule<unknown>[] = [dozzle, hdhomerun, homebridge, jellyfin, pihole, portainer, ratgdo, truenas, unifi, uptimeKuma];

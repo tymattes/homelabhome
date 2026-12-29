@@ -114,6 +114,18 @@ describe('services.yaml', () => {
     expect(readFileSync(store.path, 'utf8')).not.toContain('lane:');
   });
 
+  it('saves a section’s width when the page sends one, and keeps it otherwise', () => {
+    const store = fresh();
+    const all = () => store.board.sections.map((s) => ({ name: s.name, ids: s.services.map((v) => v.id) }));
+    const widths = () => parseBoard(readFileSync(store.path, 'utf8')).sections.map((s) => s.columns);
+    store.layout({ sections: all().map((s) => ({ ...s, columns: 3 })) });
+    expect(widths()).toEqual([3, 3, 3, 3]);
+    store.layout({ sections: all() });
+    expect(widths()).toEqual([3, 3, 3, 3]);
+    store.layout({ sections: all().map((s) => ({ ...s, columns: 40 })) });
+    expect(widths()).toEqual([3, 3, 3, 3]);
+  });
+
   it('reads a hand-written lane, and ignores one that is not a column number', () => {
     const b = parseBoard('sections:\n  - { name: A, lane: 2, services: [{ name: X, url: http://x }] }\n  - { name: B, lane: zero, services: [{ name: Y, url: http://y }] }\n');
     expect(b.sections.map((s) => s.lane)).toEqual([2, undefined]);

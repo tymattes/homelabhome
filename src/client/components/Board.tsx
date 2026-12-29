@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
 import type { IntegrationDefinition } from '../../shared/integration';
 import { reachOf, type Addressed } from '../../shared/reach';
 import type { AppState, SectionView, ServiceView, Status } from '../../shared/types';
@@ -24,14 +24,24 @@ interface Props {
   integrations: IntegrationDefinition[];
   onEdit: (svc: ServiceView, section: string) => void;
   onReorder: (sections: SectionView[]) => void;
+  /** Told the room there is for cards, which Optimize layout arranges them for. */
+  roomRef: RefObject<Room | null>;
+}
+
+export interface Room {
+  width: number;
+  height: number;
 }
 
 const order = (sections: SectionView[]) => JSON.stringify(sections.map((s) => [s.name, s.lane ?? 0, s.services.map((v) => v.id)]));
 const sameDrop = (a: Drop | null, b: Drop | null) => JSON.stringify(a) === JSON.stringify(b);
 
-export function Board({ state, editing, found, integrations, onEdit, onReorder }: Props) {
+export function Board({ state, editing, found, integrations, onEdit, onReorder, roomRef }: Props) {
   const { ref, width, height, boardWidth } = useBoardRoom();
   const narrow = useNarrow();
+  useEffect(() => {
+    roomRef.current = { width, height };
+  }, [roomRef, width, height]);
   const [draft, setDraft] = useState<SectionView[] | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   // A section being dragged by its header, and where it would land.

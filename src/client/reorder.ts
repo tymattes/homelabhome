@@ -85,10 +85,11 @@ export function withLanes<T extends { name: string; lane?: number }>(sections: T
 
 interface Placed extends Movable<{ id: string; name: string; url: string; host?: string; hostOrder?: number }> {
   lane?: number;
+  columns?: number;
 }
 
 /** The sections' part of what saves an arrangement. */
-export const layoutOf = (sections: Placed[]) => sections.map((s) => ({ name: s.name, ids: s.services.map((v) => v.id), lane: s.lane }));
+export const layoutOf = (sections: Placed[]) => sections.map((s) => ({ name: s.name, ids: s.services.map((v) => v.id), lane: s.lane, columns: s.columns }));
 
 /**
  * An arrangement not saved yet, `moved` from `base`, over the board as saved `now`: a
@@ -125,9 +126,15 @@ export function rebase<T extends Placed>(moved: T[], base: T[], now: T[], hostNo
     if (saved.host !== (old.host && (hostNow(old.host) ?? saved.host)) || (v.host && !host)) return saved;
     return { ...saved, host, hostOrder: v.hostOrder };
   };
+  // A width the moves left alone is whatever is saved now.
+  const widthOf = (s: T) => {
+    const saved = now.find((n) => n.name === s.name);
+    return saved && s.columns === base.find((b) => b.name === s.name)?.columns ? saved.columns : s.columns;
+  };
   const out = moved.map((s) => ({
     ...(now.find((n) => n.name === s.name) ?? s),
     lane: s.lane,
+    columns: widthOf(s),
     services: s.services.flatMap((v) => {
       const f = found.get(v.id);
       if (!f) return [];
@@ -139,7 +146,10 @@ export function rebase<T extends Placed>(moved: T[], base: T[], now: T[], hostNo
   for (const { svc, section } of left) {
     const target = out.find((s) => s.name === section);
     if (target) target.services.push(svc);
-    else out.push({ ...now.find((s) => s.name === section)!, lane: undefined, services: [svc] });
+    else {
+      const saved = now.find((s) => s.name === section)!;
+      out.push({ ...saved, lane: undefined, columns: saved.columns, services: [svc] });
+    }
   }
   // A section emptied by moves stays, to drop tiles back into; one gone from the board goes.
   return out.filter((s) => s.services.length || now.some((n) => n.name === s.name));

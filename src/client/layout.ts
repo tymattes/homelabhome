@@ -138,7 +138,7 @@ export interface Plan {
 }
 
 const widthOf = (metrics: LaneMetrics[]) => metrics.reduce((s, m) => s + m.width, 0) + CARD_GAP * (metrics.length - 1);
-const heightOf = (metrics: LaneMetrics[]) => Math.max(...metrics.map((m) => m.height));
+export const heightOf = (metrics: LaneMetrics[]) => Math.max(...metrics.map((m) => m.height));
 
 /** Every way to cut `n` items into `k` non-empty runs, as the start index of each run after the first. */
 function* cuts(n: number, k: number, from = 1): Generator<number[]> {
@@ -150,7 +150,7 @@ function* cuts(n: number, k: number, from = 1): Generator<number[]> {
 }
 
 /** Every way to read the sections, in order, as 1 to `maxLanes` lanes. */
-function* splits(n: number, maxLanes: number): Generator<number[][]> {
+export function* splits(n: number, maxLanes: number): Generator<number[][]> {
   for (let k = 1; k <= Math.min(maxLanes, n); k++) {
     for (const c of cuts(n, k)) {
       const bounds = [0, ...c, n];
@@ -259,20 +259,28 @@ export function largestTile<T>(at: (tile: number) => T | null): T | null {
   return best;
 }
 
+const sizesOf = (sections: Planned[], spans?: Span[][]): SectionSize[] =>
+  sections.map((s, i) => ({ columns: columnsOf(s), tiles: spans?.[i] ?? s.services.map(single) }));
+
+/** The stored lanes, with the largest tiles that need no scrolling, or full-size ones that do. Null with none stored, or too wide. */
+export function planStored(sections: Planned[], available: number, height = Infinity, spans?: Span[][]): Plan | null {
+  const stored = storedLanes(sections);
+  if (!stored) return null;
+  const sizes = sizesOf(sections, spans);
+  const at = (h: number) => largestTile((tile) => fitLanes(stored, available, tile, (lane) => laneOptions(lane.map((i) => sizes[i]), h, tile)));
+  return at(height) ?? at(Infinity);
+}
+
 /**
  * The board for a window with `available` by `height` px of room: the stored lanes, or
  * worked-out ones, with the largest tiles that need no scrolling. `spans` is how much of
  * the grid each section's tiles take, when they are not all 1×1.
  */
 export function planSections(sections: Planned[], available: number, height = Infinity, spans?: Span[][]): Plan {
-  const sizes = sections.map((s, i) => ({ columns: columnsOf(s), tiles: spans?.[i] ?? s.services.map(single) }));
+  const stored = planStored(sections, available, height, spans);
+  if (stored) return stored;
+  const sizes = sizesOf(sections, spans);
   const optionsAt = (h: number, tile: number) => (lane: number[]) => laneOptions(lane.map((i) => sizes[i]), h, tile);
-  const stored = storedLanes(sections);
-  if (stored) {
-    const at = (h: number) => largestTile((tile) => fitLanes(stored, available, tile, optionsAt(h, tile)));
-    const plan = at(height) ?? at(Infinity);
-    if (plan) return plan;
-  }
   const fitted =
     height < Infinity &&
     largestTile((tile) => {

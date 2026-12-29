@@ -2,19 +2,21 @@ import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } fr
 import type { IntegrationDefinition } from '../shared/integration';
 import type { AppState, BoardView, ServiceView } from '../shared/types';
 import { api } from './api';
-import { Board, statusOf } from './components/Board';
+import { Board, statusOf, type Room } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
 import { HostsWindow, type HostsScreen } from './components/HostsWindow';
 import { SettingsMenu } from './components/SettingsMenu';
-import { BrandMark, HostIcon, PenIcon, PlusIcon, UndoIcon } from './components/icons';
+import { BrandMark, HostIcon, LayoutIcon, PenIcon, PlusIcon, UndoIcon } from './components/icons';
 import { RenameWindow } from './components/RenameWindow';
 import { RestoreWindow } from './components/RestoreWindow';
 import { SearchQuery } from './components/Marked';
 import { SearchField } from './components/SearchField';
 import { ServiceForm } from './components/ServiceForm';
 import { ViewSwitch } from './components/ViewSwitch';
+import { optimizeLayout } from './optimize';
 import { rebaseBoard, savedMoves } from './reorder';
 import { searchBoard } from './search';
+import { spanOf } from './span';
 import { useNarrow } from './useNarrow';
 import { currentTheme, setTheme, type Theme } from './theme';
 import { savedView, saveView, type View } from './view';
@@ -70,7 +72,20 @@ export function App() {
   );
   const toSave = useMemo(() => (state && moves ? savedMoves(state.board, arranged!.board) : null), [state, moves, arranged]);
   const unsaved = !!toSave;
-  const move = (changed: Partial<BoardView>) => setMoves({ base: state!.board, board: { ...arranged!.board, ...changed } });
+  // What Optimize layout did, until something else is moved.
+  const [notice, setNotice] = useState<string | null>(null);
+  const move = (changed: Partial<BoardView>) => {
+    setNotice(null);
+    setMoves({ base: state!.board, board: { ...arranged!.board, ...changed } });
+  };
+  const room = useRef<Room | null>(null);
+  const optimize = () => {
+    if (!room.current) return;
+    const better = optimizeLayout(arranged!.board.sections, (v) => spanOf(v, integrations), room.current.width, room.current.height);
+    if (better) move({ sections: better });
+    setProblem(null);
+    setNotice(better ? 'Layout optimized for this window. Done saves it.' : 'No better layout found for this window.');
+  };
 
   useEffect(() => {
     if (!unsaved) return;
@@ -101,6 +116,7 @@ export function App() {
 
   const undoMoves = (e: MouseEvent) => {
     setMoves(null);
+    setNotice(null);
     setProblem(null);
     // The button goes dim with nothing left to undo, which would drop the keyboard's place.
     if (e.detail === 0) doneButton.current?.focus();
@@ -123,6 +139,7 @@ export function App() {
     }
     handFocus.current = byKeyboard;
     setMoves(null);
+    setNotice(null);
     setProblem(null);
     setEditing(false);
   };
@@ -141,11 +158,12 @@ export function App() {
   let hint: string | null = null;
   if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
   else if (problem) hint = problem;
+  else if (editing && notice) hint = notice;
   else if (editing && view === 'hosts') hint = 'Drag to move, click to edit. Moving a tile to another host changes its Runs on.';
   else if (editing) hint = 'Drag to move, click to edit';
 
   const hintLine = hint && (
-    <span className={connected && !problem ? 'hint edit-hint' : 'hint'} title={hint}>
+    <span className={!connected || problem ? 'hint' : editing && notice ? 'hint edit-hint notice' : 'hint edit-hint'} role="status" title={hint}>
       {hint}
     </span>
   );
@@ -158,6 +176,7 @@ export function App() {
     <ViewSwitch
       view={view}
       onChange={(v) => {
+        setNotice(null);
         setView(v);
         saveView(v);
       }}
@@ -197,6 +216,18 @@ export function App() {
                 <HostIcon />
                 <span className="btn-label">Manage hosts</span>
               </button>
+              {view !== 'hosts' && (
+                <button
+                  type="button"
+                  className="btn btn-bar"
+                  disabled={saving}
+                  title="Optimize layout: rearranges the cards and tiles to fill this window with the least blank space. Every service stays in its section."
+                  onClick={optimize}
+                >
+                  <LayoutIcon />
+                  <span className="btn-label">Optimize layout</span>
+                </button>
+              )}
               <div className="spacer" />
             </>
           )}
@@ -296,7 +327,7 @@ export function App() {
             onEditHost={(name) => setForm({ mode: 'hosts', start: { mode: 'edit', name } })}
           />
         ) : (
-          <Board state={editing ? arranged! : state} editing={editing} found={found} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={(sections) => move({ sections })} />
+          <Board state={editing ? arranged! : state} editing={editing} found={found} integrations={integrations} onEdit={(service, section) => setForm({ mode: 'edit', service, section })} onReorder={(sections) => move({ sections })} roomRef={room} />
         )}
       </SearchQuery>
 
@@ -306,6 +337,7 @@ export function App() {
           onRestored={(s) => {
             // Another board: moves made on the old one mean nothing on it.
             setMoves(null);
+            setNotice(null);
             setEditing(false);
             setState(s);
           }}

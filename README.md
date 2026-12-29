@@ -94,6 +94,10 @@ click the board's name to rename it, add a service, or manage its hosts. **Done*
 moves and **Undo moves** puts them back; everything else is saved as you do it. A phone and an
 empty board have no edit mode, so Add service, Rename and Hosts are in the gear's menu there.
 
+**Optimize layout**, in edit mode under Categories, rearranges the cards and tiles to fit the window you are
+in on one screen, with as little blank space in the cards as it can. Every service stays in its section, and
+nothing is saved until **Done**.
+
 The **gear** has the theme, which addresses the tiles write out, and backup and restore. A
 restore shows what the file holds before it changes anything, and first copies the current
 `services.yaml` to `backups/` on the volume, keeping the last 10.
@@ -157,8 +161,8 @@ sections:
 | Key | |
 |---|---|
 | `name` | Needed |
-| `columns` | How many tiles across it would like to be, 1 to 4. The board may draw it wider or narrower to fit the window |
-| `lane` | Which column of the board it sits in, from 1. Dragging a section sets it on all of them; take it off all of them to have the columns worked out |
+| `columns` | How many tiles across it would like to be, 1 to 4. The board may draw it wider or narrower to fit the window. Optimize layout sets it |
+| `lane` | Which column of the board it sits in, from 1. Dragging a section, or Optimize layout, sets it on all of them; take it off all of them to have the columns worked out |
 | `services` | Its tiles, in order. A section with none isn't shown |
 
 **A service**

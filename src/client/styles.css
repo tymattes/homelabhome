@@ -263,6 +263,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 /* edit mode: a card moves by its header, dragged into a lane or into a gap to start one */
 .section { position: relative; }
 .section-head.editing { cursor: grab; }
+.section-head.editing h2 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .section-head .grip { display: flex; width: 14px; flex-shrink: 0; }
 .section.moving, .host-box.moving { opacity: 0.4; border-style: dashed; border-color: var(--primary-border); }
 /* where a dragged card will land: a bar in the gap above or below the card under it, or beside one that shares its row */

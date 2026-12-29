@@ -90,7 +90,7 @@ It is best opened by its IP all the same, so that it is there when the proxy isn
 ### On the page
 
 **Edit board** is where the board changes: drag tiles, sections and hosts, click a tile to change it,
-click the board's name to rename it, add a service, or manage its hosts. **Done** keeps the
+click the board's name to rename it or the pen on a section to rename that, add a service, or manage its hosts. **Done** keeps the
 moves and **Undo moves** puts them back; everything else is saved as you do it. A phone and an
 empty board have no edit mode, so Add service, Rename and Hosts are in the gear's menu there.
 

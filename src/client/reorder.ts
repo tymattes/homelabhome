@@ -155,6 +155,12 @@ export function rebase<T extends Placed>(moved: T[], base: T[], now: T[], hostNo
   return out.filter((s) => s.services.length || now.some((n) => n.name === s.name));
 }
 
+/** The board with one section called something else, so moves not saved yet follow a rename. */
+export const withSectionRenamed = (board: BoardView, from: string, to: string): BoardView => ({
+  ...board,
+  sections: board.sections.map((s) => (s.name === from ? { ...s, name: to } : s)),
+});
+
 /** What hosts in `base` are called `now`: one gone while another came with the same settings, or alone, was renamed. */
 function renamed(base: Host[], now: Host[]): (name: string) => string | undefined {
   const gone = base.filter((h) => !now.some((n) => n.name === h.name));

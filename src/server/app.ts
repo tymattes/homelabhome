@@ -218,6 +218,12 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     return c.json(state());
   });
 
+  // Named in the query, as a host is below.
+  app.put('/api/sections', jsonOnly, async (c) => {
+    store.renameSection(c.req.query('name') ?? '', (await jsonBody<{ name?: unknown }>(c)).name);
+    return c.json(state());
+  });
+
   // A host is named in the query, not the path: its name is whatever was typed, slashes and dots included.
   app.post('/api/hosts', jsonOnly, async (c) => {
     store.addHost(await jsonBody<HostInput>(c));

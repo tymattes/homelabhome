@@ -58,6 +58,17 @@ export function placeOf(svc: Placeable, hosts: Host[]): Place {
   return automaticPlace(svc, hosts);
 }
 
+/**
+ * What says whether an agent is up: its port, at its host's address or, for a box with none, that
+ * of the nearest host it is inside. Null with no port, or no address to find it at.
+ */
+export function agentAddress(also: AlsoOn, hosts: Host[]): string | null {
+  if (!also.port) return null;
+  const path = hostRows(hosts).find((r) => r.host.name === also.host)?.path ?? [];
+  const at = path.toReversed().map((name) => hostnameOf(hosts.find((h) => h.name === name)?.address)).find(Boolean);
+  return at ? `tcp://${at}:${also.port}` : null;
+}
+
 /** An agent tile's id. A service's own never has an @ in it. */
 const agentId = (of: string, host: string) => `${of}@${host}`;
 

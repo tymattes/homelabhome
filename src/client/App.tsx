@@ -1,7 +1,6 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
 import type { AppState, BoardView, ServiceView } from '../shared/types';
-import { machinesOf } from './agents';
 import { api } from './api';
 import { Board, statusOf } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
@@ -406,7 +405,6 @@ export function App() {
           section={form.mode === 'edit' ? form.section : undefined}
           sections={sections}
           hosts={hosts}
-          machines={form.mode === 'edit' ? machinesOf(form.service, state.live[form.service.id]) : []}
           integrations={integrations}
           status={form.mode === 'edit' ? statusOf(form.service, state.status) : 'checking'}
           onClose={close}

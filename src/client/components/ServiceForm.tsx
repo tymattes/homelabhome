@@ -4,7 +4,6 @@ import type { IntegrationDefinition, TestResult } from '../../shared/integration
 import { hostOf, liveAddress, savedAt } from '../../shared/reach';
 import type { AlsoOn, AppState, Host, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { api } from '../api';
-import type { Machine } from '../integrations';
 import { AlsoRunsOn } from './AlsoRunsOn';
 import { BoltIcon, CloseIcon } from './icons';
 import { LogoPicker } from './LogoPicker';
@@ -17,8 +16,6 @@ interface Props {
   section?: string;
   sections: string[];
   hosts?: Host[];
-  /** The machines the service's app says it knows, for matching to the hosts it also runs on. */
-  machines?: Machine[];
   integrations: IntegrationDefinition[];
   status: Status;
   onClose: () => void;
@@ -52,7 +49,7 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-export function ServiceForm({ service, section, sections, hosts = [], machines = [], integrations, status, onClose, onSaved }: Props) {
+export function ServiceForm({ service, section, sections, hosts = [], integrations, status, onClose, onSaved }: Props) {
   const isEdit = !!service;
   const [name, setName] = useState(service?.name ?? '');
   const [url, setUrl] = useState(service?.url ?? '');
@@ -387,7 +384,7 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
               )}
             </div>
 
-            {(hosts.length > 0 || also.length > 0) && <AlsoRunsOn also={also} onChange={setAlso} hosts={hosts} own={placeOf({ kind, url, direct, host }, hosts)} machines={machines} opens={!noPage} />}
+            {(hosts.length > 0 || also.length > 0) && <AlsoRunsOn also={also} onChange={setAlso} hosts={hosts} own={placeOf({ kind, url, direct, host }, hosts)} opens={!noPage} />}
 
             <fieldset className="kinds">
               <legend>What it is</legend>

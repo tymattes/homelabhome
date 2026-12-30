@@ -47,6 +47,14 @@ describe('checkAddress: any HTTP reply is up', () => {
     expect(await checkAddress(`http://127.0.0.1:${port}/`, 300)).toBe('down');
   });
 
+  it('a tcp address is up while its port accepts a connection, whatever speaks there', async () => {
+    const port = await listen(createNetServer((socket) => socket.destroy()));
+    expect(await checkAddress(`tcp://127.0.0.1:${port}`)).toBe('up');
+    servers.pop()!.close();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await checkAddress(`tcp://127.0.0.1:${port}`)).toBe('down');
+  });
+
   it('an unknown host is no reply', async () => {
     expect(await checkAddress('http://homelabhome-no-such-host.invalid/', 2000)).toBe('down');
   });

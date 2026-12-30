@@ -15,7 +15,7 @@ export const SERVICE_KINDS: readonly ServiceKind[] = ['tracked', 'shut-down', 'e
 
 /**
  * What a tile shows: an address check's result for a tracked service, or the service's kind.
- * `unchecked` is only an agent's (AlsoOn), when nothing can say whether it is up.
+ * `unchecked` is only an agent's (AlsoOn), when it has no port to check.
  */
 export type Status = 'up' | 'down' | 'checking' | 'shut-down' | 'external' | 'unchecked';
 
@@ -44,8 +44,8 @@ export interface AlsoOn {
   host: string;
   /** What runs there, in a word or two. Unset, the tile says "agent". */
   as?: string;
-  /** What the app itself calls that machine, when that isn't the host's name or address. */
-  machine?: string;
+  /** The port it listens on there. It is up while that accepts a connection; unset, it isn't checked. */
+  port?: number;
   /** Its tile's place on that host, as a service's `hostOrder`. */
   hostOrder?: number;
 }
@@ -155,7 +155,7 @@ export interface BoardView {
 /** Everything the page draws, pushed over /api/events. */
 export interface AppState {
   board: BoardView;
-  /** Address check results, keyed by address. An address not in here has not been checked yet. */
+  /** Address check results, keyed by address (an agent's is `tcp://host:port`, hosts.ts). An address not in here has not been checked yet. */
   status: Record<string, CheckResult>;
   /** Live data fetched by integration modules, keyed by service id. */
   live: Record<string, LiveData>;

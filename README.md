@@ -231,20 +231,21 @@ the service its other hosts under **Also runs on** in its form, or as `also:`
         also:
           - host: Docker Pi
             as: agent
-            machine: pi4
+            port: 7007
 ```
 
 | Key | |
 |---|---|
 | `host` | Needed: a host's name |
 | `as` | What runs there, on the tile under the name. Left out, it says "agent" |
-| `machine` | What the app calls that machine, when that isn't the host's name or address |
+| `port` | The TCP port it listens on there, which says whether it is up. Left out, it says "not checked" |
 | `hostOrder` | Its place on that host's card. Dragging it there sets it |
 
 These tiles are in the Hosts view only: a small one on each of those hosts, which opens the app.
-Categories still has one. The tile is up or "no reply" by what the app's [live data](docs/live-tiles.md)
-says of that machine, which Dozzle's and Portainer's do; otherwise it says "not checked". Two separate
-installs, such as two Pi-holes, are two services.
+Categories still has one. The tile is up while that port accepts a connection at the host's address
+(or, for a box with none, at that of the host it is inside), so the agent has to publish it on the network.
+Nothing is sent to it, and an open port doesn't prove the app can use the agent. Dozzle's agent is on 7007
+and Portainer's on 9001. Two separate installs, such as two Pi-holes, are two services.
 
 ### A service with no page
 

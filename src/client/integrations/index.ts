@@ -10,7 +10,7 @@ import { unifiView } from './unifi';
 import { uptimeKumaView } from './uptime-kuma';
 import type { LiveView } from './types';
 
-export type { LiveView, LiveViewProps, Machine } from './types';
+export type { LiveView, LiveViewProps } from './types';
 
 // The drawing half of each integration module, keyed by the module's id (the server
 // half is listed in src/server/integrations/index.ts). How to add one:

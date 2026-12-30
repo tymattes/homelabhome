@@ -1,7 +1,7 @@
 import type { IntegrationDefinition } from '../../shared/integration';
 import { reachOf, shownAddresses } from '../../shared/reach';
 import type { AppState, ServiceView } from '../../shared/types';
-import { AGENT, agentStatus, machinesOf } from '../agents';
+import { AGENT, agentStatus } from '../agents';
 import { spanOf } from '../span';
 import { NO_PAGE, Tile, type TileProps } from './Tile';
 
@@ -20,11 +20,10 @@ export function ServiceTile({ svc, state, integrations, narrow, columns, ...edit
   const reach = reachOf(svc, state.status);
   const noPage = svc.page === false;
   const url = noPage ? undefined : reach.href;
-  // An agent has no page or address of its own: its tile opens the service, and is always plain.
+  // An agent has no page of its own: its tile opens the service, and is always plain.
   if (svc.agent) {
     const { agent } = svc;
-    const of = state.board.sections.flatMap((s) => s.services).find((s) => s.id === agent.of);
-    const status = agentStatus(agent, machinesOf(of, state.live[agent.of]), state.board.hosts ?? []);
+    const status = agentStatus(agent, state.board.hosts ?? [], state.status);
     return <Tile name={svc.name} note={agent.as ?? AGENT} url={url} logo={svc.resolvedLogo} status={status} {...edit} />;
   }
   // A tile dragged into a card one tile across is drawn that wide until it is dropped.

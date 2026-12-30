@@ -7,14 +7,18 @@ import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { agentStatus, machinesOf } from '../src/client/agents';
+import { agentStatus } from '../src/client/agents';
 import { ServiceTile } from '../src/client/components/ServiceTile';
 import { rebaseBoard, savedMoves } from '../src/client/reorder';
 import { searchBoard } from '../src/client/search';
+import { createApp } from '../src/server/app';
 import { makeBackup, planRestore } from '../src/server/backup';
+import { LiveRunner } from '../src/server/live';
+import { LogoResolver } from '../src/server/logos';
+import { StatusMonitor } from '../src/server/status';
 import { boardDoc, parseBoard, Store } from '../src/server/store';
-import { dropTile, groupByHost, type HostGroup, type TileDrop } from '../src/shared/hosts';
-import type { AppState, BoardView, Host, LiveData, ServiceInput, ServiceView } from '../src/shared/types';
+import { agentAddress, dropTile, groupByHost, type HostGroup, type TileDrop } from '../src/shared/hosts';
+import type { AppState, BoardView, Host, ServiceInput, ServiceView } from '../src/shared/types';
 
 const YAML = `name: Test
 hosts:
@@ -27,7 +31,7 @@ sections:
       - name: Dozzle
         url: http://192.0.2.10:8080
         also:
-          - { host: Docker Pi, as: log agent, machine: pi4 }
+          - { host: Docker Pi, as: log agent, port: 7007 }
           - Spare
       - { name: Pi-hole, url: "http://192.0.2.11" }
 `;
@@ -47,7 +51,7 @@ const input = (over: Partial<ServiceInput> = {}): ServiceInput => ({ name: 'Dozz
 describe('also: in services.yaml', () => {
   it('reads an entry or just a name, once each, and writes them back', () => {
     const b = parseBoard(YAML);
-    const also = [{ host: 'Docker Pi', as: 'log agent', machine: 'pi4' }, { host: 'Spare' }];
+    const also = [{ host: 'Docker Pi', as: 'log agent', port: 7007 }, { host: 'Spare' }];
     expect(b.sections[0].services[0].also).toEqual(also);
     expect(boardDoc(b).sections[0].services[0]).toMatchObject({ also });
     const odd = parseBoard(YAML.replace('- Spare', '- Docker Pi\n          - { as: nowhere }\n          - 7'));
@@ -79,7 +83,7 @@ describe('also: in services.yaml', () => {
   it('follows a renamed host, and goes with a removed one', () => {
     const { s } = store();
     s.updateHost('Docker Pi', { name: 'Pi 4', address: '192.0.2.11' });
-    expect(s.board.sections[0].services[0].also![0]).toEqual({ host: 'Pi 4', as: 'log agent', machine: 'pi4' });
+    expect(s.board.sections[0].services[0].also![0]).toEqual({ host: 'Pi 4', as: 'log agent', port: 7007 });
     s.removeHost('Pi 4');
     expect(s.board.sections[0].services[0].also).toEqual([{ host: 'Spare' }]);
   });
@@ -115,7 +119,7 @@ describe('its tiles in the Hosts view', () => {
     const { s: t } = store(YAML.replace('          - Spare\n', ''));
     const was = t.board as unknown as BoardView;
     t.layout(savedMoves(was, drop(was, 'dozzle@Docker Pi', on('Spare')))!);
-    expect(t.board.sections[0].services[0]).toMatchObject({ also: [{ host: 'Spare', as: 'log agent', machine: 'pi4' }] });
+    expect(t.board.sections[0].services[0]).toMatchObject({ also: [{ host: 'Spare', as: 'log agent', port: 7007 }] });
     expect(t.board.sections[0].services[0].host).toBeUndefined();
   });
 
@@ -135,33 +139,49 @@ describe('its tiles in the Hosts view', () => {
 });
 
 describe('whether an agent is up', () => {
-  const HOSTS: Host[] = [{ name: 'Docker Pi', address: '192.0.2.11' }];
-  const live = (data: unknown): LiveData => ({ ok: true, data, at: '' });
-  const dozzle = { integration: { type: 'dozzle', fields: {}, saved: [] } };
+  const HOSTS: Host[] = [{ name: 'NAS', address: '192.0.2.10' }, { name: 'Apps', in: 'NAS' }, { name: 'Portainer', in: 'Apps' }, { name: 'Bare' }, { name: 'Six', address: '2001:db8::1' }];
+  const at = 'tcp://192.0.2.10:7007';
 
-  it('is what its app says, by the host’s name, its address, or the name picked', () => {
-    expect(agentStatus({ host: 'Docker Pi' }, [{ name: 'docker-pi', up: true }], HOSTS)).toBe('up');
-    expect(agentStatus({ host: 'Docker Pi' }, [{ name: '192.0.2.11', up: false }], HOSTS)).toBe('down');
-    expect(agentStatus({ host: 'Docker Pi', machine: 'pi4' }, [{ name: 'docker-pi', up: true }, { name: 'pi4', up: false }], HOSTS)).toBe('down');
+  it('is its port, at its host or the nearest one above with an address', () => {
+    expect(agentAddress({ host: 'NAS', port: 7007 }, HOSTS)).toBe(at);
+    expect(agentAddress({ host: 'Portainer', port: 7007 }, HOSTS)).toBe(at);
+    expect(agentAddress({ host: 'Six', port: 7007 }, HOSTS)).toBe('tcp://[2001:db8::1]:7007');
+    for (const none of [{ host: 'NAS' }, { host: 'Bare', port: 7007 }, { host: 'Gone', port: 7007 }]) expect(agentAddress(none, HOSTS)).toBeNull();
   });
 
-  it('is never guessed', () => {
-    expect(agentStatus({ host: 'Docker Pi' }, [{ name: 'other', up: true }], HOSTS)).toBe('unchecked');
-    expect(agentStatus({ host: 'Docker Pi', machine: 'gone' }, [{ name: 'docker-pi', up: true }], HOSTS)).toBe('unchecked');
-    expect(machinesOf(dozzle, { ok: false, error: 'no', at: '' })).toEqual([]);
-    expect(machinesOf({ integration: undefined }, live({ machines: [{ name: 'a', up: true }] }))).toEqual([]);
+  it('is what the check said, and "not checked" with nothing to check', () => {
+    const also = { host: 'NAS', port: 7007 };
+    expect(agentStatus(also, HOSTS, {})).toBe('checking');
+    expect(agentStatus(also, HOSTS, { [at]: 'up' })).toBe('up');
+    expect(agentStatus(also, HOSTS, { [at]: 'down' })).toBe('down');
+    expect(agentStatus({ host: 'NAS' }, HOSTS, { [at]: 'up' })).toBe('unchecked');
   });
 
-  it('comes from Dozzle’s machines and Portainer’s environments', () => {
-    expect(machinesOf(dozzle, live({ machines: [{ name: 'a', up: true }] }))).toEqual([{ name: 'a', up: true }]);
-    expect(machinesOf({ integration: { type: 'portainer', fields: {}, saved: [] } }, live({ environments: [{ name: 'b', reachable: false }] }))).toEqual([{ name: 'b', up: false }]);
+  it('is asked of the server, for an external service too', () => {
+    const { s } = store(YAML.replace('url: http://192.0.2.10:8080', 'url: https://example.com\n        kind: external'));
+    const monitor = new StatusMonitor();
+    let asked: string[] = [];
+    monitor.setUrls = (urls) => void (asked = [...urls]);
+    const logos = new LogoResolver(mkdtempSync(join(tmpdir(), 'hlh-also-')));
+    logos.resolve = async () => ({ src: null, source: 'monogram' });
+    createApp({ store: s, monitor, logos, live: new LiveRunner([]), modules: [] });
+    expect(asked).toEqual(['http://192.0.2.11', 'tcp://192.0.2.11:7007']);
+    s.updateHost('Docker Pi', { name: 'Docker Pi', address: '192.0.2.20' });
+    expect(asked).toContain('tcp://192.0.2.20:7007');
+  });
+
+  it('takes a port as a number or text, and refuses one that is not', () => {
+    const port = (p: string) => parseBoard(YAML.replace('port: 7007', `port: ${p}`)).sections[0].services[0].also![0].port;
+    expect(port('"7007"')).toBe(7007);
+    for (const bad of ['0', '70000', 'web', '1.5']) expect(port(bad)).toBeUndefined();
+    const { s } = store();
+    expect(() => s.update('dozzle', input({ also: [{ host: 'Spare', port: 70000 }] }))).toThrow('from 1 to 65535');
   });
 
   it('is on its tile, which opens the service', () => {
     const board = viewOf();
     for (const s of services(board)) s.resolvedLogo = { src: null, source: 'monogram' };
-    services(board)[0].integration = dozzle.integration;
-    const state: AppState = { board, status: {}, live: { dozzle: live({ machines: [{ name: 'pi4', up: false }] }) } };
+    const state: AppState = { board, status: { 'tcp://192.0.2.11:7007': 'down' }, live: {} };
     const draw = (host: string) => renderToStaticMarkup(createElement(ServiceTile, { svc: tilesOn(board, host).find((s) => s.agent)!, state, integrations: [], narrow: false, columns: 2 }));
     const down = draw('Docker Pi');
     expect(down).toContain('aria-label="Open Dozzle, log agent, no reply"');

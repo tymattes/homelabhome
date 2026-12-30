@@ -104,6 +104,12 @@ function hostsOf(raw: unknown): Host[] {
 /** `page: false`, or the `no` a hand edit may say it with, which YAML reads as text. */
 const hasNoPage = (v: unknown): boolean => v === false || (typeof v === 'string' && /^(no|false)$/i.test(v.trim()));
 
+/** A port as the file or the form has it; null when it isn't one. */
+function portOf(v: unknown): number | null {
+  const n = typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : v;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 65535 ? n : null;
+}
+
 const isOrder = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
 /** The other hosts a service has a part on, each once. An entry may be just the host's name. */
@@ -114,8 +120,8 @@ function alsoOf(raw: unknown): AlsoOn[] {
     const host = str(r.host);
     if (!host || also.some((a) => a.host === host)) continue;
     const as = str(r.as);
-    const machine = str(r.machine);
-    also.push({ host, ...(as ? { as } : {}), ...(machine ? { machine } : {}), ...(isOrder(r.hostOrder) ? { hostOrder: r.hostOrder } : {}) });
+    const port = portOf(r.port);
+    also.push({ host, ...(as ? { as } : {}), ...(port ? { port } : {}), ...(isOrder(r.hostOrder) ? { hostOrder: r.hostOrder } : {}) });
   }
   return also;
 }
@@ -432,6 +438,9 @@ export class Store extends EventEmitter {
 
   /** The other hosts as the page sent them. One a hand edit left naming no host may stay. */
   private checkAlso(raw: unknown, prev: AlsoOn[] = []): AlsoOn[] {
+    for (const a of Array.isArray(raw) ? raw : []) {
+      if (a?.port != null && !portOf(a.port)) throw new BoardError('A port is a number from 1 to 65535.');
+    }
     const also = alsoOf(raw);
     for (const a of also) {
       if (!prev.some((p) => p.host === a.host) && !this.board.hosts?.some((h) => h.name === a.host)) throw new BoardError(`There is no host called "${a.host}" any more.`);

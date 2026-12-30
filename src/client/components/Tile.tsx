@@ -73,7 +73,7 @@ export function StatusMark({ status, viaDirect }: { status: Status; viaDirect?: 
   if (status === 'down') return <span className="no-reply">no reply</span>;
   if (status === 'unchecked')
     return (
-      <span className="kind-pill unchecked" title="Nothing here can say whether it is up">
+      <span className="kind-pill unchecked" title="It needs a port under Also runs on, and its host an address">
         not checked
       </span>
     );

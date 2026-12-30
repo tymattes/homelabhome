@@ -290,10 +290,11 @@ it run on", which is the question when a machine is down.
   - *One tile in Categories*, as there is one app to open. Here each other host gets a plain 1×1
     tile, with what runs there under the name ("agent" unless said). It opens the app, as an
     agent has no page.
-  - *Its status is what the app says*, never a guess and never a request of ours: most agents
-    speak nothing a browser would. A view that knows its app's machines lists them (`machines`),
-    and one is matched to the host by name, then address, or by the name picked in the form.
-    Anything else is "not checked", in words, as an empty corner would look like an oversight.
+  - *Its status is its port*: up while it accepts a connection, at the host's address or the
+    nearest one above it. Most agents speak nothing a browser would, so nothing is sent. It works for
+    any app, with nothing to write for each. An open port isn't proof that the app can use the agent;
+    where the app knows, its own tile says so (Dozzle's turns orange). With no port it is
+    "not checked", in words, as an empty corner would look like an oversight.
   - *Edit mode* moves the tile by itself, and leaves the service where it is. It can't join another part of
     the same app on a host. Its pen opens the service's form, where **Also runs on** is.
   - *Separate installs stay separate services*: two Pi-holes have two pages and two addresses.

@@ -5,6 +5,10 @@ import { HostIcon, SectionsIcon } from './icons';
 export function ViewSwitch({ view, onChange }: { view: View; onChange: (v: View) => void }) {
   return (
     <div className="switch" role="group" aria-label="View">
+      {/* The group's own name says this to a screen reader. */}
+      <span className="switch-label" aria-hidden="true">
+        View
+      </span>
       <button type="button" title={VIEW_NOTE.categories} aria-pressed={view === 'categories'} onClick={() => onChange('categories')}>
         <SectionsIcon />
         Apps

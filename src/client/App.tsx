@@ -181,6 +181,9 @@ export function App() {
   const rename = () => setForm({ mode: 'rename' });
   const manageHosts = () => setForm({ mode: 'hosts', start: { mode: 'list' } });
 
+  // Services, not the tiles their agents have in the Hosts view.
+  const foundCount = found ? state.board.sections.reduce((n, s) => n + s.services.filter((v) => found.has(v.id)).length, 0) : total;
+
   const viewSwitch = (
     <ViewSwitch
       view={view}
@@ -192,7 +195,7 @@ export function App() {
     />
   );
 
-  const search = !empty && !editing && <SearchField query={query} onChange={setQuery} found={found?.size ?? total} total={total} narrow={narrow} />;
+  const search = !empty && !editing && <SearchField query={query} onChange={setQuery} found={foundCount} total={total} narrow={narrow} />;
 
   return (
     <>

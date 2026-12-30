@@ -54,6 +54,14 @@ A tile for every service, live data on the few that earn it, in one Docker conta
     or a 404 shows as up. A rule people can predict is worth that.
   - *What reads the app itself goes to the IP.* Live data and app detection use whichever
     address is an IP, then the secondary, as a name may lead only to the proxy.
+- **A service can have no page to open** (2026-12-29): a reverse proxy, say. It is **No page to
+  open** in the form and `page: false` in `services.yaml`. It is still a service with an address
+  that is checked, so it has a tile in both views: when it stops, what is behind it does too, and
+  no other tile says so. Its tile isn't a link, says "no page" under the name, and has no hover.
+  It never writes its addresses out or says "2nd address", as both are about what a click opens.
+  Its agents' tiles open nothing either. It doesn't depend on the kind.
+- **An option that adds or changes a tile says which view it is in, first and in bold**: *No page to
+  open* is both, *Also runs on* is Hosts only.
 - **The file says what the page says** (2026-12-22): `secondary:`, `kind: stopped`, and
   `addresses: main` or `secondary`. They were `direct:`, `shut-down`, `name` and `direct`, which
   are still read, and written as the new ones on the next save. The code keeps the older names
@@ -86,7 +94,7 @@ A tile for every service, live data on the few that earn it, in one Docker conta
 - **Sections are cards**, laid out in columns: Network and Home Automation
   side by side over Hosting / NAS, with Tools beside them. They are data: a service
   picks its section, and a new section name makes a new card.
-- **Add and edit are one small form**: name, address, secondary address, logo, section, and what it is
+- **Add and edit are one small form**: name, address, secondary address, whether it has a page, logo, section, and what it is
   (tracked, stopped or external). Edit board turns each tile into a handle you drag to reorder and
   click to edit, at the size it has on the board, so a live tile is as wide there as when it
   shows data. A tile dropped on another's left half lands before it, on its right half after
@@ -271,12 +279,25 @@ it run on", which is the question when a machine is down.
   its address would return it to the same host, the row says "Its address puts it back
   here" instead of the tick seeming to fail.
 - **Renaming a host carries the services and boxes that name it. Removing one** puts its
-  services back on Automatic and moves its boxes up a level.
+  services back on Automatic, takes off the agents on it and moves its boxes up a level.
 - **A hand edit can't break the board.** An unknown `host:` or `in:` is ignored but kept in
   the file, a repeated name counts once, and a loop of `in:` is cut at the first host in
   the list.
 - **Runs on is hidden until there is a host**, so a board without them keeps the shorter form. The
   Hosts view then says "No hosts yet" and offers to add one.
+- **An app can also run on other hosts** (2026-12-29): an agent on a Pi that reports to a page on the
+  NAS. It is still one service with one `host:`, and `also:` lists the others.
+  - *One tile in Categories*, as there is one app to open. Here each other host gets a plain 1×1
+    tile, with what runs there under the name ("agent" unless said). It opens the app, as an
+    agent has no page.
+  - *Its status is its port*: up while it accepts a connection, at the host's address or the
+    nearest one above it. Most agents speak nothing a browser would, so nothing is sent. It works for
+    any app, with nothing to write for each. An open port isn't proof that the app can use the agent;
+    where the app knows, its own tile says so (Dozzle's turns orange). With no port it is
+    "not checked", in words, as an empty corner would look like an oversight.
+  - *Edit mode* moves the tile by itself, and leaves the service where it is. It can't join another part of
+    the same app on a host. Its pen opens the service's form, where **Also runs on** is.
+  - *Separate installs stay separate services*: two Pi-holes have two pages and two addresses.
 - **Left out on purpose:** lines between hosts, network discovery, services without an
   address, and dragging a box into another host.
 
@@ -285,7 +306,7 @@ it run on", which is the question when a machine is down.
 Built 2026-12-21. It filters the board in place, rather than opening a list of results.
 
 - **Every word typed must be somewhere in what the board knows of a service**: its name,
-  its section, its address and secondary address, or the host it runs on (name, address and
+  its section, its address and secondary address, "no page" if it has none, or a host it runs on or also runs on (name, address and
   detail) and whatever that host is inside. So an IP, a port, a machine or a name all
   work, and `nas media` narrows one by the other. Schemes are not searched, since "http"
   would match everything. What matched is marked where the board shows it.

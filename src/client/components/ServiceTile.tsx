@@ -1,8 +1,9 @@
 import type { IntegrationDefinition } from '../../shared/integration';
 import { reachOf, shownAddresses } from '../../shared/reach';
 import type { AppState, ServiceView } from '../../shared/types';
+import { AGENT, agentStatus } from '../agents';
 import { spanOf } from '../span';
-import { Tile, type TileProps } from './Tile';
+import { NO_PAGE, Tile, type TileProps } from './Tile';
 
 interface Props extends Pick<TileProps, 'editing' | 'mark' | 'dragging' | 'onEdit' | 'onDragStart' | 'onDragEnd' | 'onDragOver'> {
   svc: ServiceView;
@@ -17,18 +18,28 @@ interface Props extends Pick<TileProps, 'editing' | 'mark' | 'dragging' | 'onEdi
 export function ServiceTile({ svc, state, integrations, narrow, columns, ...edit }: Props) {
   const integ = svc.integration?.type;
   const reach = reachOf(svc, state.status);
+  const noPage = svc.page === false;
+  const url = noPage ? undefined : reach.href;
+  // An agent has no page of its own: its tile opens the service, and is always plain.
+  if (svc.agent) {
+    const { agent } = svc;
+    const status = agentStatus(agent, state.board.hosts ?? [], state.status);
+    return <Tile name={svc.name} note={agent.as ?? AGENT} url={url} logo={svc.resolvedLogo} status={status} {...edit} />;
+  }
   // A tile dragged into a card one tile across is drawn that wide until it is dropped.
   const span = spanOf(svc, integrations);
   return (
     <Tile
       serviceId={svc.id}
       name={svc.name}
-      url={reach.href}
+      note={noPage ? NO_PAGE : undefined}
+      url={url}
       logo={svc.resolvedLogo}
       status={reach.status}
-      viaDirect={reach.viaDirect}
-      // A phone's tiles are too small to write an address on.
-      addresses={narrow ? undefined : shownAddresses(svc, state.board.addresses)}
+      // Which address answers is about what a click opens.
+      viaDirect={reach.viaDirect && !noPage}
+      // A phone's tiles are too small to write an address on, and one with no page has none to open.
+      addresses={narrow || noPage ? undefined : shownAddresses(svc, state.board.addresses)}
       integration={integ}
       live={state.live[svc.id]}
       liveSize={integrations.find((m) => m.id === integ)?.tile.size}

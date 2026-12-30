@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEven
 import { arrangedCards, dropTile, groupByHost, moveHost, orderMachines, placeName, type HostDrop, type HostGroup, type TileDrop } from '../../shared/hosts';
 import type { IntegrationDefinition } from '../../shared/integration';
 import type { AppState, BoardView, Host, ServiceView } from '../../shared/types';
+import { AGENT } from '../agents';
 import { fitHosts, HOST_HEADER, SUB_LINE, type HostSize, type PlacedHost } from '../hostLayout';
 import { NARROW_COLUMNS, narrowTile, TILE, TILE_GAP } from '../layout';
 import { arrange, type Drop } from '../reorder';
@@ -45,7 +46,14 @@ export function HostsBoard({ state, editing, found, integrations, onEdit, onEdit
   }, [roomRef, width, height]);
 
   const { groups, runs } = useMemo(() => arrangedCards(groupByHost(board.hosts ?? [], board.sections.flatMap((s) => s.services)), board.hostColumns), [board]);
-  const sectionOf = useMemo(() => new Map(board.sections.flatMap((s) => s.services.map((v) => [v.id, s.name] as const))), [board]);
+  /** Opens a tile's service, which for an agent's tile is the one it is of. */
+  const edit = (tileOf: ServiceView) => {
+    const id = tileOf.agent?.of ?? tileOf.id;
+    for (const s of board.sections) {
+      const svc = s.services.find((v) => v.id === id);
+      if (svc) return onEdit(svc, s.name);
+    }
+  };
   // Planned from the sizes as text, so a push that only changes a status doesn't plan again.
   const sizes = JSON.stringify([groups.map((g) => sizeOf(g, integrations)), runs]);
   const { lanes, tile } = useMemo(
@@ -191,10 +199,10 @@ export function HostsBoard({ state, editing, found, integrations, onEdit, onEdit
             editing={editing}
             dragging={!!dragged && 'tile' in dragged && dragged.tile === svc.id}
             mark={tileDrop?.target === svc.id ? (tileDrop.after ? 'after' : 'before') : undefined}
-            onDragStart={(e) => start(e, { tile: svc.id }, svc.name)}
+            onDragStart={(e) => start(e, { tile: svc.id }, svc.agent ? `${svc.name}, ${svc.agent.as ?? AGENT},` : svc.name)}
             onDragEnd={end}
             onDragOver={(e) => overTile(e, g, svc.id)}
-            onEdit={() => onEdit(svc, sectionOf.get(svc.id)!)}
+            onEdit={() => edit(svc)}
           />
         ))}
       </div>

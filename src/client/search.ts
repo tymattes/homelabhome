@@ -1,7 +1,9 @@
 // Searching the board: which services a query leaves on it, in either view.
 
-import { hostRows, placeName, placeOf } from '../shared/hosts';
-import type { BoardView } from '../shared/types';
+import { hostRows, placeName, placeOf, withAgents } from '../shared/hosts';
+import { AGENT } from './agents';
+import { NO_PAGE } from './components/Tile';
+import type { BoardView, ServiceView } from '../shared/types';
 
 /** An address as it is searched: without its scheme, which nearly every service shares, or a closing slash. */
 const bare = (address: string) => address.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/\/+$/, '');
@@ -15,6 +17,8 @@ export function wordsOf(query: string): string[] {
  * The ids of the services that match, or null when there is nothing to search for. Every
  * word has to be somewhere in what the board knows of a service: its name, its section, its
  * addresses, or the host it runs on (name, address, detail) and whatever that host is inside.
+ * A host it also runs on counts too. The agent's tile there is in the set by its own id, when
+ * what is known of that tile matches; its service then always is as well.
  */
 export function searchBoard(board: BoardView, query: string): Set<string> | null {
   const words = wordsOf(query);
@@ -34,12 +38,20 @@ export function searchBoard(board: BoardView, query: string): Set<string> | null
   const found = new Set<string>();
   for (const section of board.sections)
     for (const svc of section.services) {
-      const place = placeOf(svc, hosts);
-      // With no hosts there is no Hosts view to say Unplaced in.
-      const on = place.at === 'host' ? textOfHost.get(place.name)! : hosts.length ? [placeName(place)] : [];
-      // A line break between parts, so that no word matches across two of them.
-      const text = [svc.name, section.name, bare(svc.url), svc.direct && bare(svc.direct), ...on].filter(Boolean).join('\n').toLowerCase();
-      if (words.every((w) => text.includes(w))) found.add(svc.id);
+      const agents = withAgents([svc], hosts).slice(1);
+      const textOf = (v: ServiceView) => {
+        const place = placeOf(v, hosts);
+        // With no hosts there is no Hosts view to say Unplaced in.
+        const on = place.at === 'host' ? textOfHost.get(place.name)! : hosts.length ? [placeName(place)] : [];
+        return [...on, v.agent && (v.agent.as ?? AGENT)];
+      };
+      const matches = (...on: (string | undefined)[]) => {
+        // A line break between parts, so that no word matches across two of them.
+        const text = [svc.name, section.name, bare(svc.url), svc.direct && bare(svc.direct), svc.page === false && NO_PAGE, ...on].filter(Boolean).join('\n').toLowerCase();
+        return words.every((w) => text.includes(w));
+      };
+      if (matches(...textOf(svc), ...agents.flatMap(textOf))) found.add(svc.id);
+      for (const a of agents) if (matches(...textOf(a))) found.add(a.id);
     }
   return found;
 }

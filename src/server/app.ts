@@ -13,6 +13,7 @@ import type { IntegrationModule } from './integrations/types.js';
 import { definitionOf, IntegrationError } from './integrations/types.js';
 import { contextFor, LiveRunner } from './live.js';
 import { fetchImage, LogoResolver } from './logos.js';
+import { agentAddress } from '../shared/hosts.js';
 import { StatusMonitor } from './status.js';
 import { addressesOf, BoardError, normaliseUrl, Store } from './store.js';
 
@@ -82,7 +83,10 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
   const onBoard = (board: Board) => {
     const services = board.sections.flatMap((s) => s.services);
     // Only tracked services are requested; shut-down and external ones never are.
-    monitor.setUrls(services.filter((s) => s.kind === 'tracked').flatMap((s) => (s.direct ? [s.url, s.direct] : [s.url])));
+    const own = services.filter((s) => s.kind === 'tracked').flatMap((s) => (s.direct ? [s.url, s.direct] : [s.url]));
+    // An agent with a port is checked whatever the service is: a cloud app's agent runs here.
+    const agents = services.flatMap((s) => s.also ?? []).flatMap((a) => agentAddress(a, board.hosts ?? []) ?? []);
+    monitor.setUrls([...own, ...agents]);
     live.sync(board);
     detector.sync(board);
     // Logos are found when a service arrives, by the form or by hand, and cached.

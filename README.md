@@ -174,10 +174,12 @@ sections:
 | `secondary` | Another way to reach the same app, such as its IP and port ([below](#two-addresses)) |
 | `kind` | `tracked`, the default, is checked. `stopped` is on your network but off on purpose. `external` is off your network. Neither of those is checked |
 | `check` | `check: false` is written beside `stopped` and `external` for older versions. On its own it means `external` |
+| `page` | `false` for one with no page to open ([below](#a-service-with-no-page)) |
 | `icon` | A [dashboard-icons](https://dashboardicons.com) name, when the logo found is the wrong one |
 | `logo` | An uploaded image. The form sets it |
 | `host` | The host it runs on, by name. Left out, it is placed by its address. Dragging its tile to another host in the Hosts view sets it |
 | `hostOrder` | Its place on its host's card, from 1. Dragging it in the Hosts view, or Optimize layout there, sets it. Left out, it goes after those with one |
+| `also` | Other hosts it has a part on, such as an agent ([below](#an-app-on-more-than-one-host)) |
 | `integration` | [Live data](docs/live-tiles.md), below |
 
 **`integration:`** has a `type` and that app's key, if it needs one. The form fills it in, and
@@ -217,6 +219,49 @@ The first of these that fits:
 Names are never looked up: behind a reverse proxy they would all lead to the proxy. So a
 service opened by a proxied name needs its IP as `secondary:`, or a `host:`. Hosts with nothing
 on them aren't drawn. A `host:` or `in:` that names no host is ignored and kept in the file.
+
+### An app on more than one host
+
+Some apps have a page on one machine and an agent on others: Dozzle, Portainer, Tailscale. Give
+the service its other hosts under **Also runs on** in its form, or as `also:`
+
+```yaml
+      - name: Dozzle
+        url: http://192.0.2.10:8080
+        also:
+          - host: Docker Pi
+            as: agent
+            port: 7007
+```
+
+| Key | |
+|---|---|
+| `host` | Needed: a host's name |
+| `as` | What runs there, on the tile under the name. Left out, it says "agent" |
+| `port` | The TCP port it listens on there, which says whether it is up. Left out, it says "not checked" |
+| `hostOrder` | Its place on that host's card. Dragging it there sets it |
+
+These tiles are in the Hosts view only: a small one on each of those hosts, which opens the app.
+Categories still has one. The tile is up while that port accepts a connection at the host's address
+(or, for a box with none, at that of the host it is inside), so the agent has to publish it on the network.
+Nothing is sent to it, and an open port doesn't prove the app can use the agent. Dozzle's agent is on 7007
+and Portainer's on 9001. Two separate installs, such as two Pi-holes, are two services.
+
+### A service with no page
+
+Something that works in the background, such as Caddy, can have a tile too. Tick **No page to
+open** in its form, or add `page: false`
+
+```yaml
+      - name: Caddy
+        url: http://192.0.2.11
+        page: false
+```
+
+Its tile is in both Categories and Hosts, says "no page" and isn't a link. The address is still needed and is
+checked like any other, so it has to answer HTTP: any reply counts, a redirect or a 404 included.
+For a reverse proxy, its IP on port 80 is the surest, as HTTPS on a bare IP often fails. Something
+that doesn't speak HTTP, such as a database or an MQTT broker, would always say "no reply".
 
 ### Start with your own board
 

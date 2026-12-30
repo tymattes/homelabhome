@@ -1,17 +1,34 @@
 import { EventEmitter } from 'node:events';
+import { connect } from 'node:net';
 import { Agent, request } from 'undici';
 import type { CheckResult } from '../shared/types.js';
 
 /** Accepts self-signed certificates: plenty of homelab apps serve one. */
 export const insecureAgent = new Agent({ connect: { rejectUnauthorized: false } });
 
+/** Whether a port accepts a connection. Nothing is sent: what listens there may speak anything. */
+function checkPort(address: string, timeoutMs: number): Promise<CheckResult> {
+  return new Promise((resolve) => {
+    const { hostname, port } = new URL(address);
+    const socket = connect({ host: hostname.replace(/^\[|\]$/g, ''), port: Number(port) });
+    const done = (result: CheckResult) => {
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(result);
+    };
+    const timer = setTimeout(() => done('down'), timeoutMs);
+    socket.once('connect', () => done('up')).once('error', () => done('down'));
+  });
+}
+
 /**
- * One request to the address. Any HTTP reply counts as up, 401 and 500 included, and
+ * One request to the address, or for an agent's `tcp://host:port`, one connection. Any HTTP reply counts as up, 401 and 500 included, and
  * redirects are not followed (a redirect is a reply). A timeout, a refused connection
  * or an unknown host is "no reply". A 502, 503 or 504 is told apart, as it is what a proxy
  * answers for an app it can't reach; shared/reach.ts says when that matters.
  */
 export async function checkAddress(url: string, timeoutMs = 10_000): Promise<CheckResult> {
+  if (url.startsWith('tcp://')) return checkPort(url, timeoutMs);
   try {
     const res = await request(url, {
       method: 'GET',

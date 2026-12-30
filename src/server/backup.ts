@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Board, BoardCounts, RestoreSummary } from '../shared/types.js';
 import { uploadName, type LogoResolver } from './logos.js';
-import { boardDoc, BoardError, parseBoard, type Store } from './store.js';
+import { boardDoc, BoardError, parseBoard, type Store, hasNoPage } from './store.js';
 
 export const BACKUP_FORMAT = 'homelabhome-backup';
 /**
@@ -100,7 +100,7 @@ export function planRestore(body: string, current: Board, logosDir: string): Res
     for (const raw of Array.isArray(rs.services) ? rs.services : []) {
       if (!isObject(raw)) problems.push(`Something in ${section} isn't a service.`);
       else if (!text(raw.name)) problems.push(`A service in ${section} has no name${text(raw.url) ? ` (${text(raw.url)})` : ''}.`);
-      else if (!text(raw.url)) problems.push(`${text(raw.name)}, in ${section}, has no address.`);
+      else if (!text(raw.url) && !hasNoPage(raw.page)) problems.push(`${text(raw.name)}, in ${section}, has no address.`);
     }
   }
 

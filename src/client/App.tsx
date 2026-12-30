@@ -1,7 +1,10 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IntegrationDefinition } from '../shared/integration';
+import { openable, withUnopened } from '../shared/pages';
 import type { AppState, BoardView, ServiceView } from '../shared/types';
 import { api } from './api';
+import { ago, listen } from './connection';
+import { openEnterTarget, useEnterTarget } from './enter';
 import { Board, statusOf } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
 import { HostsWindow, type HostsScreen } from './components/HostsWindow';
@@ -21,28 +24,45 @@ import { spanOf } from './span';
 import type { Room } from './useBoardRoom';
 import { useNarrow } from './useNarrow';
 import { currentTheme, setTheme, type Theme } from './theme';
-import { savedView, saveView, type View } from './view';
+import { savedView, saveView, VIEW_NOTE, type View } from './view';
 
 type FormState = { mode: 'add' } | { mode: 'edit'; service: ServiceView; section: string } | { mode: 'restore' } | { mode: 'rename' } | { mode: 'rename-section'; name: string } | { mode: 'hosts'; start: HostsScreen } | null;
 
 /** Pushed from the server: the board, every check result and any live data. */
 function useAppState() {
   const [state, setState] = useState<AppState | null>(null);
-  const [connected, setConnected] = useState(true);
+  // When the server was last heard from, while it is out of touch.
+  const [lost, setLost] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  useEffect(
+    () =>
+      listen({
+        onState: (s) => {
+          setState(s);
+          setLost(null);
+        },
+        onLost: (heard) => {
+          setLost(heard);
+          setNow(Date.now());
+        },
+      }),
+    [],
+  );
+  // What the tiles say is then old, and is drawn so (styles.css), wherever it is on the page.
   useEffect(() => {
-    const es = new EventSource('/api/events');
-    es.addEventListener('state', (e) => {
-      setState(JSON.parse((e as MessageEvent).data));
-      setConnected(true);
-    });
-    es.onerror = () => setConnected(false);
-    return () => es.close();
-  }, []);
-  return { state, setState, connected };
+    document.documentElement.toggleAttribute('data-stale', lost !== null);
+  }, [lost]);
+  // How old it is goes on changing with nothing else to draw it again.
+  useEffect(() => {
+    if (lost === null) return;
+    const t = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(t);
+  }, [lost]);
+  return { state, setState, lost: lost === null ? null : ago(now - lost) };
 }
 
 export function App() {
-  const { state, setState, connected } = useAppState();
+  const { state, setState, lost } = useAppState();
   const [editingWide, setEditing] = useState(false);
   // No edit mode on a phone: arranging is by dragging, which is done on a wider screen.
   const narrow = useNarrow();
@@ -88,8 +108,8 @@ export function App() {
     let better: Partial<BoardView> | null;
     if (view === 'hosts') better = optimizeHosts(now, integrations, width, height);
     else {
-      const sections = optimizeLayout(now.sections, (v) => spanOf(v, integrations), width, height);
-      better = sections && { sections };
+      const sections = optimizeLayout(openable(now.sections), (v) => spanOf(v, integrations), width, height);
+      better = sections && { sections: withUnopened(sections, now.sections) };
     }
     if (better) move(better);
     setProblem(null);
@@ -155,7 +175,15 @@ export function App() {
 
   // Never in edit mode: a move made on part of the board would be saved as the whole of it.
   const board = state?.board;
-  const found = useMemo(() => (board && !editing ? searchBoard(board, query) : null), [board, editing, query]);
+  // Apps leaves out what has no page to open.
+  const apps = useMemo<AppState | null>(() => {
+    const from = editing ? arranged : state;
+    return from && { ...from, board: { ...from.board, sections: openable(from.board.sections, state?.board.sections) } };
+  }, [editing, arranged, state]);
+  const shown = view === 'hosts' ? board : apps?.board;
+  const found = useMemo(() => (shown && !editing ? searchBoard(shown, query) : null), [shown, editing, query]);
+
+  const enterOpens = useEnterTarget(found && !narrow ? query : null);
 
   const close = useCallback(() => setForm(null), []);
 
@@ -163,16 +191,23 @@ export function App() {
 
   const sections = state.board.sections.map((s) => s.name);
   const hosts = state.board.hosts ?? [];
-  const total = state.board.sections.reduce((n, s) => n + s.services.length, 0);
+  const total = shown!.sections.reduce((n, s) => n + s.services.length, 0);
+  // Found nowhere in Apps, but there in Hosts.
+  const inHosts = view !== 'hosts' && found?.size === 0 && !!searchBoard(state.board, query)?.size;
   let hint: string | null = null;
-  if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
-  else if (problem) hint = problem;
+  if (problem) hint = problem;
   else if (editing && notice) hint = notice;
   else if (editing && view === 'hosts') hint = 'Drag to move, click to edit. Moving a tile to another host changes its Runs on.';
   else if (editing) hint = 'Drag to move, click to edit';
 
-  const hintLine = hint && (
-    <span className={!connected || problem ? 'hint' : editing && notice ? 'hint edit-hint notice' : 'hint edit-hint'} role="status" title={hint}>
+  const hintLine = lost !== null ? (
+    <span className="hint" role="status">
+      Lost touch with HomeLabHome. {/* not read out again each minute */}
+      <span aria-hidden="true">Last updated {lost}. </span>
+      Reconnecting…
+    </span>
+  ) : hint && (
+    <span className={problem ? 'hint' : editing && notice ? 'hint edit-hint notice' : 'hint edit-hint'} role="status" title={hint}>
       {hint}
     </span>
   );
@@ -182,20 +217,16 @@ export function App() {
   const manageHosts = () => setForm({ mode: 'hosts', start: { mode: 'list' } });
 
   // Services, not the tiles their agents have in the Hosts view.
-  const foundCount = found ? state.board.sections.reduce((n, s) => n + s.services.filter((v) => found.has(v.id)).length, 0) : total;
+  const foundCount = found ? shown!.sections.reduce((n, s) => n + s.services.filter((v) => found.has(v.id)).length, 0) : total;
 
-  const viewSwitch = (
-    <ViewSwitch
-      view={view}
-      onChange={(v) => {
-        setNotice(null);
-        setView(v);
-        saveView(v);
-      }}
-    />
-  );
+  const showView = (v: View) => {
+    setNotice(null);
+    setView(v);
+    saveView(v);
+  };
+  const viewSwitch = <ViewSwitch view={view} onChange={showView} />;
 
-  const search = !empty && !editing && <SearchField query={query} onChange={setQuery} found={foundCount} total={total} narrow={narrow} />;
+  const search = !empty && !editing && <SearchField query={query} onChange={setQuery} found={foundCount} total={total} narrow={narrow} enterOpens={enterOpens} onEnter={openEnterTarget} />;
 
   return (
     <>
@@ -243,7 +274,7 @@ export function App() {
               <div className="spacer" />
             </>
           )}
-          {hintLine}
+          {hintLine || (!editing && !narrow && !empty && <span className="hint">{VIEW_NOTE[view]}</span>)}
         </div>
         {!narrow && search}
         <div className="bar-end">
@@ -298,6 +329,7 @@ export function App() {
       {narrow && (
         <div className="switch-row">
           {viewSwitch}
+          {!empty && <p className="view-note">{VIEW_NOTE[view]}</p>}
           {search}
         </div>
       )}
@@ -312,7 +344,7 @@ export function App() {
               Add service
             </button>
           </div>
-        ) : view === 'hosts' && !hosts.length ? (
+        ) : view === 'hosts' && !hosts.length && total === openable(state.board.sections).reduce((n, s) => n + s.services.length, 0) ? (
           <div className="no-hosts">
             <h2>No hosts yet</h2>
             <p>A host is a machine your services run on. Add one with its IP address, and the services at that address move into it.</p>
@@ -322,10 +354,25 @@ export function App() {
           </div>
         ) : found?.size === 0 ? (
           <div className="no-hosts">
-            <h2>Nothing matches “{query.trim()}”</h2>
-            <p>Search looks at names, sections, hosts, IPs and addresses.</p>
+            <h2>
+              Nothing {inHosts ? 'in Apps ' : ''}matches “{query.trim()}”
+            </h2>
+            <p>{inHosts ? "It has no page to open, so it's in Hosts." : 'Search looks at names, sections, hosts, IPs and addresses.'}</p>
+            {inHosts && (
+              <button type="button" className="foot-btn foot-save" onClick={() => showView('hosts')}>
+                Show it in Hosts
+              </button>
+            )}
             <button type="button" className="btn-quiet" onClick={() => setQuery('')}>
               Clear search
+            </button>
+          </div>
+        ) : view !== 'hosts' && !total ? (
+          <div className="no-hosts">
+            <h2>Nothing to open yet</h2>
+            <p>Apps shows what has a page to open. Everything on this board so far is in Hosts.</p>
+            <button type="button" className="foot-btn foot-save" onClick={() => showView('hosts')}>
+              Show Hosts
             </button>
           </div>
         ) : view === 'hosts' ? (
@@ -341,13 +388,13 @@ export function App() {
           />
         ) : (
           <Board
-            state={editing ? arranged! : state}
+            state={apps!}
             editing={editing}
             found={found}
             integrations={integrations}
             onEdit={(service, section) => setForm({ mode: 'edit', service, section })}
             onRenameSection={(name) => setForm({ mode: 'rename-section', name })}
-            onReorder={(sections) => move({ sections })}
+            onReorder={(sections) => move({ sections: withUnopened(sections, arranged!.board.sections) })}
             roomRef={room}
           />
         )}

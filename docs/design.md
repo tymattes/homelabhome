@@ -28,6 +28,13 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   reply counts as up. Until a service's first check comes back it shows a faint grey
   dot, so "not checked yet" never looks like "never checked". Uptime Kuma is not needed. The interval can be
   changed, but not to under 10 seconds, which is how long a check may wait for its reply.
+  - *One that stops answering is asked again 5 seconds later* (2026-12-29), and only then says "no
+    reply", so a network blip is never an outage. Coming back needs one reply.
+- **The page says when it can't be trusted** (2026-12-29). Out of touch with the server, the bar says
+  so and how old the statuses are, and they lose their colour: a hollow dot, a grey "no reply",
+  faded live data. Tiles still open their apps. It keeps trying every 3 seconds by itself, as a browser
+  gives up for good on a 502 from a proxy; and it counts a minute of silence as lost, as the
+  server sends a ping every 25 seconds.
 - **A service is one of three kinds, and only one is checked.** *Tracked* is the
   default: checked once a minute, a green dot or "no reply". *Stopped* is on the
   network but off on purpose; it is never requested (live data included), and the tile
@@ -54,14 +61,18 @@ A tile for every service, live data on the few that earn it, in one Docker conta
     or a 404 shows as up. A rule people can predict is worth that.
   - *What reads the app itself goes to the IP.* Live data and app detection use whichever
     address is an IP, then the secondary, as a name may lead only to the proxy.
-- **A service can have no page to open** (2026-12-29): a reverse proxy, say. It is **No page to
-  open** in the form and `page: false` in `services.yaml`. It is still a service with an address
-  that is checked, so it has a tile in both views: when it stops, what is behind it does too, and
-  no other tile says so. Its tile isn't a link, says "no page" under the name, and has no hover.
-  It never writes its addresses out or says "2nd address", as both are about what a click opens.
-  Its agents' tiles open nothing either. It doesn't depend on the kind.
+- **A service can have no page to open** (2026-12-29): a reverse proxy, an updater, a database. It is
+  **No page to open** in the form and `page: false` in `services.yaml`. Its tile is in Hosts only, as Apps
+  is what can be opened. It isn't a link, says "no page" under the name, and has no hover. It never
+  writes its addresses out or says "2nd address", as both are about what a click opens. Its agents'
+  tiles open nothing either. It doesn't depend on the kind.
+  - *Its address is optional*: a web address, or a port as `tcp://host:port` for something that
+    doesn't speak HTTP. With none it says "not checked", in words, so Hosts can show everything
+    that runs, and nothing claims to be up that wasn't asked.
+  - *What this costs*: a stopped reverse proxy has no tile in Apps. What is behind it says "no reply"
+    there, or "2nd address".
 - **An option that adds or changes a tile says which view it is in, first and in bold**: *No page to
-  open* is both, *Also runs on* is Hosts only.
+  open* and *Also runs on* are both Hosts only.
 - **The file says what the page says** (2026-12-22): `secondary:`, `kind: stopped`, and
   `addresses: main` or `secondary`. They were `direct:`, `shut-down`, `name` and `direct`, which
   are still read, and written as the new ones on the next save. The code keeps the older names
@@ -121,7 +132,7 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   window, and taking `lane:` off every section by hand goes back to worked-out columns.
   A card moves only by dragging, or by *Optimize layout*.
 - **Optimize layout arranges the board for you** (2026-12-28). A button in edit mode, in
-  both views (Hosts has its own rules, below). In Categories it changes which column each card is in, how wide the columns are and the
+  both views (Hosts has its own rules, below). In Apps it changes which column each card is in, how wide the columns are and the
   order of the tiles, and never which section a service is in. In order, it wants the board
   on one screen, then the fewest blank tile spaces inside the cards, then larger tiles: one
   blank space fewer is worth tiles up to 24px smaller. Cards and tiles keep the order they had
@@ -139,7 +150,9 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   and the restore window are centred over it; the page behind does not scroll, and a
   window taller than the screen scrolls inside itself between its heading and its
   buttons. Clicking the dimmed board does nothing, so a stray click never throws away
-  what was typed: Close, Cancel and Escape are the ways out.
+  what was typed: Close, Cancel and Escape are the ways out. Escape is easily pressed by
+  mistake, so with something changed it asks "Discard your changes?" first, and Escape again
+  keeps editing. Close and Cancel are meant, so they don't ask.
 - **The top bar holds the name, the search field, Edit board, the view switch and the gear**
   (2026-12-22). One click on Edit board enters edit mode, with no dropdown in between, which
   would add a click to every edit. The search field is in the middle of the window,
@@ -166,7 +179,7 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   board, the menu starts with Add service, on its own, then Board: *Rename board…* and
   *Hosts…*.
 - **Light mode is a choice in the menu** (2026-12-21). Appearance › Theme is Dark or Light;
-  dark is the default. It belongs to the browser, like the Categories and Hosts switch, not
+  dark is the default. It belongs to the browser, like the Apps and Hosts switch, not
   to `services.yaml`: a wall screen and a laptop can differ. The menu stays open on a choice,
   so the board can be seen changing. Logos are still picked to read on a dark tile, so in light
   mode one that would vanish (most of its visible pixels near white or pale grey, under 1.5:1 on the tile, such as
@@ -230,17 +243,21 @@ A tile for every service, live data on the few that earn it, in one Docker conta
 Not built, and not planned in any order: a first-run wizard, Uptime Kuma as a source of status,
 notifications and off-site services. What was worked out for them is in `history.md`.
 
-## Hosts — the same board, by machine
+## Apps and Hosts — two views of one board
 
-Designed and built 2026-12-21. Sections answer "what is it for"; this answers "what does
-it run on", which is the question when a machine is down.
+Hosts was designed and built 2026-12-21. Apps answers "what can I open"; this answers "what runs
+where", which is the question when a machine is down.
 
-- **A switch, not a second board.** Categories | Hosts flips the one set of tiles between
-  the two groupings, live tiles and written-out addresses included. The choice is kept by
-  each browser, and starts at Categories.
-- **The switch says what it does** (2026-12-22). It starts with "Group by", inside the same pill, as the two
-  words alone could be pages or filters, and each half has a tooltip. The words show from
-  1360px and not in edit mode, where the bar needs the room; the tooltips are always there.
+- **Apps is what you can open, and Hosts is every service** (2026-12-29), on the host it runs on. Both
+  are drawn from the one list, live tiles and written-out addresses included. A service with no page is
+  in Hosts alone, so neither view shows some of the background services and not others.
+- **Each view says what it shows**, beside the board's name, or under the switch on a phone: "What you can open" and
+  "Every service, by host". The switch's tooltips say the same.
+  It starts with "View", as the two words alone could be pages or filters; that shows from 1360px and not in edit mode, where the bar needs the room. The choice is kept by each browser, and
+  starts at Apps.
+- **What Apps leaves out is never lost by it.** Moving tiles, or Optimize layout, there puts them back in their
+  sections before saving. A search that finds nothing in Apps but something in Hosts offers to show it there.
+- **Hosts is kept by hand.** It isn't filled in from Docker or the network: a service is on it once it is added.
 - **A host can sit inside another**, drawn as a box in a box: NAS, then TrueNAS apps, then
   Portainer. A machine shows its own services in a column on the left and its boxes on the
   right; when there isn't room, and on a phone, the boxes go under them.
@@ -255,18 +272,18 @@ it run on", which is the question when a machine is down.
   widest card wants (that turned small hosts into towers one tile wide), and of what is
   left the shortest board wins. That is until cards are dragged (below).
 - **Edit mode moves things here too** (2026-12-22, replacing "tiles are dragged only in
-  Categories"). A bar shows where the drop lands, and the board keeps still until then. Done
-  saves and Undo moves puts back, as in Categories.
+  Categories", now Apps). A bar shows where the drop lands, and the board keeps still until then. Done
+  saves and Undo moves puts back, as in Apps.
   - *A tile* goes beside another, or last on a host when dropped on its card. On another host
     its Runs on changes, or goes back to Automatic where its address leads there anyway: it
     corrects the record, and doesn't move the app. Off network and Unplaced take only what
-    belongs there. The order is this view's own (`hostOrder:`), so Categories keeps its order.
+    belongs there. The order is this view's own (`hostOrder:`), so Apps keeps its order.
   - *A machine's card* goes into the columns you choose, by its header, Off network and
     Unplaced included. From the first drag the columns are kept (`hostColumns:`); neighbours
     in a column still share a row where they fit. Columns too wide for the window are worked
     out for that window, and taking `hostColumns:` off goes back to that for good.
   - *A box* moves among the boxes beside it. Only what has somewhere to go has a grip.
-- **Optimize layout works here too** (2026-12-28), on this view alone: Categories stays as it was.
+- **Optimize layout works here too** (2026-12-28), on this view alone: Apps stays as it was.
   It changes which column each card is in and the order of cards, boxes and tiles, and never which
   host a service is on or what a box is inside. A card's width is still worked out from the
   window, as nothing keeps one. Blank room here is also what is left under a card, or under a machine's
@@ -287,7 +304,7 @@ it run on", which is the question when a machine is down.
   Hosts view then says "No hosts yet" and offers to add one.
 - **An app can also run on other hosts** (2026-12-29): an agent on a Pi that reports to a page on the
   NAS. It is still one service with one `host:`, and `also:` lists the others.
-  - *One tile in Categories*, as there is one app to open. Here each other host gets a plain 1×1
+  - *One tile in Apps*, as there is one app to open. Here each other host gets a plain 1×1
     tile, with what runs there under the name ("agent" unless said). It opens the app, as an
     agent has no page.
   - *Its status is its port*: up while it accepts a connection, at the host's address or the
@@ -298,8 +315,7 @@ it run on", which is the question when a machine is down.
   - *Edit mode* moves the tile by itself, and leaves the service where it is. It can't join another part of
     the same app on a host. Its pen opens the service's form, where **Also runs on** is.
   - *Separate installs stay separate services*: two Pi-holes have two pages and two addresses.
-- **Left out on purpose:** lines between hosts, network discovery, services without an
-  address, and dragging a box into another host.
+- **Left out on purpose:** lines between hosts, network discovery, and dragging a box into another host.
 
 ## Search — the board, filtered
 
@@ -312,8 +328,12 @@ Built 2026-12-21. It filters the board in place, rather than opening a list of r
   would match everything. What matched is marked where the board shows it.
 - **What is left keeps its size and its place.** The columns are still planned from the
   whole board, so nothing jumps as you type. A section, host or box with nothing left
-  goes. The same query holds in both views.
+  goes. The same query holds in both views, and each counts what it shows.
 - **`/` goes to the field, Escape clears it.** Nothing is remembered between visits.
+- **Enter opens a tile, and that tile is outlined** (2026-12-29), so `/`, `jelly`, Enter opens Jellyfin.
+  It is one whose name starts with what was typed, then one with it in its name, then any match;
+  the first on the board wins a tie. One with no page is passed over. On a phone Enter puts the
+  keyboard away instead.
 - **Not in edit mode.** Saving a drag made on part of the board would save that part as
   the whole.
 - **On a phone** the field is under the view switch and scrolls away with it.

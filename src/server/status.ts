@@ -1,6 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { connect } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Agent, request } from 'undici';
+import { isPort } from '../shared/reach.js';
 import type { CheckResult } from '../shared/types.js';
 
 /** Accepts self-signed certificates: plenty of homelab apps serve one. */
@@ -22,13 +24,13 @@ function checkPort(address: string, timeoutMs: number): Promise<CheckResult> {
 }
 
 /**
- * One request to the address, or for an agent's `tcp://host:port`, one connection. Any HTTP reply counts as up, 401 and 500 included, and
+ * One request to the address, or for a port, `tcp://host:port`, one connection. Any HTTP reply counts as up, 401 and 500 included, and
  * redirects are not followed (a redirect is a reply). A timeout, a refused connection
  * or an unknown host is "no reply". A 502, 503 or 504 is told apart, as it is what a proxy
  * answers for an app it can't reach; shared/reach.ts says when that matters.
  */
 export async function checkAddress(url: string, timeoutMs = 10_000): Promise<CheckResult> {
-  if (url.startsWith('tcp://')) return checkPort(url, timeoutMs);
+  if (isPort(url)) return checkPort(url, timeoutMs);
   try {
     const res = await request(url, {
       method: 'GET',
@@ -46,7 +48,8 @@ export async function checkAddress(url: string, timeoutMs = 10_000): Promise<Che
 
 /**
  * Checks every address it is given once a minute. Emits 'change' when any result
- * changes. An address with no result yet is "checking" to the page.
+ * changes. An address with no result yet is "checking" to the page. One that stops answering
+ * is asked again a few seconds later, and only then is down: a blip is not an outage.
  */
 export class StatusMonitor extends EventEmitter {
   readonly results = new Map<string, CheckResult>();
@@ -57,6 +60,7 @@ export class StatusMonitor extends EventEmitter {
   constructor(
     private intervalMs = 60_000,
     private check: (url: string) => Promise<CheckResult> = checkAddress,
+    private recheckMs = 5_000,
   ) {
     super();
   }
@@ -96,7 +100,12 @@ export class StatusMonitor extends EventEmitter {
     if (this.inFlight.has(url)) return;
     this.inFlight.add(url);
     try {
-      const result = await this.check(url);
+      let result = await this.check(url);
+      if (result === 'down' && this.results.get(url) !== 'down') {
+        await sleep(this.recheckMs, undefined, { ref: false });
+        if (!this.urls.has(url)) return;
+        result = await this.check(url);
+      }
       if (!this.urls.has(url)) return;
       if (this.results.get(url) !== result) {
         this.results.set(url, result);

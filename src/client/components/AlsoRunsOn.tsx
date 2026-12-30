@@ -51,7 +51,7 @@ export function AlsoRunsOn({ also, onChange, hosts, own, opens }: Props) {
         </button>
       )}
       <span className="help">
-        <b>Extra tiles in Hosts only.</b> For an agent or helper on another machine: it gets a small tile there{opens ? ' that opens this service' : ''}. Categories keeps the one tile. Its dot is green while the port accepts a connection; with no port, it says “not checked”.
+        <b>Extra tiles in Hosts only.</b> For an agent or helper on another machine: it gets a small tile there{opens ? ' that opens this service' : ''}.{opens ? ' Apps keeps the one tile.' : ''} Its dot is green while the port accepts a connection; with no port, it says “not checked”.
       </span>
     </fieldset>
   );

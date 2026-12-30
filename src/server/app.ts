@@ -15,7 +15,7 @@ import { contextFor, LiveRunner } from './live.js';
 import { fetchImage, LogoResolver } from './logos.js';
 import { agentAddress } from '../shared/hosts.js';
 import { StatusMonitor } from './status.js';
-import { addressesOf, BoardError, normaliseUrl, Store } from './store.js';
+import { addressesOf, BoardError, normaliseUrl, sentNoPage, Store } from './store.js';
 
 export interface AppDeps {
   store: Store;
@@ -83,7 +83,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
   const onBoard = (board: Board) => {
     const services = board.sections.flatMap((s) => s.services);
     // Only tracked services are requested; shut-down and external ones never are.
-    const own = services.filter((s) => s.kind === 'tracked').flatMap((s) => (s.direct ? [s.url, s.direct] : [s.url]));
+    const own = services.filter((s) => s.kind === 'tracked').flatMap((s) => [s.url, s.direct ?? '']).filter(Boolean);
     // An agent with a port is checked whatever the service is: a cloud app's agent runs here.
     const agents = services.flatMap((s) => s.also ?? []).flatMap((a) => agentAddress(a, board.hosts ?? []) ?? []);
     monitor.setUrls([...own, ...agents]);
@@ -126,8 +126,9 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
       });
       send();
       while (open) {
+        // So the page can tell a quiet server from a lost one (connection.ts). Never empty: a browser drops an event with no data.
         await stream.sleep(25_000);
-        if (open) await stream.writeSSE({ event: 'ping', data: '' });
+        if (open) await stream.writeSSE({ event: 'ping', data: 'ping' });
       }
     }),
   );
@@ -166,7 +167,9 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     if (!mod) return;
     const was = id ? store.find(id)?.service : undefined;
     const saved = was?.integration?.type === mod.id ? was.integration : undefined;
-    const address = liveAddress(addressesOf(input));
+    const address = liveAddress(addressesOf(input, sentNoPage(input, was)));
+    // Nowhere to read from, as with no page it can be: it is saved without live data.
+    if (!address) return;
     let fields: Record<string, string>;
     try {
       fields = mergedFields(mod, input.integration!.fields ?? {}, address, was);

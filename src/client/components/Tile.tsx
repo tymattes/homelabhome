@@ -73,7 +73,7 @@ export function StatusMark({ status, viaDirect }: { status: Status; viaDirect?: 
   if (status === 'down') return <span className="no-reply">no reply</span>;
   if (status === 'unchecked')
     return (
-      <span className="kind-pill unchecked" title="It needs a port under Also runs on, and its host an address">
+      <span className="kind-pill unchecked" title="Nothing to check. Give it an address in its form, or a port under Also runs on">
         not checked
       </span>
     );
@@ -177,7 +177,7 @@ export function Tile(p: TileProps) {
   if (p.addresses?.length) {
     return (
       <div className={`tile addressed${TILE_STATE[p.status] ?? ''}`}>
-        <a className="tile-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}`} />
+        <a className="tile-link" data-opens={p.name} href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}`} />
         <span className="tile-name">
           <Marked text={p.name} />
         </span>
@@ -207,6 +207,7 @@ export function Tile(p: TileProps) {
   return (
     <a
       className={className}
+      data-opens={p.name}
       href={p.url}
       target="_blank"
       rel="noreferrer"

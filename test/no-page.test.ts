@@ -13,6 +13,8 @@ import { searchBoard } from '../src/client/search';
 import { makeBackup, planRestore } from '../src/server/backup';
 import { parseBoard, Store } from '../src/server/store';
 import { withAgents } from '../src/shared/hosts';
+import { openable, withUnopened } from '../src/shared/pages';
+import { liveAddress, reachOf } from '../src/shared/reach';
 import type { AppState, BoardView, CheckResult, ServiceInput, ServiceView } from '../src/shared/types';
 
 const YAML = `name: Test
@@ -95,5 +97,64 @@ describe('its tile', () => {
   it('is found by what it says', () => {
     expect([...(searchBoard(board, 'no page') ?? [])]).toContain('caddy');
     expect([...(searchBoard(board, 'no page') ?? [])]).not.toContain('grafana');
+  });
+});
+
+describe('its address', () => {
+  const one = (fields: string) => parseBoard(`sections: [{ name: Lab, services: [{ name: Updater, page: false${fields} }] }]`).sections[0].services[0];
+
+  it('can be a port, or left out, by hand and from the form', () => {
+    expect(one('').url).toBe('');
+    expect(one(', url: "tcp://192.0.2.10:9000"').url).toBe('tcp://192.0.2.10:9000');
+    const { s, again } = store();
+    s.add(input({ name: 'Updater', url: '', page: false }));
+    s.add(input({ name: 'Broker', url: 'tcp://192.0.2.10:1883', page: false }));
+    expect(again()[2]).toMatchObject({ name: 'Updater', url: '', page: false });
+    expect(again()[3].url).toBe('tcp://192.0.2.10:1883');
+    expect(readFileSync(s.path, 'utf8')).not.toContain('url: ""');
+    expect(planRestore(JSON.stringify(makeBackup(s.board, tmpdir())), s.board, tmpdir())).toMatchObject({ board: s.board, summary: { problems: [] } });
+  });
+
+  it('is still needed, and still a web address, for one with a page', () => {
+    const { s } = store();
+    expect(() => s.add(input({ name: 'A', url: '' }))).toThrow('An address is needed.');
+    expect(() => s.add(input({ name: 'A', url: 'tcp://192.0.2.10:9000' }))).toThrow('must start with http://');
+    expect(() => s.add(input({ name: 'A', url: 'tcp://192.0.2.10', page: false }))).toThrow('a host and a port');
+    expect(parseBoard('sections: [{ name: Lab, services: [{ name: A }] }]').sections[0].services).toEqual([]);
+  });
+
+  it('says not checked with none, and is never where live data is read from when it is a port', () => {
+    expect(reachOf(one(''), {}).status).toBe('unchecked');
+    expect(reachOf(one(', kind: stopped'), {}).status).toBe('shut-down');
+    expect(reachOf(one(', url: "tcp://192.0.2.10:9000"'), { 'tcp://192.0.2.10:9000': 'down' }).status).toBe('down');
+    expect(liveAddress(one(', url: "tcp://192.0.2.10:9000"'))).toBe('');
+  });
+});
+
+describe('the Apps view', () => {
+  const hid = (id: string) => ({ id, page: false as const });
+  const sections = [
+    { name: 'A', services: [{ id: 'a1' }, hid('a2'), { id: 'a3' }] },
+    { name: 'B', services: [hid('b1')] },
+    { name: 'C', services: [{ id: 'c1' }] },
+  ] as unknown as BoardView['sections'];
+  const ids = (list: BoardView['sections']) => list.map((s) => `${s.name}:${s.services.map((v) => v.id)}`);
+
+  it('leaves out what has no page, and a section with nothing else', () => {
+    expect(ids(openable(sections))).toEqual(['A:a1,a3', 'C:c1']);
+  });
+
+  it('keeps a section that moves not saved yet emptied, to drop tiles back into', () => {
+    const [a, b, c] = sections;
+    const emptied = [{ ...a, services: [a.services[1]] }, b, c];
+    expect(ids(openable(emptied, sections))).toEqual(['A:', 'C:c1']);
+    expect(ids(openable(emptied))).toEqual(['C:c1']);
+  });
+
+  it('puts them back into what was moved, so a save loses none', () => {
+    expect(withUnopened(openable(sections), sections)).toEqual(sections);
+    const [a, c] = openable(sections);
+    const moved = [{ ...c, services: [...c.services, a.services[0]] }, { ...a, services: [a.services[1]] }];
+    expect(ids(withUnopened(moved, sections))).toEqual(['C:c1,a1', 'B:b1', 'A:a3,a2']);
   });
 });

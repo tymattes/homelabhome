@@ -80,7 +80,7 @@ export class LiveRunner extends EventEmitter {
       // A shut-down service is never requested, live data included.
       if (s.kind === 'shut-down') continue;
       const missing = mod.fields.some((f) => f.required && !s.integration!.fields[f.id]);
-      if (missing) continue;
+      if (missing || !liveAddress(s)) continue;
       wanted.set(s.id, { mod, url: liveAddress(s), fields: s.integration.fields, key: JSON.stringify([mod.id, liveAddress(s), s.integration.fields]) });
     }
     for (const [id, t] of this.timers) {

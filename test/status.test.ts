@@ -6,6 +6,7 @@ import { createServer as createNetServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { CheckResult } from '../src/shared/types';
 import { checkAddress, StatusMonitor } from '../src/server/status';
 
 const servers: { close(): void }[] = [];
@@ -67,7 +68,7 @@ describe('StatusMonitor', () => {
     const m = new StatusMonitor(60_000, async (url) => {
       await gate;
       return url.includes('up') ? 'up' : 'down';
-    });
+    }, 0);
     m.setUrls(['http://up', 'http://down']);
     m.start();
     expect(m.snapshot()).toEqual({});
@@ -77,5 +78,26 @@ describe('StatusMonitor', () => {
     m.setUrls(['http://up']);
     expect(m.snapshot()).toEqual({ 'http://up': 'up' });
     m.stop();
+  });
+
+  it('asks again before saying an address is down, and says up at once', async () => {
+    const answers: CheckResult[] = ['up', 'down', 'up', 'down', 'down', 'down', 'up'];
+    let asked = 0;
+    const m = new StatusMonitor(60_000, async () => answers[asked++], 20);
+    const seen: (CheckResult | undefined)[] = [];
+    m.on('change', () => seen.push(m.results.get('a')));
+    m.setUrls(['a']);
+    await m.checkAll();
+    await m.checkAll(); // a blip: down, then up
+    expect(seen).toEqual(['up']);
+    const outage = m.checkAll();
+    await new Promise((r) => setTimeout(r, 5));
+    expect(m.results.get('a')).toBe('up');
+    await outage;
+    expect(seen).toEqual(['up', 'down']);
+    await m.checkAll(); // still down: nothing to make sure of
+    expect(asked).toBe(6);
+    await m.checkAll();
+    expect(seen).toEqual(['up', 'down', 'up']);
   });
 });

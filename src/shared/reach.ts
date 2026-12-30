@@ -26,6 +26,7 @@ export interface Reach {
 export function reachOf(svc: Addressed, results: Record<string, CheckResult>): Reach {
   const at = (status: Status): Reach => ({ status, href: svc.url, viaDirect: false });
   if (svc.kind !== 'tracked') return at(svc.kind);
+  if (!svc.url) return at('unchecked');
   const main = results[svc.url];
   if (!svc.direct) return at(!main ? 'checking' : main === 'down' ? 'down' : 'up');
   const second = results[svc.direct];
@@ -56,8 +57,11 @@ export function appAddresses(svc: { url: string; direct?: string }): string[] {
   return [...both.filter(isIp), ...both.filter((a) => !isIp(a))];
 }
 
-/** Where live data is read and the app is asked what it is, so a proxy being down doesn't matter. */
-export const liveAddress = (svc: { url: string; direct?: string }): string => appAddresses(svc)[0] ?? '';
+/** A port to check, `tcp://host:port`, which only a service with no page can have. */
+export const isPort = (address: string) => /^tcp:\/\//i.test(address);
+
+/** Where live data is read and the app is asked what it is, so a proxy being down doesn't matter. Empty when there is nowhere. */
+export const liveAddress = (svc: { url: string; direct?: string }): string => appAddresses(svc).find((a) => !isPort(a)) ?? '';
 
 /** An address in one spelling, for comparing: with a scheme, and the slash a bare host has. */
 function spelled(address: string): string {

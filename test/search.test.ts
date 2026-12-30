@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bestMatch } from '../src/client/enter';
 import { markWords, searchBoard } from '../src/client/search';
 import type { BoardView, Host, ServiceView } from '../src/shared/types';
 
@@ -68,5 +69,20 @@ describe('marking the words', () => {
   });
   it('leaves text whose lower case is another length', () => {
     expect(marked('İstanbul', 'stan')).toBe('İstanbul');
+  });
+});
+
+describe('the tile Enter opens', () => {
+  it('is one whose name starts with what was typed, then one with it in it, then the first', () => {
+    const names = ['Portainer', 'Jellyseerr', 'Raspberry Pi', 'Pi-hole'];
+    expect(names[bestMatch(names, 'jelly')]).toBe('Jellyseerr');
+    expect(names[bestMatch(names, ' PI ')]).toBe('Pi-hole');
+    expect(names[bestMatch(names, 'erry')]).toBe('Raspberry Pi');
+    expect(names[bestMatch(names, '192.0.2.10')]).toBe('Portainer');
+  });
+
+  it('is none with nothing found or nothing typed', () => {
+    expect(bestMatch([], 'x')).toBe(-1);
+    expect(bestMatch(['Jellyfin'], '  ')).toBe(-1);
   });
 });

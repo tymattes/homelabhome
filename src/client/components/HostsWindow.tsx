@@ -23,12 +23,13 @@ const count = (n: number) => `${n} ${n === 1 ? 'service' : 'services'}`;
 /** The hosts (HostsWindow): list and reorder them, add, edit and remove them, and tick what runs on each. */
 export function HostsWindow({ hosts, services, start, onClose, onChanged }: Props) {
   const [screen, setScreen] = useState<HostsScreen>(start);
+  const [changed, setChanged] = useState(false);
   const editing = screen.mode === 'edit' ? hosts.find((h) => h.name === screen.name) : undefined;
   const done = useCallback(() => (start.mode === 'list' ? setScreen({ mode: 'list' }) : onClose()), [start.mode, onClose]);
   const heading = screen.mode === 'list' ? 'Hosts' : screen.mode === 'add' ? 'Add a host' : `Edit ${screen.name}`;
 
   return (
-    <Modal onClose={onClose}>
+    <Modal onClose={onClose} changed={changed}>
       <div className="window hosts-window" role="dialog" aria-modal="true" aria-labelledby="hosts-heading">
         <div className="window-head">
           <h2 id="hosts-heading">{heading}</h2>
@@ -39,7 +40,7 @@ export function HostsWindow({ hosts, services, start, onClose, onChanged }: Prop
         {screen.mode === 'list' ? (
           <HostList hosts={hosts} services={services} onOpen={(name) => setScreen({ mode: 'edit', name })} onAdd={() => setScreen({ mode: 'add' })} onClose={onClose} onChanged={onChanged} />
         ) : (
-          <HostForm key={screen.mode === 'edit' ? screen.name : ''} host={editing} gone={screen.mode === 'edit' && !editing} hosts={hosts} services={services} onDone={done} onChanged={onChanged} />
+          <HostForm key={screen.mode === 'edit' ? screen.name : ''} host={editing} gone={screen.mode === 'edit' && !editing} hosts={hosts} services={services} onDone={done} onChanged={onChanged} onTyped={setChanged} />
         )}
       </div>
     </Modal>
@@ -200,6 +201,8 @@ interface FormProps extends Omit<Props, 'start' | 'onClose'> {
   /** It was being edited, and has since been renamed or removed somewhere else. */
   gone: boolean;
   onDone: () => void;
+  /** Told whether anything in it differs from what is saved. */
+  onTyped: (changed: boolean) => void;
 }
 
 /** Stands for a host being added, among the names of the ones there are. */
@@ -231,7 +234,7 @@ export function pickOf(svc: ServiceView, hosts: Host[], name: string, flip: bool
   return { here, where: returns ? '' : 'Automatic', returns };
 }
 
-function HostForm({ host, gone, hosts, services, onDone, onChanged }: FormProps) {
+function HostForm({ host, gone, hosts, services, onDone, onChanged, onTyped }: FormProps) {
   const [name, setName] = useState(host?.name ?? '');
   const [inside, setInside] = useState(host ? (hostRows(hosts).find((r) => r.host.name === host.name)?.parent ?? '') : '');
   const [address, setAddress] = useState(host?.address ?? '');
@@ -243,6 +246,13 @@ function HostForm({ host, gone, hosts, services, onDone, onChanged }: FormProps)
   const [removeArmed, setRemoveArmed] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   useEffect(() => nameRef.current?.focus(), []);
+
+  const typed = JSON.stringify([name, inside, address, detail, flips]);
+  const [opened] = useState(typed);
+  useEffect(() => {
+    onTyped(typed !== opened);
+    return () => onTyped(false);
+  }, [onTyped, typed, opened]);
 
   const self = host?.name ?? NEW_HOST;
   const draft: Host = { name: self, address: address.trim() || undefined };

@@ -119,8 +119,8 @@ export class AppDetector extends EventEmitter {
   /** Follow the board. Only tracked services are asked: the others are never requested by themselves. */
   sync(board: Board) {
     const services = board.sections.flatMap((s) => s.services);
-    this.onBoard = new Set(services.map(liveAddress));
-    this.wanted = new Set(services.filter((s) => s.kind === 'tracked').map(liveAddress));
+    this.onBoard = new Set(services.map(liveAddress).filter(Boolean));
+    this.wanted = new Set(services.filter((s) => s.kind === 'tracked').map(liveAddress).filter(Boolean));
     for (const a of this.known.keys()) if (!this.onBoard.has(a)) this.known.delete(a);
     this.save();
     if (this.timer) this.round();

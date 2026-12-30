@@ -9,12 +9,15 @@ interface Props {
   total: number;
   /** A phone has no "/" key to offer, and Enter puts its keyboard away. */
   narrow: boolean;
+  /** The service whose tile Enter opens, which is outlined; null when there is none. */
+  enterOpens: string | null;
+  onEnter: () => void;
 }
 
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
-/** Filters the board as it is typed in. "/" goes to it, Escape clears it. */
-export function SearchField({ query, onChange, found, total, narrow }: Props) {
+/** Filters the board as it is typed in. "/" goes to it, Enter opens the outlined tile, Escape clears it. */
+export function SearchField({ query, onChange, found, total, narrow, enterOpens, onEnter }: Props) {
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export function SearchField({ query, onChange, found, total, narrow }: Props) {
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        enterKeyHint="search"
+        enterKeyHint={narrow ? 'search' : 'go'}
         value={query}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -51,7 +54,10 @@ export function SearchField({ query, onChange, found, total, narrow }: Props) {
             e.preventDefault();
             onChange('');
             e.currentTarget.blur();
-          } else if (e.key === 'Enter' && narrow) e.currentTarget.blur();
+          } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            if (narrow) e.currentTarget.blur();
+            else if (!e.repeat) onEnter();
+          }
         }}
       />
       {searching && (
@@ -60,7 +66,7 @@ export function SearchField({ query, onChange, found, total, narrow }: Props) {
         </span>
       )}
       <span className="visually-hidden" role="status">
-        {searching ? `${found} of ${total} services match` : ''}
+        {searching ? `${found} of ${total} services match${enterOpens ? `. Enter opens ${enterOpens}` : ''}` : ''}
       </span>
       {query ? (
         <button

@@ -195,7 +195,7 @@ input, select { font: inherit; color: inherit; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .topbar .btn, .switch { flex-shrink: 0; white-space: nowrap; }
 
-/* Categories or Hosts: beside the gear, or the page's first row on a phone */
+/* Apps or Hosts: beside the gear, or the page's first row on a phone */
 .switch { display: flex; gap: 2px; padding: 4px; background: var(--card); border-radius: 11px; }
 .switch button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px; color: var(--text-2); font-size: 13px; font-weight: 500; }
 .switch button[aria-pressed='true'] { background: var(--float-active); color: var(--text); }
@@ -205,6 +205,9 @@ input, select { font: inherit; color: inherit; }
 @media (min-width: 1360px) {
   .topbar:not(.editing) .switch-label { display: block; }
 }
+
+/* what the view shows, on a phone; a wide window says it beside the board's name */
+.view-note { padding: 8px 4px 0; font-size: 12.5px; color: var(--muted-raised); }
 
 /* the search field: beside the switch, or under it on a phone */
 /* as wide as leaves each end room for Edit board, the switch and the gear */
@@ -402,6 +405,15 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .tile:has(.live-error) :is(.tile-logo, .monogram) { width: 42px; height: 42px; }
 .board.compact .tile:has(.live-error) :is(.tile-logo, .monogram) { display: none; }
 .board.compact .live-error { left: 5px; right: 5px; bottom: 26px; font-size: 10.5px; line-height: 13px; }
+
+/* Out of touch with the server: what is shown is only what was last known, so none of it is in colour. */
+:root[data-stale] .dot, :root[data-stale] .no-reply::before, :root[data-stale] .kind-pill.via::before { background: none; border: 1.5px solid var(--checking); }
+:root[data-stale] .no-reply { background: var(--float); color: var(--text-2); }
+:root[data-stale] :is(.tile, .lt).down { border-color: var(--border); }
+:root[data-stale] :is(.lt-body, .lt-summary, .lt-more) { filter: grayscale(1); opacity: 0.6; }
+
+/* the tile Enter opens while searching (enter.ts) */
+:is(.tile[data-enter], .tile:has(> [data-enter]), .lt:has(> [data-enter])) { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
 
 /* ---------------------------------------------------------------- an enriched tile (LiveTile, and docs/integrations.md) */
 
@@ -864,6 +876,12 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 /* The board stays in sight behind it. Clicking here does nothing; the page under it does not scroll (Modal.tsx). */
 .scrim { position: fixed; inset: 0; z-index: 10; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: 28px 16px; }
 /* Centred; one taller than the screen scrolls inside itself, between its heading and its buttons. */
+/* there only to be set aside (inert) while the question over it is answered */
+.scrim-window { display: contents; }
+.scrim.ask { z-index: 1; align-items: center; padding: 28px 16px; }
+.ask-window { width: 340px; max-width: 100%; padding: 20px; background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; box-shadow: 0 24px 64px var(--shadow-window); }
+.ask-window h2 { font-size: 17px; }
+.ask-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .window { width: 760px; max-width: 100%; max-height: 100%; background: var(--card); border: 1.5px solid var(--border); border-radius: 18px; box-shadow: 0 24px 64px var(--shadow-window); display: flex; flex-direction: column; }
 .window.narrow { width: 560px; }
 .window.rename { width: 480px; }
@@ -873,6 +891,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .window-body { display: flex; gap: 28px; padding: 20px 24px 24px; min-height: 0; overflow-y: auto; }
 .fields { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .field { display: flex; flex-direction: column; gap: 7px; }
+.field[hidden] { display: none; }
 .field label, .label { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
 .field .help { font-size: 12px; color: var(--muted); line-height: 1.4; }
 .field .error { font-size: 12px; color: var(--bad-text); }

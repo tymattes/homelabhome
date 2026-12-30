@@ -7,6 +7,7 @@ import { PNG } from 'pngjs';
 import { request } from 'undici';
 import { slugify } from '../shared/integration.js';
 import type { ResolvedLogo } from '../shared/types.js';
+import { isPort } from '../shared/reach.js';
 import { insecureAgent } from './status.js';
 
 const CDN = 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons';
@@ -338,6 +339,9 @@ interface IndexEntry {
   at: number;
 }
 
+/** Whether there is a web address to ask for an icon: a service with no page may have a port, or nothing. */
+const servesIcon = (s: LogoInput) => !!s.url && !isPort(s.url);
+
 /**
  * Finds and caches a logo for each service, in the order the design gives:
  * an upload, then dashboard-icons by name, then the app's own icon, then a monogram.
@@ -399,7 +403,7 @@ export class LogoResolver extends EventEmitter {
     if (di?.file) return true;
     // Both sources have to have been asked (recently, for a miss) before giving up on them.
     const asked = (e?: IndexEntry) => !!e && (!!e.file || Date.now() - e.at < APP_MISS_RETRY_MS);
-    return (!icon || asked(di)) && asked(this.hit(`app:${s.url}`));
+    return (!icon || asked(di)) && (!servesIcon(s) || asked(this.hit(`app:${s.url}`)));
   }
 
   async resolve(s: LogoInput): Promise<ResolvedLogo> {
@@ -422,7 +426,7 @@ export class LogoResolver extends EventEmitter {
       const di = this.hit(`di:${icon}`);
       if (!di || (!di.file && Date.now() - di.at >= APP_MISS_RETRY_MS)) await this.fromDashboardIcons(icon);
     }
-    if (!this.peek(s).src) {
+    if (!this.peek(s).src && servesIcon(s)) {
       const app = this.hit(`app:${s.url}`);
       if (!app || (!app.file && Date.now() - app.at >= APP_MISS_RETRY_MS)) await this.fromApp(s.url);
     }

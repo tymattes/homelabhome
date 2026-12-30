@@ -11,8 +11,8 @@ export const SEED_YAML = `# HomeLabHome services. The add/edit form writes this 
 #   logo:   an uploaded image (set by the form)
 #   kind:   tracked (left out: requested once a minute), stopped (on the network but off) or
 #           external (off the network); only tracked is requested
-#   page:   false for one with no page to open, such as a reverse proxy: still checked, but its
-#           tile is not a link
+#   page:   false for one with no page to open, such as a reverse proxy: it is in the Hosts view
+#           only, and url: may be a port to check (tcp://192.0.2.10:9000) or left out
 #   host:   the host it runs on, by name; leave it out to have it placed by its address
 #   also:   other hosts it has a part on, such as an agent, each with host: and optionally
 #           as: (what runs there) and port: (a TCP port to check there)

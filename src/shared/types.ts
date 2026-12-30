@@ -160,6 +160,8 @@ export interface AppState {
   status: Record<string, CheckResult>;
   /** Live data fetched by integration modules, keyed by service id. */
   live: Record<string, LiveData>;
+  /** Set while the board still has some of the demo board's made-up services. */
+  demo?: true;
 }
 
 export type LiveData = { ok: true; data: unknown; at: string } | { ok: false; error: string; at: string };

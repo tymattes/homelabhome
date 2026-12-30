@@ -35,8 +35,15 @@ docker compose up -d
 ```
 
 Then open `http://<your server>:7171`. The first start puts a demo board in the `/data`
-volume. Change it with **Edit board** in the top bar, or
-[start with your own](#start-with-your-own-board).
+volume. Its addresses are made up, so its tiles say "no reply": **Clear the demo**, above it, takes
+it off and keeps anything you have added. Then **Add service**, or
+[start with your own board](#start-with-your-own-board).
+
+Give services the server's IP address, not `localhost`: to HomeLabHome that is its own container.
+
+To keep `/data` in a folder instead of a volume, make the folder first and give it to user 1000,
+which the container runs as (`mkdir data && sudo chown 1000 data`). Docker would make it as root,
+and HomeLabHome then can't start.
 
 ### Portainer
 

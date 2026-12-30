@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { automaticPlace, hostRows, placeName, placeOf } from '../../shared/hosts';
 import type { IntegrationDefinition, TestResult } from '../../shared/integration';
-import { hostOf, liveAddress, savedAt } from '../../shared/reach';
+import { hostOf, isLoopback, liveAddress, savedAt } from '../../shared/reach';
 import type { AlsoOn, AppState, Host, ResolvedLogo, ServiceInput, ServiceKind, ServiceView, Status } from '../../shared/types';
 import { api } from '../api';
 import { AlsoRunsOn } from './AlsoRunsOn';
@@ -60,7 +60,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const [kind, setKind] = useState<ServiceKind>(service?.kind ?? 'tracked');
   const [noPage, setNoPage] = useState(service?.page === false);
   const [sectionName, setSectionName] = useState(section ?? sections[0] ?? NEW_SECTION);
-  const [newSection, setNewSection] = useState('');
+  // On an empty board there is none to pick, so one is offered: a name and an address are enough.
+  const [newSection, setNewSection] = useState(sections.length ? '' : 'Services');
   const [host, setHost] = useState(service?.host ?? '');
   const [also, setAlso] = useState<AlsoOn[]>(service?.also ?? []);
   const [resolved, setResolved] = useState<ResolvedLogo | null>(service?.resolvedLogo ?? null);
@@ -68,6 +69,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const [problem, setProblem] = useState<string | null>(null);
   const [urlProblem, setUrlProblem] = useState<string | null>(null);
   const [directProblem, setDirectProblem] = useState<string | null>(null);
+  const [sectionProblem, setSectionProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [removeArmed, setRemoveArmed] = useState(false);
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
@@ -102,6 +104,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   opened.current ??= form;
 
   const nameRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => nameRef.current?.focus(), []);
 
@@ -197,9 +200,13 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
     setProblem(null);
     setUrlProblem(null);
     setDirectProblem(null);
+    setSectionProblem(null);
     if (!name.trim()) return setProblem('Give it a name.');
     if (!url.trim() && !noPage) return setUrlProblem('An address is needed: it is what the tile opens.');
-    if (sectionName === NEW_SECTION && !newSection.trim() && !noPage) return setProblem('Name the new section.');
+    if (sectionName === NEW_SECTION && !newSection.trim() && !noPage) {
+      setSectionProblem('Name the new section.');
+      return sectionRef.current?.focus();
+    }
     if (also.some((a) => !a.host)) return setProblem('Pick the other host it runs on, or remove that line.');
     setSaving(true);
     try {
@@ -259,6 +266,12 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
 
   const nothingToCheck = noPage && kind === 'tracked' && !url.trim() && !direct.trim();
   const previewStatus = nothingToCheck ? 'unchecked' : previewStatusFor(kind, service, url, status, direct);
+  // Said under the address itself, where it can still be put right. Neither stops a save.
+  const silent = !!answer && !answer.replied && !integ && manual === null && kind === 'tracked';
+  const warningAt = (address: string): string | null => {
+    if (isLoopback(address)) return `With “${hostOf(address)}”, HomeLabHome looks inside its own container, not on your server. Use the server's IP address, such as http://192.0.2.10:8096.`;
+    return silent && address.trim() === liveAt ? 'Nothing answers at this address yet. You can save it anyway: HomeLabHome keeps checking.' : null;
+  };
   const shownName = name.trim() || 'This service';
   const automatic = placeName(automaticPlace({ kind, url, direct }, hosts));
   const sectionOptions = [...new Set([...sections, ...(section ? [section] : [])])];
@@ -290,9 +303,10 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                 value={url}
                 placeholder="http://192.0.2.10:8096"
                 aria-invalid={!!urlProblem}
+                aria-describedby="f-url-help"
                 onChange={(e) => setUrl(e.target.value)}
               />
-              {urlProblem ? <span className="error">{urlProblem}</span> : <span className="help">{!noPage ? 'Clicking the tile opens this.' : kind === 'tracked' ? 'HomeLabHome checks this: a web address, or a port as tcp://192.0.2.10:9000. Left empty, its tile says “not checked”.' : 'Nothing opens this, or checks it.'}</span>}
+              {urlProblem ? <span id="f-url-help" className="error">{urlProblem}</span> : warningAt(url) ? <span id="f-url-help" className="warn">{warningAt(url)}</span> : <span id="f-url-help" className="help">{!noPage ? 'Clicking the tile opens this.' : kind === 'tracked' ? 'HomeLabHome checks this: a web address, or a port as tcp://192.0.2.10:9000. Left empty, its tile says “not checked”.' : 'Nothing opens this, or checks it.'}</span>}
             </div>
 
             <div className="field">
@@ -308,8 +322,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                 aria-describedby="f-direct-help"
                 onChange={(e) => setDirect(e.target.value)}
               />
-              <span id="f-direct-help" className={directProblem ? 'error' : 'help'}>
-                {directProblem ?? `Another way to reach the same app, such as its IP and port. ${noPage ? 'It is up if either answers.' : "The tile opens it when the address above doesn't answer."}`}
+              <span id="f-direct-help" className={directProblem ? 'error' : warningAt(direct) ? 'warn' : 'help'}>
+                {directProblem ?? warningAt(direct) ?? `Another way to reach the same app, such as its IP and port. ${noPage ? 'It is up if either answers.' : "The tile opens it when the address above doesn't answer."}`}
               </span>
             </div>
 
@@ -372,8 +386,12 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                   <option value={NEW_SECTION}>New section…</option>
                 </select>
                 {sectionName === NEW_SECTION && (
-                  <input className="input" type="text" aria-label="New section name" value={newSection} placeholder="Media" onChange={(e) => setNewSection(e.target.value)} />
+                  <input className="input" type="text" ref={sectionRef} aria-label="New section name" aria-invalid={!!sectionProblem} aria-describedby={sectionProblem ? 'f-section-error' : undefined} value={newSection} placeholder="Media" onChange={(e) => {
+                    setNewSection(e.target.value);
+                    setSectionProblem(null);
+                  }} />
                 )}
+                {sectionName === NEW_SECTION && sectionProblem && <span id="f-section-error" className="error" role="alert">{sectionProblem}</span>}
               </div>
               {/* Where it runs, for the Hosts view. With no hosts there is nothing to pick. */}
               {(hosts.length > 0 || host) && (
@@ -507,16 +525,14 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
               answer &&
               kind !== 'shut-down' &&
               integrations.length > 0 &&
-              (answer.replied ? (
+              answer.replied && (
                 <p className="live-line">
                   No live data: this isn't an app HomeLabHome recognises.{' '}
                   <button type="button" className="link" onClick={() => setManual('')}>
                     Connect it anyway
                   </button>
                 </p>
-              ) : (
-                kind === 'tracked' && !noPage && <p className="live-line">Nothing answers at this address yet. HomeLabHome keeps asking, and offers live data here if it knows the app.</p>
-              ))
+              )
             )}
           </div>
 

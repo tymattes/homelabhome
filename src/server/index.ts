@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
-import { checkSecondsFrom, portFrom } from './config.js';
+import { checkSecondsFrom, portFrom, startProblem } from './config.js';
 import { AppDetector } from './detect.js';
 import { modules } from './integrations/index.js';
 import { LiveRunner } from './live.js';
@@ -12,7 +12,7 @@ import { StatusMonitor } from './status.js';
 import { Store } from './store.js';
 
 function cantStart(e: unknown): never {
-  console.error(`HomeLabHome can't start: ${(e as Error).message}`);
+  console.error(`HomeLabHome can't start: ${startProblem(e, dataDir)}`);
   process.exit(1);
 }
 
@@ -27,11 +27,14 @@ try {
 }
 const here = fileURLToPath(new URL('.', import.meta.url));
 
-const logos = new LogoResolver(dataDir);
 const boardFile = join(dataDir, 'services.yaml');
+let logos: LogoResolver;
 let seeded: ReturnType<typeof seedBoard>;
+let store: Store;
 try {
+  logos = new LogoResolver(dataDir);
   seeded = seedBoard(boardFile, logos, { backup: process.env.SEED_BACKUP || undefined, file: process.env.SEED_FILE || undefined });
+  store = new Store(boardFile);
 } catch (e) {
   cantStart(e);
 }
@@ -39,7 +42,6 @@ if (seeded !== 'existing') {
   const from = { backup: `the backup at ${process.env.SEED_BACKUP}`, file: process.env.SEED_FILE, demo: 'the demo board' }[seeded];
   console.log(`No services.yaml yet: wrote one from ${from}`);
 }
-const store = new Store(boardFile);
 store.watch();
 const monitor = new StatusMonitor(intervalMs);
 const live = new LiveRunner(modules);

@@ -1,5 +1,6 @@
 // Which of a service's two addresses answers: what its tile shows and what a click opens.
 
+import { hostnameOf } from './hosts.js';
 import type { AddressDisplay, CheckResult, ServiceKind, Status } from './types.js';
 
 export interface Addressed {
@@ -59,6 +60,9 @@ export function appAddresses(svc: { url: string; direct?: string }): string[] {
 
 /** A port to check, `tcp://host:port`, which only a service with no page can have. */
 export const isPort = (address: string) => /^tcp:\/\//i.test(address);
+
+/** An address that means whichever machine uses it: to HomeLabHome its own container, to a browser the device it is on. */
+export const isLoopback = (address: string): boolean => /^(localhost|.+\.localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[?::1\]?)$/.test(hostnameOf(address) ?? '');
 
 /** Where live data is read and the app is asked what it is, so a proxy being down doesn't matter. Empty when there is nowhere. */
 export const liveAddress = (svc: { url: string; direct?: string }): string => appAddresses(svc).find((a) => !isPort(a)) ?? '';

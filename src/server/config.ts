@@ -7,6 +7,15 @@ const DEFAULT_CHECK_SECONDS = 60;
 export const MIN_CHECK_SECONDS = 10;
 const MAX_CHECK_SECONDS = 24 * 3600;
 
+/** Why a start failed, in words. A folder it can't write to is the usual one: Docker makes a missing bind mount as root. */
+export function startProblem(e: unknown, dataDir: string, uid = process.getuid?.()): string {
+  const { code, path, message } = e as NodeJS.ErrnoException;
+  if (!['EACCES', 'EPERM', 'EROFS'].includes(code ?? '') || !path?.startsWith(dataDir)) return message;
+  if (code === 'EROFS') return `${dataDir} is read-only, and the board is kept there. Mount it without :ro.`;
+  if (uid === undefined) return `it isn't allowed to use ${path}. It needs to read and write everything in ${dataDir}.`;
+  return `it isn't allowed to use ${path}. It runs as user ${uid}, which has to own the folder mounted at ${dataDir}. On the host, run: sudo chown -R ${uid} <that folder>`;
+}
+
 export function portFrom(raw: string | undefined): number {
   if (!raw) return DEFAULT_PORT;
   const port = /^\d+$/.test(raw) ? Number(raw) : NaN;

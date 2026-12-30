@@ -25,6 +25,8 @@ export const api = {
   addService: (s: ServiceInput) => call<AppState>('POST', '/api/services', s),
   updateService: (id: string, s: ServiceInput) => call<AppState>('PUT', `/api/services/${encodeURIComponent(id)}`, s),
   removeService: (id: string) => call<AppState>('DELETE', `/api/services/${encodeURIComponent(id)}`),
+  /** Take what is left of the demo off the board. */
+  clearDemo: () => call<AppState>('DELETE', '/api/demo'),
   layout: (l: LayoutInput) => call<AppState>('PUT', '/api/layout', l),
   addHost: (h: HostInput) => call<AppState>('POST', '/api/hosts', h),
   updateHost: (name: string, h: HostInput) => call<AppState>('PUT', `/api/hosts?${new URLSearchParams({ name })}`, h),

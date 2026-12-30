@@ -104,7 +104,7 @@ export function rebase<T extends Placed>(moved: T[], base: T[], now: T[], hostNo
   const left = flat(now);
   const found = new Map<string, (typeof left)[number]>();
   const before = flat(base);
-  const tests: ((a: S, b: S) => boolean)[] = [(a, b) => a.name === b.name && a.url === b.url, (a, b) => a.name === b.name, (a, b) => a.url === b.url];
+  const tests: ((a: S, b: S) => boolean)[] = [(a, b) => a.name === b.name && a.url === b.url, (a, b) => a.name === b.name, (a, b) => !!a.url && a.url === b.url];
   for (const alike of tests) {
     for (const { svc, section } of before) {
       if (found.has(svc.id)) continue;

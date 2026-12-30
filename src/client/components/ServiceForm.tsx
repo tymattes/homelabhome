@@ -198,8 +198,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
     setUrlProblem(null);
     setDirectProblem(null);
     if (!name.trim()) return setProblem('Give it a name.');
-    if (!url.trim()) return setUrlProblem(`An address is needed: it is what ${noPage ? 'HomeLabHome checks' : 'the tile opens'}.`);
-    if (sectionName === NEW_SECTION && !newSection.trim()) return setProblem('Name the new section.');
+    if (!url.trim() && !noPage) return setUrlProblem('An address is needed: it is what the tile opens.');
+    if (sectionName === NEW_SECTION && !newSection.trim() && !noPage) return setProblem('Name the new section.');
     if (also.some((a) => !a.host)) return setProblem('Pick the other host it runs on, or remove that line.');
     setSaving(true);
     try {
@@ -223,7 +223,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
         setManual(null);
         setDetected(null);
         if (sectionName === NEW_SECTION) {
-          setSectionName(body.section);
+          setSectionName(body.section || 'Services');
           setNewSection('');
         }
         opened.current = null;
@@ -257,7 +257,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
     void save(false);
   };
 
-  const previewStatus = previewStatusFor(kind, service, url, status, direct);
+  const nothingToCheck = noPage && kind === 'tracked' && !url.trim() && !direct.trim();
+  const previewStatus = nothingToCheck ? 'unchecked' : previewStatusFor(kind, service, url, status, direct);
   const shownName = name.trim() || 'This service';
   const automatic = placeName(automaticPlace({ kind, url, direct }, hosts));
   const sectionOptions = [...new Set([...sections, ...(section ? [section] : [])])];
@@ -280,7 +281,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
             </div>
 
             <div className="field">
-              <label htmlFor="f-url">Address</label>
+              <label htmlFor="f-url">{noPage ? 'Address (optional)' : 'Address'}</label>
               <input
                 id="f-url"
                 className="input mono"
@@ -291,7 +292,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                 aria-invalid={!!urlProblem}
                 onChange={(e) => setUrl(e.target.value)}
               />
-              {urlProblem ? <span className="error">{urlProblem}</span> : <span className="help">{!noPage ? 'Clicking the tile opens this.' : kind === 'tracked' ? 'HomeLabHome checks this.' : 'Nothing opens this, or checks it.'}</span>}
+              {urlProblem ? <span className="error">{urlProblem}</span> : <span className="help">{!noPage ? 'Clicking the tile opens this.' : kind === 'tracked' ? 'HomeLabHome checks this: a web address, or a port as tcp://192.0.2.10:9000. Left empty, its tile says “not checked”.' : 'Nothing opens this, or checks it.'}</span>}
             </div>
 
             <div className="field">
@@ -317,7 +318,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
               <span>
                 <span className="title">No page to open</span>
                 <span className="help">
-                  <b>Its tile is in both Categories and Hosts.</b> For something that works in the background, such as a reverse proxy. {kind === 'tracked' ? 'Its address is still checked, but clicking the tile does nothing.' : 'Clicking the tile does nothing.'}
+                  <b>Its tile is in Hosts only.</b> For something that works in the background, such as a reverse proxy or an updater. Apps shows only what you can open.
                 </span>
               </span>
             </label>
@@ -359,7 +360,8 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
             </div>
 
             <div className="pair">
-              <div className="field">
+              {/* Sections are how Apps is arranged. It keeps the one it has, for when it gets a page. */}
+              <div className="field" hidden={noPage}>
                 <label htmlFor="f-section">Section</label>
                 <select id="f-section" className="input" value={sectionName} onChange={(e) => setSectionName(e.target.value)}>
                   {sectionOptions.map((s) => (
@@ -519,7 +521,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
           </div>
 
           <div className="aside">
-            <span className="label">On the board</span>
+            <span className="label">{noPage ? 'In Hosts' : 'On the board'}</span>
             <div className="preview">
               <Tile name={shownName} note={noPage ? NO_PAGE : undefined} url={noPage ? undefined : url || '#'} logo={shown} status={previewStatus} />
             </div>

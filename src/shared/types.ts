@@ -15,7 +15,7 @@ export const SERVICE_KINDS: readonly ServiceKind[] = ['tracked', 'shut-down', 'e
 
 /**
  * What a tile shows: an address check's result for a tracked service, or the service's kind.
- * `unchecked` is only an agent's (AlsoOn), when it has no port to check.
+ * `unchecked` is one with nothing to check: an agent (AlsoOn) with no port, or a service with no page and no address.
  */
 export type Status = 'up' | 'down' | 'checking' | 'shut-down' | 'external' | 'unchecked';
 
@@ -55,6 +55,7 @@ export interface Service {
   /** Assigned on load from the name; not written to the file. */
   id: string;
   name: string;
+  /** With no page to open it may also be a port, `tcp://host:port`, or empty: then nothing is checked. */
   url: string;
   /**
    * The secondary address: another way to reach the same app, such as its IP and port. Checked
@@ -67,7 +68,7 @@ export interface Service {
   logo?: string;
   /** Whether HomeLabHome requests the address once a minute (tracked), and if not, why. */
   kind: ServiceKind;
-  /** False for one with no page to open, such as a reverse proxy: checked as any other, but its tile is not a link. */
+  /** False for one with no page to open, such as a reverse proxy. Its tile is not a link, and is in the Hosts view only. */
   page?: false;
   /** The host it runs on, by name. Unset, or naming no host, it is placed by its address (hosts.ts). */
   host?: string;

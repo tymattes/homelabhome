@@ -12,7 +12,7 @@ fresh install most of its tiles say "no reply".*
 - **It checks each address itself**, once a minute. Up is a green dot; anything else says so
   in words.
 - **Logos are found for you**, from the service's name or from the app itself.
-- **Group by category or by host**: the same tiles by section, or by the machine they run on.
+- **Two views**: Apps is what you can open, by section. Hosts is every service, on the machine it runs on.
 - **Search** filters the board as you type, by name, section, host, IP or address. Press `/`,
   type, and Enter opens the outlined tile.
 - **[Live tiles](docs/live-tiles.md)** for Dozzle, HDHomeRun, Homebridge, Jellyfin, Pi-hole,
@@ -171,7 +171,7 @@ sections:
 | Key | |
 |---|---|
 | `name` | Needed |
-| `url` | Needed: the main address. `http://` is assumed if you leave the scheme out |
+| `url` | Needed, unless `page` is `false`: the main address. `http://` is assumed if you leave the scheme out |
 | `secondary` | Another way to reach the same app, such as its IP and port ([below](#two-addresses)) |
 | `kind` | `tracked`, the default, is checked. `stopped` is on your network but off on purpose. `external` is off your network. Neither of those is checked |
 | `check` | `check: false` is written beside `stopped` and `external` for older versions. On its own it means `external` |
@@ -243,14 +243,14 @@ the service its other hosts under **Also runs on** in its form, or as `also:`
 | `hostOrder` | Its place on that host's card. Dragging it there sets it |
 
 These tiles are in the Hosts view only: a small one on each of those hosts, which opens the app.
-Categories still has one. The tile is up while that port accepts a connection at the host's address
+Apps still has one. The tile is up while that port accepts a connection at the host's address
 (or, for a box with none, at that of the host it is inside), so the agent has to publish it on the network.
 Nothing is sent to it, and an open port doesn't prove the app can use the agent. Dozzle's agent is on 7007
 and Portainer's on 9001. Two separate installs, such as two Pi-holes, are two services.
 
 ### A service with no page
 
-Something that works in the background, such as Caddy, can have a tile too. Tick **No page to
+Something that works in the background, such as Caddy or Watchtower, can have a tile too, in the Hosts view only. Tick **No page to
 open** in its form, or add `page: false`
 
 ```yaml
@@ -259,10 +259,13 @@ open** in its form, or add `page: false`
         page: false
 ```
 
-Its tile is in both Categories and Hosts, says "no page" and isn't a link. The address is still needed and is
-checked like any other, so it has to answer HTTP: any reply counts, a redirect or a 404 included.
-For a reverse proxy, its IP on port 80 is the surest, as HTTPS on a bare IP often fails. Something
-that doesn't speak HTTP, such as a database or an MQTT broker, would always say "no reply".
+The tile says "no page" and isn't a link. What `url` holds decides its status:
+
+| `url` | |
+|---|---|
+| `http://192.0.2.11` | Checked like any other: any HTTP reply is up. For a reverse proxy, its IP on port 80 is the surest, as HTTPS on a bare IP often fails |
+| `tcp://192.0.2.11:1883` | Up while that port accepts a connection, for something that doesn't speak HTTP, such as a database or an MQTT broker |
+| left out | Not checked, and the tile says so. Set `host:` too, as there is no address to place it by |
 
 ### Start with your own board
 

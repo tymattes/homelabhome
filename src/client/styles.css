@@ -195,16 +195,13 @@ input, select { font: inherit; color: inherit; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .topbar .btn, .switch { flex-shrink: 0; white-space: nowrap; }
 
-/* Categories or Hosts: beside the gear, or the page's first row on a phone */
+/* Apps or Hosts: beside the gear, or the page's first row on a phone */
 .switch { display: flex; gap: 2px; padding: 4px; background: var(--card); border-radius: 11px; }
 .switch button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px; color: var(--text-2); font-size: 13px; font-weight: 500; }
 .switch button[aria-pressed='true'] { background: var(--float-active); color: var(--text); }
 
-/* what the switch does, where there is room to say it without moving the search off centre */
-.switch-label { display: none; flex-shrink: 0; align-self: center; padding: 0 8px 0 10px; font-size: 13px; color: var(--muted-raised); white-space: nowrap; }
-@media (min-width: 1360px) {
-  .topbar:not(.editing) .switch-label { display: block; }
-}
+/* what the view shows, on a phone; a wide window says it beside the board's name */
+.view-note { padding: 8px 4px 0; font-size: 12.5px; color: var(--muted-raised); }
 
 /* the search field: beside the switch, or under it on a phone */
 /* as wide as leaves each end room for Edit board, the switch and the gear */
@@ -888,6 +885,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; }
 .window-body { display: flex; gap: 28px; padding: 20px 24px 24px; min-height: 0; overflow-y: auto; }
 .fields { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .field { display: flex; flex-direction: column; gap: 7px; }
+.field[hidden] { display: none; }
 .field label, .label { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
 .field .help { font-size: 12px; color: var(--muted); line-height: 1.4; }
 .field .error { font-size: 12px; color: var(--bad-text); }

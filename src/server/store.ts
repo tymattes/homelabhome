@@ -10,8 +10,8 @@ import { SEED_YAML } from './seed.js';
 
 export class BoardError extends Error {}
 
-/** Normalise an address typed without a scheme ("192.0.2.1:8080") and check it. */
-export function normaliseUrl(raw: string): string {
+/** Normalise an address typed without a scheme ("192.0.2.1:8080") and check it. `orPort` takes `tcp://host:port` too. */
+export function normaliseUrl(raw: string, orPort = false): string {
   let s = raw.trim();
   if (!s) throw new BoardError('An address is needed.');
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'http://' + s;
@@ -20,6 +20,10 @@ export function normaliseUrl(raw: string): string {
     u = new URL(s);
   } catch {
     throw new BoardError(`"${raw}" is not an address.`);
+  }
+  if (orPort && u.protocol === 'tcp:') {
+    if (!u.hostname || !Number(u.port)) throw new BoardError('That address needs a host and a port, such as tcp://192.0.2.10:9000.');
+    return `tcp://${u.host}`;
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new BoardError('The address must start with http:// or https://.');
   return s;
@@ -53,25 +57,27 @@ export function kindOf(raw: { kind?: unknown; check?: unknown }): ServiceKind {
 }
 
 /** A service's addresses from the form, or the reason one of them can't be saved. */
-export function addressesOf(input: { url?: string; direct?: string }): { url: string; direct?: string } {
-  const url = normaliseUrl(input.url ?? '');
+export function addressesOf(input: { url?: string; direct?: string }, noPage = false): { url: string; direct?: string } {
+  // With no page to open there may be no address either.
+  if (noPage && !input.url?.trim()) return { url: input.direct?.trim() ? normaliseUrl(input.direct, true) : '' };
+  const url = normaliseUrl(input.url ?? '', noPage);
   if (!input.direct?.trim()) return { url };
   let direct: string;
   try {
-    direct = normaliseUrl(input.direct);
+    direct = normaliseUrl(input.direct, noPage);
   } catch {
     // The form puts this under the field it names (ServiceForm.tsx).
-    throw new BoardError(`The secondary address "${input.direct.trim()}" is not an http:// or https:// address.`);
+    throw new BoardError(`The secondary address "${input.direct.trim()}" is not an http:// or https:// address${noPage ? ', or a port such as tcp://192.0.2.10:9000' : ''}.`);
   }
   return direct === url ? { url } : { url, direct };
 }
 
 /** A secondary address as the file has it. One that isn't an address is left out, not fatal. */
-function directOf(raw: unknown, url: string): string | undefined {
+function directOf(raw: unknown, url: string, noPage: boolean): string | undefined {
   const s = str(raw);
   if (!s) return undefined;
   try {
-    const direct = normaliseUrl(s);
+    const direct = normaliseUrl(s, noPage);
     return direct === url ? undefined : direct;
   } catch {
     return undefined;
@@ -102,7 +108,10 @@ function hostsOf(raw: unknown): Host[] {
 }
 
 /** `page: false`, or the `no` a hand edit may say it with, which YAML reads as text. */
-const hasNoPage = (v: unknown): boolean => v === false || (typeof v === 'string' && /^(no|false)$/i.test(v.trim()));
+export const hasNoPage = (v: unknown): boolean => v === false || (typeof v === 'string' && /^(no|false)$/i.test(v.trim()));
+
+/** Whether a service as sent has no page. One left out by a page from before it could be said stays as it was. */
+export const sentNoPage = (input: { page?: unknown }, prev?: Service): boolean => (input.page === undefined ? prev?.page === false : hasNoPage(input.page));
 
 /** A port as the file or the form has it; null when it isn't one. */
 function portOf(v: unknown): number | null {
@@ -145,9 +154,9 @@ function columnsOf(raw: unknown): string[][] {
  * A service's address as the file has it, given a scheme if it has none. One that isn't an
  * address is kept as written: the tile says "no reply", and the next save doesn't lose it.
  */
-function urlOf(raw: string, name: string, warn: (problem: string) => void): string {
+function urlOf(raw: string, name: string, noPage: boolean, warn: (problem: string) => void): string {
   try {
-    return normaliseUrl(raw);
+    return normaliseUrl(raw, noPage);
   } catch (e) {
     warn(`${name}: ${(e as Error).message}`);
     return raw;
@@ -179,20 +188,21 @@ export function parseBoard(text: string, warn: (problem: string) => void = () =>
       if (!raw || typeof raw !== 'object') continue;
       const s = raw as Record<string, unknown>;
       const sname = str(s.name);
-      const written = str(s.url);
-      if (!sname || !written) {
+      const noPage = hasNoPage(s.page);
+      const written = str(s.url) ?? (noPage ? str(s.secondary ?? s.direct) : undefined);
+      if (!sname || !(written || noPage)) {
         warn(`${sname ?? written ?? 'A service'} in ${name} has no ${sname ? 'address' : 'name'}, so it is left out.`);
         continue;
       }
-      const url = urlOf(written, sname, warn);
+      const url = written ? urlOf(written, sname, noPage, warn) : '';
       const svc: Service = { id: idFor(sname), name: sname, url, kind: kindOf(s) };
-      const direct = directOf(s.secondary ?? s.direct, url);
+      const direct = directOf(s.secondary ?? s.direct, url, noPage);
       if (direct) svc.direct = direct;
       const icon = str(s.icon);
       if (icon) svc.icon = icon;
       const logo = str(s.logo);
       if (logo) svc.logo = logo;
-      if (hasNoPage(s.page)) svc.page = false;
+      if (noPage) svc.page = false;
       const host = str(s.host);
       if (host) svc.host = host;
       if (isOrder(s.hostOrder)) svc.hostOrder = s.hostOrder;
@@ -262,7 +272,7 @@ export function boardDoc(board: Board) {
         ...(s.lane ? { lane: s.lane } : {}),
         services: s.services.map((v) => ({
           name: v.name,
-          url: v.url,
+          ...(v.url ? { url: v.url } : {}),
           ...(v.direct ? { secondary: v.direct } : {}),
           ...(v.icon ? { icon: v.icon } : {}),
           ...(v.logo ? { logo: v.logo } : {}),
@@ -402,11 +412,11 @@ export class Store extends EventEmitter {
     if (!name) throw new BoardError('A name is needed.');
     const legacy = input as ServiceInput & { check?: unknown };
     if (input.kind !== undefined && !isKind(input.kind)) throw new BoardError(`"${String(input.kind)}" is not a kind of service: it is tracked, shut-down or external.`);
-    const svc: Service = { id: prev?.id ?? '', name, ...addressesOf(input), kind: input.kind ?? kindOf(legacy) };
+    const noPage = sentNoPage(input, prev);
+    const svc: Service = { id: prev?.id ?? '', name, ...addressesOf(input, noPage), kind: input.kind ?? kindOf(legacy) };
     if (input.icon?.trim()) svc.icon = input.icon.trim();
     if (input.logo?.trim()) svc.logo = input.logo.trim();
-    // Left out by a page from before it could be said, so it stays.
-    if (input.page === undefined ? prev?.page === false : hasNoPage(input.page)) svc.page = false;
+    if (noPage) svc.page = false;
     const host = str(input.host);
     if (host) {
       // One a hand edit left naming no host stays as it is until another is picked.
@@ -420,7 +430,8 @@ export class Store extends EventEmitter {
     if (elsewhere.length) svc.also = elsewhere;
     // On another host its old place means nothing: it goes last there.
     if (prev?.hostOrder && svc.host === prev.host) svc.hostOrder = prev.hostOrder;
-    if (input.integration?.type) {
+    // With nowhere to read it from there is no live data.
+    if (input.integration?.type && liveAddress(svc)) {
       // A field left empty, or not sent at all as the form does with one nobody typed in, keeps
       // the value already saved, so secrets never need sending back. Not at an address the
       // service didn't have, though: a key is never carried to a new one (app.ts asks for it).

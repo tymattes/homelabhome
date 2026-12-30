@@ -16,6 +16,9 @@ covered twice.
 - **One line for a failed proxy.** An amber line under the bar said the proxy or DNS looked down
   when several names failed at once. It was a guess. A failed proxy now shows as many
   "2nd address" pills.
+- **Categories and Hosts, the same tiles grouped two ways** (until 2026-12-29), with "Group by" in the
+  switch. A service with no page had a tile in both and needed a web address, so a reverse proxy was on the
+  board but an updater couldn't be. Categories became Apps, what can be opened, and Hosts became every service.
 - **`shut-down`, `name` and `direct` in `services.yaml`**, now `stopped`, `main` and
   `secondary`. The page never used the older words.
 - **Offering live data by the service's name.** A Jellyfin called "Media Server" could never be

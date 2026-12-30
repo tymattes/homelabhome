@@ -2,6 +2,7 @@
 
 import { hostRows, placeName, placeOf, withAgents } from '../shared/hosts';
 import { AGENT } from './agents';
+import { NO_PAGE } from './components/Tile';
 import type { BoardView, ServiceView } from '../shared/types';
 
 /** An address as it is searched: without its scheme, which nearly every service shares, or a closing slash. */
@@ -46,7 +47,7 @@ export function searchBoard(board: BoardView, query: string): Set<string> | null
       };
       const matches = (...on: (string | undefined)[]) => {
         // A line break between parts, so that no word matches across two of them.
-        const text = [svc.name, section.name, bare(svc.url), svc.direct && bare(svc.direct), ...on].filter(Boolean).join('\n').toLowerCase();
+        const text = [svc.name, section.name, bare(svc.url), svc.direct && bare(svc.direct), svc.page === false && NO_PAGE, ...on].filter(Boolean).join('\n').toLowerCase();
         return words.every((w) => text.includes(w));
       };
       if (matches(...textOf(svc), ...agents.flatMap(textOf))) found.add(svc.id);

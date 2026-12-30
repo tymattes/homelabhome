@@ -224,7 +224,8 @@ describe('the form', () => {
     expect(html).toContain('<legend>What it is</legend>');
     expect(radios(html).map((r) => r.value)).toEqual(['tracked', 'shut-down', 'external']);
     for (const c of KIND_CHOICES) expect(html).toContain(`<span class="title">${c.title}</span>`);
-    expect(html).not.toContain('type="checkbox"');
+    // The one box to tick is about its page, not about being checked.
+    expect(html.match(/type="checkbox"\/><span><span class="title">[^<]*/g)).toEqual(['type="checkbox"/><span><span class="title">No page to open']);
     expect(chosen(html)).toEqual(['tracked']);
   });
 

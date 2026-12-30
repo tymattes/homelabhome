@@ -6,7 +6,7 @@ export interface LiveViewProps<Data> {
   data: Data;
   serviceId: string;
   name: string;
-  url: string;
+  url?: string;
   /** The page's address for an image ref the module put in its data (served by the module's `image`). */
   image(ref: string): string;
   /**

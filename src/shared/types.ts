@@ -67,6 +67,8 @@ export interface Service {
   logo?: string;
   /** Whether HomeLabHome requests the address once a minute (tracked), and if not, why. */
   kind: ServiceKind;
+  /** False for one with no page to open, such as a reverse proxy: checked as any other, but its tile is not a link. */
+  page?: false;
   /** The host it runs on, by name. Unset, or naming no host, it is placed by its address (hosts.ts). */
   host?: string;
   /** Its place among the tiles of its host's card, from 1, once they have been arranged in the Hosts view. */
@@ -170,6 +172,8 @@ export interface ServiceInput {
   logo?: string;
   /** Left out, it is tracked. */
   kind?: ServiceKind;
+  /** Whether it has a page to open. Left out, that stays as it is; a new service has one. */
+  page?: boolean;
   section: string;
   /** The host it runs on. Left out, it is placed by its address. */
   host?: string;

@@ -101,6 +101,9 @@ function hostsOf(raw: unknown): Host[] {
   return hosts;
 }
 
+/** `page: false`, or the `no` a hand edit may say it with, which YAML reads as text. */
+const hasNoPage = (v: unknown): boolean => v === false || (typeof v === 'string' && /^(no|false)$/i.test(v.trim()));
+
 const isOrder = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
 
 /** The other hosts a service has a part on, each once. An entry may be just the host's name. */
@@ -183,6 +186,7 @@ export function parseBoard(text: string, warn: (problem: string) => void = () =>
       if (icon) svc.icon = icon;
       const logo = str(s.logo);
       if (logo) svc.logo = logo;
+      if (hasNoPage(s.page)) svc.page = false;
       const host = str(s.host);
       if (host) svc.host = host;
       if (isOrder(s.hostOrder)) svc.hostOrder = s.hostOrder;
@@ -259,6 +263,7 @@ export function boardDoc(board: Board) {
           // `check: false` stays beside `kind:` so a HomeLabHome from before kinds still
           // leaves the service unchecked when it reads this file or a backup of it.
           ...(v.kind === 'tracked' ? {} : { check: false, kind: FILE_KIND[v.kind] ?? v.kind }),
+          ...(v.page === false ? { page: false } : {}),
           ...(v.host ? { host: v.host } : {}),
           ...(v.hostOrder ? { hostOrder: v.hostOrder } : {}),
           ...(v.also?.length ? { also: v.also } : {}),
@@ -394,6 +399,8 @@ export class Store extends EventEmitter {
     const svc: Service = { id: prev?.id ?? '', name, ...addressesOf(input), kind: input.kind ?? kindOf(legacy) };
     if (input.icon?.trim()) svc.icon = input.icon.trim();
     if (input.logo?.trim()) svc.logo = input.logo.trim();
+    // Left out by a page from before it could be said, so it stays.
+    if (input.page === undefined ? prev?.page === false : hasNoPage(input.page)) svc.page = false;
     const host = str(input.host);
     if (host) {
       // One a hand edit left naming no host stays as it is until another is picked.

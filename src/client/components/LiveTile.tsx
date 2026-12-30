@@ -14,7 +14,8 @@ export interface LiveTileProps {
   size: TileSize;
   serviceId: string;
   name: string;
-  url: string;
+  /** What a click opens. Left out, the tile is not a link. */
+  url?: string;
   logo: ResolvedLogo;
   status: Status;
   viaDirect?: boolean;
@@ -44,11 +45,12 @@ export function LiveTile(p: LiveTileProps) {
   const { Body, Expanded } = view;
 
   // A pill in the corner takes more of the last line than the dot does.
+  const words = `${p.name}, ${stateWords(p.status, p.viaDirect)}: ${summary}`;
   const pill = p.status !== 'checking' && (p.status !== 'up' || p.viaDirect);
 
   return (
-    <div ref={tile} className={`lt ${p.size}${p.status === 'down' ? ' down' : ''}${pill ? ' pill' : ''}${p.viaDirect ? ' via' : ''}`}>
-      <a className="lt-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}: ${summary}`} />
+    <div ref={tile} className={`lt ${p.size}${p.status === 'down' ? ' down' : ''}${pill ? ' pill' : ''}${p.viaDirect ? ' via' : ''}${p.url ? '' : ' no-page'}`} {...(!p.url && { role: 'group', 'aria-label': words })}>
+      {p.url && <a className="lt-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${words}`} />}
       <div className={`lt-head${p.addresses?.length ? ' addressed' : ''}`}>
         <Logo name={p.name} logo={p.logo} small />
         <div className="lt-lines">
@@ -83,10 +85,12 @@ export function LiveTile(p: LiveTileProps) {
           <div className="panel-body">
             <Expanded {...props} />
           </div>
-          <a className="panel-open" href={p.url} target="_blank" rel="noreferrer">
-            Open {p.name}
-            <ExternalIcon />
-          </a>
+          {p.url && (
+            <a className="panel-open" href={p.url} target="_blank" rel="noreferrer">
+              Open {p.name}
+              <ExternalIcon />
+            </a>
+          )}
         </ExpandPanel>
       )}
     </div>

@@ -54,6 +54,12 @@ A tile for every service, live data on the few that earn it, in one Docker conta
     or a 404 shows as up. A rule people can predict is worth that.
   - *What reads the app itself goes to the IP.* Live data and app detection use whichever
     address is an IP, then the secondary, as a name may lead only to the proxy.
+- **A service can have no page to open** (2026-12-29): a reverse proxy, say. It is **No page to
+  open** in the form and `page: false` in `services.yaml`. It is still a service with an address
+  that is checked, so it has a tile in both views: when it stops, what is behind it does too, and
+  no other tile says so. Its tile isn't a link, says "no page" under the name, and has no hover.
+  It never writes its addresses out or says "2nd address", as both are about what a click opens.
+  Its agents' tiles open nothing either. It doesn't depend on the kind.
 - **The file says what the page says** (2026-12-22): `secondary:`, `kind: stopped`, and
   `addresses: main` or `secondary`. They were `direct:`, `shut-down`, `name` and `direct`, which
   are still read, and written as the new ones on the next save. The code keeps the older names
@@ -86,7 +92,7 @@ A tile for every service, live data on the few that earn it, in one Docker conta
 - **Sections are cards**, laid out in columns: Network and Home Automation
   side by side over Hosting / NAS, with Tools beside them. They are data: a service
   picks its section, and a new section name makes a new card.
-- **Add and edit are one small form**: name, address, secondary address, logo, section, and what it is
+- **Add and edit are one small form**: name, address, secondary address, whether it has a page, logo, section, and what it is
   (tracked, stopped or external). Edit board turns each tile into a handle you drag to reorder and
   click to edit, at the size it has on the board, so a live tile is as wide there as when it
   shows data. A tile dropped on another's left half lands before it, on its right half after
@@ -297,7 +303,7 @@ it run on", which is the question when a machine is down.
 Built 2026-12-21. It filters the board in place, rather than opening a list of results.
 
 - **Every word typed must be somewhere in what the board knows of a service**: its name,
-  its section, its address and secondary address, or a host it runs on or also runs on (name, address and
+  its section, its address and secondary address, "no page" if it has none, or a host it runs on or also runs on (name, address and
   detail) and whatever that host is inside. So an IP, a port, a machine or a name all
   work, and `nas media` narrows one by the other. Schemes are not searched, since "http"
   would match everything. What matched is marked where the board shows it.

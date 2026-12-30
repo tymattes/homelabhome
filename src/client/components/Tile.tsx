@@ -15,9 +15,10 @@ export interface TileProps {
   /** The service's id; live tiles use it for their images. */
   serviceId?: string;
   name: string;
-  /** A line under the name: what of the service runs here, on an agent's tile. */
+  /** A line under the name: what of the service runs here, on an agent's tile, or that it has no page. */
   note?: string;
-  url: string;
+  /** What a click opens. Left out, the tile is not a link. */
+  url?: string;
   logo: ResolvedLogo;
   status: Status;
   /** Up only at its secondary address, which is then what `url` is. */
@@ -39,6 +40,9 @@ export interface TileProps {
   onDragEnd?: () => void;
   onDragOver?: (e: DragEvent) => void;
 }
+
+/** The line under the name of a service with no page to open. */
+export const NO_PAGE = 'no page';
 
 export const WORD: Record<Status, string> = { up: 'up', down: 'no reply', checking: 'checking', 'shut-down': 'stopped', external: 'external', unchecked: 'not checked' };
 
@@ -184,18 +188,31 @@ export function Tile(p: TileProps) {
     );
   }
 
-  return (
-    <a
-      className={`tile${noted}${TILE_STATE[p.status] ?? ''}`}
-      href={p.url}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={`Open ${called}, ${stateWords(p.status, p.viaDirect)}`}
-    >
+  const className = `tile${noted}${TILE_STATE[p.status] ?? ''}`;
+  const words = `${called}, ${stateWords(p.status, p.viaDirect)}`;
+  const inside = (
+    <>
       <TileTitle name={p.name} note={p.note} />
       <Logo name={p.name} logo={p.logo} />
       {error}
       <StatusMark status={p.status} viaDirect={p.viaDirect} />
+    </>
+  );
+  if (!p.url)
+    return (
+      <div className={className} role="group" aria-label={words}>
+        {inside}
+      </div>
+    );
+  return (
+    <a
+      className={className}
+      href={p.url}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Open ${words}`}
+    >
+      {inside}
     </a>
   );
 }

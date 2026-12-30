@@ -153,8 +153,8 @@ input, select { font: inherit; color: inherit; }
   .tile.addressed:hover { border-color: var(--border-hover); }
   .tile.addressed.down:hover { border-color: var(--bad-border-hover); }
   /* the tile opens the app; what does something else lights up by itself */
-  .lt:hover { border-color: var(--border-hover); }
-  .lt.down:hover { border-color: var(--bad-border-hover); }
+  .lt:not(.no-page):hover { border-color: var(--border-hover); }
+  .lt.down:not(.no-page):hover { border-color: var(--bad-border-hover); }
   .lt:has(.lt-more:hover, .addresses a:hover) { border-color: var(--border); }
   .lt.down:has(.lt-more:hover, .addresses a:hover) { border-color: var(--bad-border); }
   .addresses a:hover { color: var(--text); text-decoration: underline; }

@@ -9,7 +9,7 @@ import { AlsoRunsOn } from './AlsoRunsOn';
 import { BoltIcon, CloseIcon } from './icons';
 import { LogoPicker } from './LogoPicker';
 import { Modal } from './Modal';
-import { Tile } from './Tile';
+import { NO_PAGE, Tile } from './Tile';
 
 interface Props {
   /** The service being edited; absent to add one. */
@@ -61,6 +61,7 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
   const [iconTouched, setIconTouched] = useState(isEdit);
   const [logo, setLogo] = useState(service?.logo ?? '');
   const [kind, setKind] = useState<ServiceKind>(service?.kind ?? 'tracked');
+  const [noPage, setNoPage] = useState(service?.page === false);
   const [sectionName, setSectionName] = useState(section ?? sections[0] ?? NEW_SECTION);
   const [newSection, setNewSection] = useState('');
   const [host, setHost] = useState(service?.host ?? '');
@@ -181,7 +182,7 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
 
   const input = (): ServiceInput => {
     const sectionValue = sectionName === NEW_SECTION ? newSection.trim() : sectionName;
-    const out: ServiceInput = { name: name.trim(), url: url.trim(), direct: direct.trim() || undefined, icon: icon.trim() || undefined, logo: logo || undefined, kind, section: sectionValue, host: host || undefined, also };
+    const out: ServiceInput = { name: name.trim(), url: url.trim(), direct: direct.trim() || undefined, icon: icon.trim() || undefined, logo: logo || undefined, kind, page: !noPage, section: sectionValue, host: host || undefined, also };
     // Leaving the fields empty, or the box unticked, keeps a plain tile.
     if (integ && !(saved && disconnected)) {
       const filled = !integ.fields.length ? isSaved || wanted === type : integ.fields.some((f) => fields[f.id]?.trim() || (isSaved && saved?.saved.includes(f.id)));
@@ -195,7 +196,7 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
     setUrlProblem(null);
     setDirectProblem(null);
     if (!name.trim()) return setProblem('Give it a name.');
-    if (!url.trim()) return setUrlProblem('An address is needed: it is what the tile opens.');
+    if (!url.trim()) return setUrlProblem(`An address is needed: it is what ${noPage ? 'HomeLabHome checks' : 'the tile opens'}.`);
     if (sectionName === NEW_SECTION && !newSection.trim()) return setProblem('Name the new section.');
     if (also.some((a) => !a.host)) return setProblem('Pick the other host it runs on, or remove that line.');
     setSaving(true);
@@ -211,6 +212,7 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
         setIconTouched(false);
         setLogo('');
         setKind('tracked');
+        setNoPage(false);
         setHost('');
         setAlso([]);
         setResolved(null);
@@ -283,7 +285,7 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
                 aria-invalid={!!urlProblem}
                 onChange={(e) => setUrl(e.target.value)}
               />
-              {urlProblem ? <span className="error">{urlProblem}</span> : <span className="help">Clicking the tile opens this.</span>}
+              {urlProblem ? <span className="error">{urlProblem}</span> : <span className="help">{!noPage ? 'Clicking the tile opens this.' : kind === 'tracked' ? 'HomeLabHome checks this.' : 'Nothing opens this, or checks it.'}</span>}
             </div>
 
             <div className="field">
@@ -300,9 +302,17 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
                 onChange={(e) => setDirect(e.target.value)}
               />
               <span id="f-direct-help" className={directProblem ? 'error' : 'help'}>
-                {directProblem ?? "Another way to reach the same app, such as its IP and port. The tile opens it when the address above doesn't answer."}
+                {directProblem ?? `Another way to reach the same app, such as its IP and port. ${noPage ? 'It is up if either answers.' : "The tile opens it when the address above doesn't answer."}`}
               </span>
             </div>
+
+            <label className="check">
+              <input type="checkbox" checked={noPage} onChange={(e) => setNoPage(e.target.checked)} />
+              <span>
+                <span className="title">No page to open</span>
+                <span className="help">For something that works in the background, such as a reverse proxy. {kind === 'tracked' ? 'Its address is still checked, but clicking the tile does nothing.' : 'Clicking the tile does nothing.'}</span>
+              </span>
+            </label>
 
             <div className="field">
               <label htmlFor="f-icon">Logo</label>
@@ -503,7 +513,7 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
           <div className="aside">
             <span className="label">On the board</span>
             <div className="preview">
-              <Tile name={shownName} url={url || '#'} logo={shown} status={previewStatus} />
+              <Tile name={shownName} note={noPage ? NO_PAGE : undefined} url={noPage ? undefined : url || '#'} logo={shown} status={previewStatus} />
             </div>
           </div>
         </div>

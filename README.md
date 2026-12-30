@@ -174,6 +174,7 @@ sections:
 | `secondary` | Another way to reach the same app, such as its IP and port ([below](#two-addresses)) |
 | `kind` | `tracked`, the default, is checked. `stopped` is on your network but off on purpose. `external` is off your network. Neither of those is checked |
 | `check` | `check: false` is written beside `stopped` and `external` for older versions. On its own it means `external` |
+| `page` | `false` for one with no page to open ([below](#a-service-with-no-page)) |
 | `icon` | A [dashboard-icons](https://dashboardicons.com) name, when the logo found is the wrong one |
 | `logo` | An uploaded image. The form sets it |
 | `host` | The host it runs on, by name. Left out, it is placed by its address. Dragging its tile to another host in the Hosts view sets it |
@@ -244,6 +245,22 @@ The Hosts view then has a small tile on each of those hosts, which opens the app
 view still has one. The tile is up or "no reply" by what the app's [live data](docs/live-tiles.md)
 says of that machine, which Dozzle's and Portainer's do; otherwise it says "not checked". Two separate
 installs, such as two Pi-holes, are two services.
+
+### A service with no page
+
+Something that works in the background, such as Caddy, can have a tile too. Tick **No page to
+open** in its form, or add `page: false`
+
+```yaml
+      - name: Caddy
+        url: http://192.0.2.11
+        page: false
+```
+
+Its tile is in both views, says "no page" and isn't a link. The address is still needed and is
+checked like any other, so it has to answer HTTP: any reply counts, a redirect or a 404 included.
+For a reverse proxy, its IP on port 80 is the surest, as HTTPS on a bare IP often fails. Something
+that doesn't speak HTTP, such as a database or an MQTT broker, would always say "no reply".
 
 ### Start with your own board
 

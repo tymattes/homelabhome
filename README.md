@@ -241,8 +241,8 @@ the service its other hosts under **Also runs on** in its form, or as `also:`
 | `machine` | What the app calls that machine, when that isn't the host's name or address |
 | `hostOrder` | Its place on that host's card. Dragging it there sets it |
 
-The Hosts view then has a small tile on each of those hosts, which opens the app. The Categories
-view still has one. The tile is up or "no reply" by what the app's [live data](docs/live-tiles.md)
+These tiles are in the Hosts view only: a small one on each of those hosts, which opens the app.
+Categories still has one. The tile is up or "no reply" by what the app's [live data](docs/live-tiles.md)
 says of that machine, which Dozzle's and Portainer's do; otherwise it says "not checked". Two separate
 installs, such as two Pi-holes, are two services.
 
@@ -257,7 +257,7 @@ open** in its form, or add `page: false`
         page: false
 ```
 
-Its tile is in both views, says "no page" and isn't a link. The address is still needed and is
+Its tile is in both Categories and Hosts, says "no page" and isn't a link. The address is still needed and is
 checked like any other, so it has to answer HTTP: any reply counts, a redirect or a 404 included.
 For a reverse proxy, its IP on port 80 is the surest, as HTTPS on a bare IP often fails. Something
 that doesn't speak HTTP, such as a database or an MQTT broker, would always say "no reply".

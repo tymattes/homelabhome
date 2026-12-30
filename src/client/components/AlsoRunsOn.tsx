@@ -11,10 +11,12 @@ interface Props {
   /** Where the service itself is, which isn't offered. */
   own: Place;
   machines: Machine[];
+  /** Whether the service has a page, which is what those tiles open. */
+  opens: boolean;
 }
 
 /** The service form's other hosts: a line each, with what runs there and, where the app knows its machines, which one it is. */
-export function AlsoRunsOn({ also, onChange, hosts, own, machines }: Props) {
+export function AlsoRunsOn({ also, onChange, hosts, own, machines, opens }: Props) {
   const change = (i: number, to: Partial<AlsoOn>) => onChange(also.map((a, at) => (at === i ? { ...a, ...to } : a)));
   const rows = hostRows(hosts);
   const free = rows.filter((r) => !(own.at === 'host' && own.name === r.host.name) && !also.some((a) => a.host === r.host.name));
@@ -63,7 +65,9 @@ export function AlsoRunsOn({ also, onChange, hosts, own, machines }: Props) {
           Add another host
         </button>
       )}
-      <span className="help">For an agent or helper on another machine. The Hosts view shows a small tile there that opens this service.</span>
+      <span className="help">
+        <b>Extra tiles in Hosts only.</b> For an agent or helper on another machine: it gets a small tile there{opens ? ' that opens this service' : ''}. Categories keeps the one tile.
+      </span>
     </fieldset>
   );
 }

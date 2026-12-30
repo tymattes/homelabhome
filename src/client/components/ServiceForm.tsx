@@ -310,7 +310,9 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
               <input type="checkbox" checked={noPage} onChange={(e) => setNoPage(e.target.checked)} />
               <span>
                 <span className="title">No page to open</span>
-                <span className="help">For something that works in the background, such as a reverse proxy. {kind === 'tracked' ? 'Its address is still checked, but clicking the tile does nothing.' : 'Clicking the tile does nothing.'}</span>
+                <span className="help">
+                  <b>Its tile is in both Categories and Hosts.</b> For something that works in the background, such as a reverse proxy. {kind === 'tracked' ? 'Its address is still checked, but clicking the tile does nothing.' : 'Clicking the tile does nothing.'}
+                </span>
               </span>
             </label>
 
@@ -385,7 +387,7 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
               )}
             </div>
 
-            {(hosts.length > 0 || also.length > 0) && <AlsoRunsOn also={also} onChange={setAlso} hosts={hosts} own={placeOf({ kind, url, direct, host }, hosts)} machines={machines} />}
+            {(hosts.length > 0 || also.length > 0) && <AlsoRunsOn also={also} onChange={setAlso} hosts={hosts} own={placeOf({ kind, url, direct, host }, hosts)} machines={machines} opens={!noPage} />}
 
             <fieldset className="kinds">
               <legend>What it is</legend>

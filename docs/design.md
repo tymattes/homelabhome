@@ -60,6 +60,8 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   no other tile says so. Its tile isn't a link, says "no page" under the name, and has no hover.
   It never writes its addresses out or says "2nd address", as both are about what a click opens.
   Its agents' tiles open nothing either. It doesn't depend on the kind.
+- **An option that adds or changes a tile says which view it is in, first and in bold**: *No page to
+  open* is both, *Also runs on* is Hosts only.
 - **The file says what the page says** (2026-12-22): `secondary:`, `kind: stopped`, and
   `addresses: main` or `secondary`. They were `direct:`, `shut-down`, `name` and `direct`, which
   are still read, and written as the new ones on the next save. The code keeps the older names

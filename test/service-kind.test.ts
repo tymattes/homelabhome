@@ -226,6 +226,7 @@ describe('the form', () => {
     for (const c of KIND_CHOICES) expect(html).toContain(`<span class="title">${c.title}</span>`);
     // The one box to tick is about its page, not about being checked.
     expect(html.match(/type="checkbox"\/><span><span class="title">[^<]*/g)).toEqual(['type="checkbox"/><span><span class="title">No page to open']);
+    expect(html).toContain('<b>Its tile is in both Categories and Hosts.</b>');
     expect(chosen(html)).toEqual(['tracked']);
   });
 

@@ -507,7 +507,7 @@ export function ServiceForm({ service, section, sections, hosts = [], machines =
                   </button>
                 </p>
               ) : (
-                kind === 'tracked' && <p className="live-line">Nothing answers at this address yet. HomeLabHome keeps asking, and offers live data here if it knows the app.</p>
+                kind === 'tracked' && !noPage && <p className="live-line">Nothing answers at this address yet. HomeLabHome keeps asking, and offers live data here if it knows the app.</p>
               ))
             )}
           </div>

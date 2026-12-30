@@ -126,8 +126,9 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
       });
       send();
       while (open) {
+        // So the page can tell a quiet server from a lost one (connection.ts). Never empty: a browser drops an event with no data.
         await stream.sleep(25_000);
-        if (open) await stream.writeSSE({ event: 'ping', data: '' });
+        if (open) await stream.writeSSE({ event: 'ping', data: 'ping' });
       }
     }),
   );

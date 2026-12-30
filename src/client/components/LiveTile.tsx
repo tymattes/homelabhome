@@ -50,7 +50,7 @@ export function LiveTile(p: LiveTileProps) {
 
   return (
     <div ref={tile} className={`lt ${p.size}${p.status === 'down' ? ' down' : ''}${pill ? ' pill' : ''}${p.viaDirect ? ' via' : ''}${p.url ? '' : ' no-page'}`} {...(!p.url && { role: 'group', 'aria-label': words })}>
-      {p.url && <a className="lt-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${words}`} />}
+      {p.url && <a className="lt-link" data-opens={p.name} href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${words}`} />}
       <div className={`lt-head${p.addresses?.length ? ' addressed' : ''}`}>
         <Logo name={p.name} logo={p.logo} small />
         <div className="lt-lines">

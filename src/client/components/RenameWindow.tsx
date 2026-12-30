@@ -44,7 +44,7 @@ export function RenameWindow({ heading, name, help, onClose, onSave }: Props) {
 
   const error = blank ? 'A name is needed.' : problem;
   return (
-    <Modal onClose={onClose}>
+    <Modal onClose={onClose} changed={value !== name}>
       <form className="window rename" role="dialog" aria-modal="true" aria-labelledby="rename-heading" onSubmit={save}>
         <div className="window-head">
           <h2 id="rename-heading">{heading}</h2>

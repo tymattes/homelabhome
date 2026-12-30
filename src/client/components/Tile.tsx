@@ -177,7 +177,7 @@ export function Tile(p: TileProps) {
   if (p.addresses?.length) {
     return (
       <div className={`tile addressed${TILE_STATE[p.status] ?? ''}`}>
-        <a className="tile-link" href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}`} />
+        <a className="tile-link" data-opens={p.name} href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}, ${stateWords(p.status, p.viaDirect)}`} />
         <span className="tile-name">
           <Marked text={p.name} />
         </span>
@@ -207,6 +207,7 @@ export function Tile(p: TileProps) {
   return (
     <a
       className={className}
+      data-opens={p.name}
       href={p.url}
       target="_blank"
       rel="noreferrer"

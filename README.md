@@ -13,7 +13,8 @@ fresh install most of its tiles say "no reply".*
   in words.
 - **Logos are found for you**, from the service's name or from the app itself.
 - **Group by category or by host**: the same tiles by section, or by the machine they run on.
-- **Search** filters the board as you type, by name, section, host, IP or address. Press `/`.
+- **Search** filters the board as you type, by name, section, host, IP or address. Press `/`,
+  type, and Enter opens the outlined tile.
 - **[Live tiles](docs/live-tiles.md)** for Dozzle, HDHomeRun, Homebridge, Jellyfin, Pi-hole,
   Portainer, ratgdo, TrueNAS, UniFi Network and Uptime Kuma: what is playing, which containers are
   in trouble, whether the garage door is shut.

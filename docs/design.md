@@ -28,6 +28,13 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   reply counts as up. Until a service's first check comes back it shows a faint grey
   dot, so "not checked yet" never looks like "never checked". Uptime Kuma is not needed. The interval can be
   changed, but not to under 10 seconds, which is how long a check may wait for its reply.
+  - *One that stops answering is asked again 5 seconds later* (2026-12-29), and only then says "no
+    reply", so a network blip is never an outage. Coming back needs one reply.
+- **The page says when it can't be trusted** (2026-12-29). Out of touch with the server, the bar says
+  so and how old the statuses are, and they lose their colour: a hollow dot, a grey "no reply",
+  faded live data. Tiles still open their apps. It keeps trying every 3 seconds by itself, as a browser
+  gives up for good on a 502 from a proxy; and it counts a minute of silence as lost, as the
+  server sends a ping every 25 seconds.
 - **A service is one of three kinds, and only one is checked.** *Tracked* is the
   default: checked once a minute, a green dot or "no reply". *Stopped* is on the
   network but off on purpose; it is never requested (live data included), and the tile
@@ -139,7 +146,9 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   and the restore window are centred over it; the page behind does not scroll, and a
   window taller than the screen scrolls inside itself between its heading and its
   buttons. Clicking the dimmed board does nothing, so a stray click never throws away
-  what was typed: Close, Cancel and Escape are the ways out.
+  what was typed: Close, Cancel and Escape are the ways out. Escape is easily pressed by
+  mistake, so with something changed it asks "Discard your changes?" first, and Escape again
+  keeps editing. Close and Cancel are meant, so they don't ask.
 - **The top bar holds the name, the search field, Edit board, the view switch and the gear**
   (2026-12-22). One click on Edit board enters edit mode, with no dropdown in between, which
   would add a click to every edit. The search field is in the middle of the window,
@@ -314,6 +323,10 @@ Built 2026-12-21. It filters the board in place, rather than opening a list of r
   whole board, so nothing jumps as you type. A section, host or box with nothing left
   goes. The same query holds in both views.
 - **`/` goes to the field, Escape clears it.** Nothing is remembered between visits.
+- **Enter opens a tile, and that tile is outlined** (2026-12-29), so `/`, `jelly`, Enter opens Jellyfin.
+  It is one whose name starts with what was typed, then one with it in its name, then any match;
+  the first on the board wins a tie. One with no page is passed over. On a phone Enter puts the
+  keyboard away instead.
 - **Not in edit mode.** Saving a drag made on part of the board would save that part as
   the whole.
 - **On a phone** the field is under the view switch and scrolls away with it.

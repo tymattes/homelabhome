@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { connect } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Agent, request } from 'undici';
 import type { CheckResult } from '../shared/types.js';
 
@@ -46,7 +47,8 @@ export async function checkAddress(url: string, timeoutMs = 10_000): Promise<Che
 
 /**
  * Checks every address it is given once a minute. Emits 'change' when any result
- * changes. An address with no result yet is "checking" to the page.
+ * changes. An address with no result yet is "checking" to the page. One that stops answering
+ * is asked again a few seconds later, and only then is down: a blip is not an outage.
  */
 export class StatusMonitor extends EventEmitter {
   readonly results = new Map<string, CheckResult>();
@@ -57,6 +59,7 @@ export class StatusMonitor extends EventEmitter {
   constructor(
     private intervalMs = 60_000,
     private check: (url: string) => Promise<CheckResult> = checkAddress,
+    private recheckMs = 5_000,
   ) {
     super();
   }
@@ -96,7 +99,12 @@ export class StatusMonitor extends EventEmitter {
     if (this.inFlight.has(url)) return;
     this.inFlight.add(url);
     try {
-      const result = await this.check(url);
+      let result = await this.check(url);
+      if (result === 'down' && this.results.get(url) !== 'down') {
+        await sleep(this.recheckMs, undefined, { ref: false });
+        if (!this.urls.has(url)) return;
+        result = await this.check(url);
+      }
       if (!this.urls.has(url)) return;
       if (this.results.get(url) !== result) {
         this.results.set(url, result);

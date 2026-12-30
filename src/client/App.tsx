@@ -2,6 +2,8 @@ import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } fr
 import type { IntegrationDefinition } from '../shared/integration';
 import type { AppState, BoardView, ServiceView } from '../shared/types';
 import { api } from './api';
+import { ago, listen } from './connection';
+import { openEnterTarget, useEnterTarget } from './enter';
 import { Board, statusOf } from './components/Board';
 import { HostsBoard } from './components/HostsBoard';
 import { HostsWindow, type HostsScreen } from './components/HostsWindow';
@@ -28,21 +30,38 @@ type FormState = { mode: 'add' } | { mode: 'edit'; service: ServiceView; section
 /** Pushed from the server: the board, every check result and any live data. */
 function useAppState() {
   const [state, setState] = useState<AppState | null>(null);
-  const [connected, setConnected] = useState(true);
+  // When the server was last heard from, while it is out of touch.
+  const [lost, setLost] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  useEffect(
+    () =>
+      listen({
+        onState: (s) => {
+          setState(s);
+          setLost(null);
+        },
+        onLost: (heard) => {
+          setLost(heard);
+          setNow(Date.now());
+        },
+      }),
+    [],
+  );
+  // What the tiles say is then old, and is drawn so (styles.css), wherever it is on the page.
   useEffect(() => {
-    const es = new EventSource('/api/events');
-    es.addEventListener('state', (e) => {
-      setState(JSON.parse((e as MessageEvent).data));
-      setConnected(true);
-    });
-    es.onerror = () => setConnected(false);
-    return () => es.close();
-  }, []);
-  return { state, setState, connected };
+    document.documentElement.toggleAttribute('data-stale', lost !== null);
+  }, [lost]);
+  // How old it is goes on changing with nothing else to draw it again.
+  useEffect(() => {
+    if (lost === null) return;
+    const t = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(t);
+  }, [lost]);
+  return { state, setState, lost: lost === null ? null : ago(now - lost) };
 }
 
 export function App() {
-  const { state, setState, connected } = useAppState();
+  const { state, setState, lost } = useAppState();
   const [editingWide, setEditing] = useState(false);
   // No edit mode on a phone: arranging is by dragging, which is done on a wider screen.
   const narrow = useNarrow();
@@ -157,6 +176,8 @@ export function App() {
   const board = state?.board;
   const found = useMemo(() => (board && !editing ? searchBoard(board, query) : null), [board, editing, query]);
 
+  const enterOpens = useEnterTarget(found && !narrow ? query : null);
+
   const close = useCallback(() => setForm(null), []);
 
   if (!state) return <div className="topbar" />;
@@ -165,14 +186,19 @@ export function App() {
   const hosts = state.board.hosts ?? [];
   const total = state.board.sections.reduce((n, s) => n + s.services.length, 0);
   let hint: string | null = null;
-  if (!connected) hint = 'Lost touch with HomeLabHome. Reconnecting…';
-  else if (problem) hint = problem;
+  if (problem) hint = problem;
   else if (editing && notice) hint = notice;
   else if (editing && view === 'hosts') hint = 'Drag to move, click to edit. Moving a tile to another host changes its Runs on.';
   else if (editing) hint = 'Drag to move, click to edit';
 
-  const hintLine = hint && (
-    <span className={!connected || problem ? 'hint' : editing && notice ? 'hint edit-hint notice' : 'hint edit-hint'} role="status" title={hint}>
+  const hintLine = lost !== null ? (
+    <span className="hint" role="status">
+      Lost touch with HomeLabHome. {/* not read out again each minute */}
+      <span aria-hidden="true">Last updated {lost}. </span>
+      Reconnecting…
+    </span>
+  ) : hint && (
+    <span className={problem ? 'hint' : editing && notice ? 'hint edit-hint notice' : 'hint edit-hint'} role="status" title={hint}>
       {hint}
     </span>
   );
@@ -195,7 +221,7 @@ export function App() {
     />
   );
 
-  const search = !empty && !editing && <SearchField query={query} onChange={setQuery} found={foundCount} total={total} narrow={narrow} />;
+  const search = !empty && !editing && <SearchField query={query} onChange={setQuery} found={foundCount} total={total} narrow={narrow} enterOpens={enterOpens} onEnter={openEnterTarget} />;
 
   return (
     <>

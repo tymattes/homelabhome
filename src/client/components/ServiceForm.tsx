@@ -96,6 +96,11 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const [wanted, setWanted] = useState('');
   const [test, setTest] = useState<TestResult | 'testing' | null>(null);
 
+  // What was typed or picked, not what was found for them: against the form as it was opened.
+  const form = JSON.stringify([name, url, direct, iconTouched && icon, logo, kind, noPage, sectionName, newSection, host, also, fields, wanted, manual, disconnected]);
+  const opened = useRef<string | null>(null);
+  opened.current ??= form;
+
   const nameRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => nameRef.current?.focus(), []);
@@ -217,7 +222,11 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
         setWanted('');
         setManual(null);
         setDetected(null);
-        if (sectionName === NEW_SECTION) setSectionName(body.section);
+        if (sectionName === NEW_SECTION) {
+          setSectionName(body.section);
+          setNewSection('');
+        }
+        opened.current = null;
         nameRef.current?.focus();
       } else onClose();
     } catch (e) {
@@ -254,7 +263,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const sectionOptions = [...new Set([...sections, ...(section ? [section] : [])])];
 
   return (
-    <Modal onClose={onClose}>
+    <Modal onClose={onClose} changed={form !== opened.current}>
       <form className="window" role="dialog" aria-modal="true" aria-labelledby="form-heading" onSubmit={onSubmit}>
         <div className="window-head">
           <h2 id="form-heading">{isEdit ? `Edit ${service!.name}` : 'Add a service'}</h2>

@@ -114,8 +114,9 @@ A tile for every service, live data on the few that earn it, in one Docker conta
 - **Sections are cards**, laid out in columns: Network and Home Automation
   side by side over Hosting / NAS, with Tools beside them. They are data: a service
   picks its section, and a new section name makes a new card.
-- **Add and edit are one small form**: name, address, secondary address, whether it has a page, logo, section, and what it is
-  (tracked, stopped or external). Edit board turns each tile into a handle you drag to reorder and
+- **Add and edit are one small form**: name, address, secondary address, logo, section and host. What few services
+  need is folded under *More options* (2026-12-31), open when one of them is in use: whether it has a
+  page, the other hosts it runs on, and what it is (tracked, stopped or external). Edit board turns each tile into a handle you drag to reorder and
   click to edit, at the size it has on the board, so a live tile is as wide there as when it
   shows data. A tile dropped on another's left half lands before it, on its right half after
   it. There is no settings page and no first-run wizard; an empty board
@@ -200,7 +201,9 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   so the board can be seen changing. Logos are still picked to read on a dark tile, so in light
   mode one that would vanish (most of its visible pixels near white or pale grey, under 1.5:1 on the tile, such as
   Portainer's white P) keeps a dark plate under it. The page works that out itself
-  (`logoPlate.ts`), so it covers app icons and uploads too, which have no second variant.
+  (`logoPlate.ts`), so it covers app icons and uploads too, which have no second variant. Dark mode
+  does the same with a pale plate (2026-12-31), for a logo that comes only in black, such as Radarr's
+  frame. A bright mark on a dark disc or square, such as Plex's, reads as it is and gets none.
 - **The board's name changes in edit mode**, by clicking it; on a phone or an empty board,
   from the gear's *Rename board…*. Either opens a small
   window with one field, filled with the name now and selected, so typing replaces it.

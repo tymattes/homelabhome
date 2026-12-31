@@ -256,9 +256,9 @@ where", which is the question when a machine is down.
 - **Apps is what you can open, and Hosts is every service** (2026-12-29), on the host it runs on. Both
   are drawn from the one list, live tiles and written-out addresses included. A service with no page is
   in Hosts alone, so neither view shows some of the background services and not others.
-- **Each view says what it shows**, beside the board's name, or under the switch on a phone: "What you can open" and
-  "Every service, by host". The switch's tooltips say the same.
-  It starts with "View", as the two words alone could be pages or filters; that shows from 1360px and not in edit mode, where the bar needs the room. The choice is kept by each browser, and
+- **The switch says what each view shows** in its tooltips: "What you can open" and "Every service, by host". A phone
+  has no tooltips, so the open view's line is written under the switch there.
+  The switch starts with "View", as the two words alone could be pages or filters; that shows from 1360px and not in edit mode, where the bar needs the room. The choice is kept by each browser, and
   starts at Apps.
 - **What Apps leaves out is never lost by it.** Moving tiles, or Optimize layout, there puts them back in their
   sections before saving. A search that finds nothing in Apps but something in Hosts offers to show it there.

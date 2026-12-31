@@ -275,7 +275,7 @@ export function App() {
               <div className="spacer" />
             </>
           )}
-          {hintLine || (!editing && !narrow && !empty && <span className="hint">{VIEW_NOTE[view]}</span>)}
+          {hintLine}
         </div>
         {!narrow && search}
         <div className="bar-end">

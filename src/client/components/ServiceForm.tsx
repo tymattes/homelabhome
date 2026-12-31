@@ -327,108 +327,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
               </span>
             </div>
 
-            <label className="check">
-              <input type="checkbox" checked={noPage} onChange={(e) => setNoPage(e.target.checked)} />
-              <span>
-                <span className="title">No page to open</span>
-                <span className="help">
-                  <b>Its tile is in Hosts only.</b> For something that works in the background, such as a reverse proxy or an updater. Apps shows only what you can open.
-                </span>
-              </span>
-            </label>
-
-            <div className="field">
-              <label htmlFor="f-icon">Logo</label>
-              <div className="row">
-                <LogoPicker
-                  id="f-icon"
-                  value={icon}
-                  disabled={!!logo}
-                  onChange={(v) => {
-                    setIcon(v);
-                    setIconTouched(true);
-                  }}
-                />
-                {logo ? (
-                  <button type="button" className="btn-quiet" onClick={() => setLogo('')}>
-                    Remove image
-                  </button>
-                ) : (
-                  <button type="button" className="btn-quiet" onClick={() => fileRef.current?.click()}>
-                    Upload image
-                  </button>
-                )}
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/png,image/svg+xml,image/jpeg,image/webp,image/gif,image/x-icon"
-                  hidden
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void upload(f);
-                    e.target.value = '';
-                  }}
-                />
-              </div>
-              {uploadProblem ? <span className="error">{uploadProblem}</span> : <span className="help">{logoHint}</span>}
-            </div>
-
-            <div className="pair">
-              {/* Sections are how Apps is arranged. It keeps the one it has, for when it gets a page. */}
-              <div className="field" hidden={noPage}>
-                <label htmlFor="f-section">Section</label>
-                <select id="f-section" className="input" value={sectionName} onChange={(e) => setSectionName(e.target.value)}>
-                  {sectionOptions.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                  <option value={NEW_SECTION}>New section…</option>
-                </select>
-                {sectionName === NEW_SECTION && (
-                  <input className="input" type="text" ref={sectionRef} aria-label="New section name" aria-invalid={!!sectionProblem} aria-describedby={sectionProblem ? 'f-section-error' : undefined} value={newSection} placeholder="Media" onChange={(e) => {
-                    setNewSection(e.target.value);
-                    setSectionProblem(null);
-                  }} />
-                )}
-                {sectionName === NEW_SECTION && sectionProblem && <span id="f-section-error" className="error" role="alert">{sectionProblem}</span>}
-              </div>
-              {/* Where it runs, for the Hosts view. With no hosts there is nothing to pick. */}
-              {(hosts.length > 0 || host) && (
-                <div className="field">
-                  <label htmlFor="f-host">Runs on</label>
-                  <select id="f-host" className="input" value={host} aria-describedby="f-host-help" onChange={(e) => setHost(e.target.value)}>
-                    <option value="">Automatic: {automatic}</option>
-                    {hostRows(hosts).map((r) => (
-                      <option key={r.host.name} value={r.host.name}>
-                        {r.path.join(' › ')}
-                      </option>
-                    ))}
-                    {host && !hosts.some((h) => h.name === host) && <option value={host}>{host} (no such host)</option>}
-                  </select>
-                  <span id="f-host-help" className="help">
-                    Automatic goes by its IP address.
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {(hosts.length > 0 || also.length > 0) && <AlsoRunsOn also={also} onChange={setAlso} hosts={hosts} own={placeOf({ kind, url, direct, host }, hosts)} opens={!noPage} />}
-
-            <fieldset className="kinds">
-              <legend>What it is</legend>
-              {KIND_CHOICES.map((c) => (
-                <label key={c.kind} className={`check${kind === c.kind ? ' chosen' : ''}`}>
-                  <input type="radio" name="kind" value={c.kind} checked={kind === c.kind} onChange={() => setKind(c.kind)} />
-                  <span>
-                    <span className="title">{c.title}</span>
-                    <span className="help">{c.help}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-
-            {/* Live data, for an app with an integration. Its fields come from the module's own definition. */}
+            {/* Live data, for an app with an integration. Its fields come from the module's own definition. Beside the address it was found at: at the end of the form nobody saw it. */}
             {saved && disconnected ? (
               <p className="live-line">
                 Live data is disconnected when you save.{' '}
@@ -534,6 +433,107 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                 </p>
               )
             )}
+
+            <label className="check">
+              <input type="checkbox" checked={noPage} onChange={(e) => setNoPage(e.target.checked)} />
+              <span>
+                <span className="title">No page to open</span>
+                <span className="help">
+                  <b>Its tile is in Hosts only.</b> For something that works in the background, such as a reverse proxy or an updater. Apps shows only what you can open.
+                </span>
+              </span>
+            </label>
+
+            <div className="field">
+              <label htmlFor="f-icon">Logo</label>
+              <div className="row">
+                <LogoPicker
+                  id="f-icon"
+                  value={icon}
+                  disabled={!!logo}
+                  onChange={(v) => {
+                    setIcon(v);
+                    setIconTouched(true);
+                  }}
+                />
+                {logo ? (
+                  <button type="button" className="btn-quiet" onClick={() => setLogo('')}>
+                    Remove image
+                  </button>
+                ) : (
+                  <button type="button" className="btn-quiet" onClick={() => fileRef.current?.click()}>
+                    Upload image
+                  </button>
+                )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/png,image/svg+xml,image/jpeg,image/webp,image/gif,image/x-icon"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void upload(f);
+                    e.target.value = '';
+                  }}
+                />
+              </div>
+              {uploadProblem ? <span className="error">{uploadProblem}</span> : <span className="help">{logoHint}</span>}
+            </div>
+
+            <div className="pair">
+              {/* Sections are how Apps is arranged. It keeps the one it has, for when it gets a page. */}
+              <div className="field" hidden={noPage}>
+                <label htmlFor="f-section">Section</label>
+                <select id="f-section" className="input" value={sectionName} onChange={(e) => setSectionName(e.target.value)}>
+                  {sectionOptions.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                  <option value={NEW_SECTION}>New section…</option>
+                </select>
+                {sectionName === NEW_SECTION && (
+                  <input className="input" type="text" ref={sectionRef} aria-label="New section name" aria-invalid={!!sectionProblem} aria-describedby={sectionProblem ? 'f-section-error' : undefined} value={newSection} placeholder="Media" onChange={(e) => {
+                    setNewSection(e.target.value);
+                    setSectionProblem(null);
+                  }} />
+                )}
+                {sectionName === NEW_SECTION && sectionProblem && <span id="f-section-error" className="error" role="alert">{sectionProblem}</span>}
+              </div>
+              {/* Where it runs, for the Hosts view. With no hosts there is nothing to pick. */}
+              {(hosts.length > 0 || host) && (
+                <div className="field">
+                  <label htmlFor="f-host">Runs on</label>
+                  <select id="f-host" className="input" value={host} aria-describedby="f-host-help" onChange={(e) => setHost(e.target.value)}>
+                    <option value="">Automatic: {automatic}</option>
+                    {hostRows(hosts).map((r) => (
+                      <option key={r.host.name} value={r.host.name}>
+                        {r.path.join(' › ')}
+                      </option>
+                    ))}
+                    {host && !hosts.some((h) => h.name === host) && <option value={host}>{host} (no such host)</option>}
+                  </select>
+                  <span id="f-host-help" className="help">
+                    Automatic goes by its IP address.
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {(hosts.length > 0 || also.length > 0) && <AlsoRunsOn also={also} onChange={setAlso} hosts={hosts} own={placeOf({ kind, url, direct, host }, hosts)} opens={!noPage} />}
+
+            <fieldset className="kinds">
+              <legend>What it is</legend>
+              {KIND_CHOICES.map((c) => (
+                <label key={c.kind} className={`check${kind === c.kind ? ' chosen' : ''}`}>
+                  <input type="radio" name="kind" value={c.kind} checked={kind === c.kind} onChange={() => setKind(c.kind)} />
+                  <span>
+                    <span className="title">{c.title}</span>
+                    <span className="help">{c.help}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
           </div>
 
           <div className="aside">

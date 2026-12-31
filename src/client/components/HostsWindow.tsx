@@ -261,6 +261,9 @@ function HostForm({ host, gone, hosts, services, onDone, onChanged, onTyped }: F
   const at = hostnameOf(address);
   const twin = at ? hosts.find((h) => h.name !== self && hostnameOf(h.address) === at) : undefined;
 
+  // Saved like this it would be nowhere to be seen, so that is said before it is.
+  const unseen = !host && !!name.trim() && !address.trim() && !services.some((svc) => pickOf(svc, placed, self, flips[svc.id]).here);
+
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setProblem(null);
@@ -323,22 +326,6 @@ function HostForm({ host, gone, hosts, services, onDone, onChanged, onTyped }: F
             <span className="help">What you call it.</span>
           </div>
           <div className="field">
-            <label htmlFor="h-in">Inside</label>
-            <select id="h-in" className="input" value={inside} onChange={(e) => setInside(e.target.value)}>
-              <option value="">Nothing, it is a machine</option>
-              {hostRows(hosts)
-                .filter((r) => !cannotHold.has(r.host.name))
-                .map((r) => (
-                  <option key={r.host.name} value={r.host.name}>
-                    {r.host.name}
-                  </option>
-                ))}
-            </select>
-            <span className="help">Pick a host to draw this as a box within it.</span>
-          </div>
-        </div>
-        <div className="pair">
-          <div className="field">
             <label htmlFor="h-address">IP address (optional)</label>
             <input
               id="h-address"
@@ -356,6 +343,22 @@ function HostForm({ host, gone, hosts, services, onDone, onChanged, onTyped }: F
             <span id="h-address-help" className={addressProblem ? 'error' : 'help'}>
               {addressProblem ?? (twin ? `${twin.name} has this address too. Services at it go to whichever is higher in the list.` : 'Services at this address go here by themselves.')}
             </span>
+          </div>
+        </div>
+        <div className="pair">
+          <div className="field">
+            <label htmlFor="h-in">Inside</label>
+            <select id="h-in" className="input" value={inside} onChange={(e) => setInside(e.target.value)}>
+              <option value="">Nothing, it is a machine</option>
+              {hostRows(hosts)
+                .filter((r) => !cannotHold.has(r.host.name))
+                .map((r) => (
+                  <option key={r.host.name} value={r.host.name}>
+                    {r.host.name}
+                  </option>
+                ))}
+            </select>
+            <span className="help">Pick a host to draw this as a box within it.</span>
           </div>
           <div className="field">
             <label htmlFor="h-detail">Detail (optional)</label>
@@ -381,6 +384,7 @@ function HostForm({ host, gone, hosts, services, onDone, onChanged, onTyped }: F
             </div>
           </fieldset>
         )}
+        {unseen && <p className="unseen">Hosts only shows a machine once something runs on it. Give this one its IP address, or tick what runs here.</p>}
       </div>
       <div className="window-foot">
         {host && (

@@ -9,11 +9,11 @@ import type { AppState, Board, BoardView, HostInput, LayoutInput, RestoreCheck, 
 import { applyRestore, backupFilename, makeBackup, MAX_BACKUP_BYTES, planRestore } from './backup.js';
 import { hasDemo, withoutDemo } from './demo.js';
 import { AppDetector } from './detect.js';
-import { jsonBody, jsonOnly, sameSiteOnly } from './guard.js';
+import { jsonBody, jsonOnly, knownHostOnly, sameSiteOnly } from './guard.js';
 import type { IntegrationModule } from './integrations/types.js';
 import { definitionOf, IntegrationError } from './integrations/types.js';
 import { contextFor, LiveRunner } from './live.js';
-import { fetchImage, LogoResolver } from './logos.js';
+import { fetchImage, LogoResolver, MAX_IMAGE_BYTES } from './logos.js';
 import { agentAddress } from '../shared/hosts.js';
 import { StatusMonitor } from './status.js';
 import { addressesOf, BoardError, normaliseUrl, sentNoPage, Store } from './store.js';
@@ -27,6 +27,8 @@ export interface AppDeps {
   detector?: AppDetector;
   modules: IntegrationModule[];
   clientDir?: string;
+  /** Names it may be opened by, besides its IP and local ones. */
+  allowedHosts?: string[];
 }
 
 /** The board as the page sees it: logos from the cache, secrets left out. */
@@ -59,7 +61,12 @@ export function viewOf(board: Board, logos: LogoResolver, modules: IntegrationMo
   };
 }
 
-export function createApp({ store, monitor, logos, live, modules, detector = new AppDetector(modules), clientDir }: AppDeps) {
+/** The most a request may send, but for a backup and an image: far more than any form does. */
+const MAX_BODY_BYTES = 1024 * 1024;
+/** What a form adds around the file in it. */
+const FORM_BYTES = 16 * 1024;
+
+export function createApp({ store, monitor, logos, live, modules, detector = new AppDetector(modules), clientDir, allowedHosts }: AppDeps) {
   const app = new Hono();
 
   const state = (): AppState => ({
@@ -110,8 +117,14 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     return c.json({ error: 'Something went wrong on the server.' }, 500);
   });
 
+  app.use('*', knownHostOnly(allowedHosts));
+
   // Reads are covered too: a backup holds every key, and some use a saved one.
   app.use('/api/*', sameSiteOnly);
+
+  // Stopped as it arrives, before it is all in memory. A restore has its own, larger limit.
+  const small = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json({ error: 'That is more than HomeLabHome takes at once.' }, 413) });
+  app.use('/api/*', (c, next) => (['/api/uploads', '/api/restore'].includes(c.req.path) ? next() : small(c, next)));
 
   app.get('/api/state', (c) => c.json(state()));
 
@@ -339,7 +352,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     return c.json(await logos.resolve({ name, icon, url: address }));
   });
 
-  app.post('/api/uploads', async (c) => {
+  app.post('/api/uploads', bodyLimit({ maxSize: MAX_IMAGE_BYTES + FORM_BYTES, onError: (c) => c.json({ error: 'That image is over 2 MB.' }, 413) }), async (c) => {
     const body = await c.req.parseBody();
     const file = body.file;
     if (!(file instanceof File)) return c.json({ error: 'No image was sent.' }, 400);
@@ -419,7 +432,14 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     app.use('/favicon.svg', serveStatic({ root }));
     app.use('/apple-touch-icon.png', serveStatic({ root }));
     const indexHtml = readFileSync(join(root, 'index.html'), 'utf8');
-    app.get('*', (c) => (c.req.path.startsWith('/api/') ? c.notFound() : c.html(indexHtml)));
+    app.get('*', (c) => {
+      if (c.req.path.startsWith('/api/')) return c.notFound();
+      // Not in another site's frame, where a click meant for that page could land on the board.
+      c.header('Content-Security-Policy', "frame-ancestors 'self'");
+      c.header('X-Frame-Options', 'SAMEORIGIN');
+      c.header('X-Content-Type-Options', 'nosniff');
+      return c.html(indexHtml);
+    });
   }
 
   return app;

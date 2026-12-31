@@ -49,6 +49,8 @@ export const api = {
   /** Replace the board with a backup's. */
   restore: (text: string) => send<{ summary: RestoreSummary; state: AppState }>('/api/restore', text),
   upload: async (file: File) => {
+    // Said here too, as the server hangs up on a large one, which a browser reports as a lost connection.
+    if (file.size > 2 * 1024 * 1024) throw new Error('That image is over 2 MB.');
     const form = new FormData();
     form.append('file', file);
     const res = await fetch('/api/uploads', { method: 'POST', body: form });

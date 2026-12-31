@@ -14,7 +14,7 @@ const CDN = 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons';
 const TREE_MAX_AGE_MS = 7 * 24 * 3600_000;
 /** How long a miss (no such dashboard icon, or no icon at the address) is believed before asking again. */
 const APP_MISS_RETRY_MS = 6 * 3600_000;
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 /** The tile's background, which the chosen logo variant has to read against. */
 const TILE_BG = [0x21, 0x22, 0x2c] as const;

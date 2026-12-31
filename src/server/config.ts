@@ -23,6 +23,19 @@ export function portFrom(raw: string | undefined): number {
   return port;
 }
 
+/** The names besides an IP and local ones that HomeLabHome may be opened by (guard.ts), as commas or spaces separate them. */
+export function allowedHostsFrom(raw: string | undefined): string[] {
+  return (raw ?? '')
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((entry) => {
+      // As pasted from the address bar: no scheme, port or path.
+      const name = entry.toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').replace(/\.$/, '');
+      if (!/^(\*|(\*\.)?[a-z0-9_-]+(\.[a-z0-9_-]+)*)$/.test(name)) throw new Error(`ALLOWED_HOSTS has "${entry}", but each has to be a name such as home.example.com or *.example.com.`);
+      return name;
+    });
+}
+
 /** Seconds between checks. Under the minimum it is raised to it; anything that isn't a time is refused. */
 export function checkSecondsFrom(raw: string | undefined, warn: (message: string) => void = console.warn): number {
   const text = raw?.trim();

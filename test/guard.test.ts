@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/server/app';
+import { isKnownHost } from '../src/server/guard';
 import { LiveRunner } from '../src/server/live';
 import { LogoResolver } from '../src/server/logos';
 import { StatusMonitor } from '../src/server/status';
@@ -14,13 +15,13 @@ const HOST = '192.0.2.5:7171';
 const live = new LiveRunner([]);
 afterEach(() => live.stop());
 
-function setup() {
+function setup(allowedHosts?: string[], clientDir?: string) {
   const dir = mkdtempSync(join(tmpdir(), 'hlh-guard-'));
   writeFileSync(join(dir, 'services.yaml'), 'name: Lab\nsections:\n  - name: A\n    services:\n      - { name: X, url: "http://192.0.2.1" }\n');
   const logos = new LogoResolver(dir);
   logos.resolve = async () => ({ src: null, source: 'monogram' });
   const store = new Store(join(dir, 'services.yaml'));
-  const app = createApp({ store, monitor: new StatusMonitor(), logos, live, modules: [] });
+  const app = createApp({ store, monitor: new StatusMonitor(), logos, live, modules: [], allowedHosts, clientDir });
   const send = (method: string, path: string, headers: Record<string, string>, body?: BodyInit) => app.request(path, { method, headers: { host: HOST, ...headers }, body });
   return { store, send };
 }
@@ -90,5 +91,60 @@ describe('a body that is not declared as JSON', () => {
   it('and broken JSON is answered in words', async () => {
     const { send } = setup();
     for (const body of ['{', 'null', '[]']) expect((await send('POST', '/api/services', { 'content-type': 'application/json; charset=utf-8' }, body)).status).toBe(400);
+  });
+});
+
+describe('a website that points its own name here (DNS rebinding)', () => {
+  // What a browser sends then: to it, the page and HomeLabHome are one site.
+  const rebound = { host: 'evil.example.com:7171', origin: 'http://evil.example.com:7171', 'sec-fetch-site': 'same-origin' };
+
+  it('gets nothing, and is told what to set if the name is yours', async () => {
+    const { store, send } = setup();
+    const before = JSON.stringify(store.board);
+    const tries = [send('GET', '/api/backup', rebound), send('GET', '/api/state', rebound), send('GET', '/', rebound), send('PUT', '/api/board', { ...rebound, ...json }, '{"name":"Hacked"}')];
+    expect((await Promise.all(tries)).map((r) => r.status)).toEqual([403, 403, 403, 403]);
+    expect(await (await send('GET', '/', rebound)).text()).toContain('ALLOWED_HOSTS to evil.example.com');
+    expect(JSON.stringify(store.board)).toBe(before);
+  });
+
+  it('is let in by ALLOWED_HOSTS', async () => {
+    expect((await setup(['evil.example.com']).send('GET', '/api/state', rebound)).status).toBe(200);
+  });
+
+  it.each(['192.0.2.5:7171', '[2001:db8::1]:7171', 'localhost:5173', 'nas', 'nas:7171', 'home.example.lan', 'NAS.local.', 'x.home.arpa:80', undefined])('knows %s', (host) => {
+    expect(isKnownHost(host)).toBe(true);
+  });
+
+  it.each(['example.com', 'lan.example.com', '192.0.2.5.example.com', 'home.lan.example.com', '', 'a b'])('doesn\'t know "%s"', (host) => {
+    expect(isKnownHost(host)).toBe(false);
+  });
+
+  it('takes a name, or all under one', () => {
+    expect(isKnownHost('a.example.com:443', ['*.example.com'])).toBe(true);
+    expect(isKnownHost('example.com', ['*.example.com'])).toBe(false);
+    expect(isKnownHost('badexample.com', ['*.example.com'])).toBe(false);
+    expect(isKnownHost('a.example.com', ['example.com'])).toBe(false);
+    expect(isKnownHost('anything.example.com', ['*'])).toBe(true);
+  });
+});
+
+describe('what it takes and gives', () => {
+  it('stops a large body', async () => {
+    const { send } = setup();
+    const image = new FormData();
+    image.append('file', new File([new Uint8Array(3 * 1024 * 1024)], 'x.png'));
+    const res = await send('POST', '/api/uploads', {}, image);
+    expect([res.status, (await res.json()).error]).toEqual([413, 'That image is over 2 MB.']);
+    expect((await send('POST', '/api/services', json, JSON.stringify({ name: 'x'.repeat(1024 * 1024) }))).status).toBe(413);
+    // A backup may be larger than either.
+    expect((await send('POST', '/api/restore', json, JSON.stringify({ x: 'x'.repeat(3 * 1024 * 1024) }))).status).toBe(400);
+  });
+
+  it('keeps the page out of another site\'s frame', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hlh-client-'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html>');
+    const res = await setup(undefined, dir).send('GET', '/', {});
+    expect(res.headers.get('content-security-policy')).toBe("frame-ancestors 'self'");
+    expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
   });
 });

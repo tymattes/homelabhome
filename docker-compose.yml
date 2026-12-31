@@ -16,7 +16,10 @@ services:
       # To fill an empty volume with your own board on the first start (README.md,
       # "Start with your own board"), mount a backup read-only:
       # - ./local/board.json:/seed/board.json:ro
+    # To open it by a domain name of your own, such as through a reverse proxy, name it here.
+    # Its IP, and names ending in .lan, .local or .home.arpa, always work.
     # environment:
+    #   ALLOWED_HOSTS: home.example.com
     #   SEED_BACKUP: /seed/board.json
     restart: unless-stopped
 

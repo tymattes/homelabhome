@@ -12,6 +12,10 @@ services:
     volumes:
       # services.yaml (the board), logos and restore backups. Kept through updates.
       - homelabhome-data:/data
+    # To open it by a domain name of your own, such as through a reverse proxy, name it here.
+    # Its IP, and names ending in .lan, .local or .home.arpa, always work.
+    # environment:
+    #   ALLOWED_HOSTS: home.example.com
     restart: unless-stopped
 
 volumes:

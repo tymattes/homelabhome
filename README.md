@@ -88,6 +88,9 @@ proxy_set_header Host $http_host;
 proxy_buffering off;   # updates are pushed to the page as they happen
 ```
 
+If it is opened by a domain name of your own, set `ALLOWED_HOSTS` to that name
+([why](#security)). Names ending in `.lan`, `.local`, `.home.arpa` or `.internal` work without.
+
 It is best opened by its IP all the same, so that it is there when the proxy isn't.
 
 ## Configuration
@@ -116,6 +119,7 @@ restore shows what the file holds before it changes anything, and first copies t
 |---|---|---|
 | `PORT` | `7171` | The port inside the container. If you change it, change the second number under `ports:` too |
 | `CHECK_INTERVAL_SECONDS` | `60` | How often each address is requested: a plain number, 10 to 86400. A lower one is raised to 10 |
+| `ALLOWED_HOSTS` | | Domain names HomeLabHome may be opened by, separated by commas: `home.example.com`, or `*.example.com` for all under it. Not needed for an IP, a name with no dots or a local one (`.lan`, `.local`, `.home.arpa`, `.internal`, `.home`). `*` allows any, which turns this protection off |
 | `DATA_DIR` | `/data` | Where everything is kept: `services.yaml`, `logos/`, `backups/`, and `apps.json`, which app was found at each address |
 | `SEED_BACKUP` | | A backup file to fill an empty volume from ([below](#start-with-your-own-board)) |
 | `SEED_FILE` | | A `services.yaml` to fill an empty volume from |
@@ -329,6 +333,10 @@ What it does do:
 - A saved key is only sent to an address the service already has. At a new one you enter it again.
 - Requests that come from another website are refused, so a page someone on your network opens
   can't change the board behind their back.
+- It answers only to its IP, local names and those in `ALLOWED_HOSTS`. Otherwise a website could
+  point its own name at your server and read the board, keys included, through your browser (DNS rebinding).
+- Another site can't show it in a frame.
+- A key is never passed on when an app redirects to another host.
 
 It accepts self-signed certificates from your services, without checking who signed them.
 

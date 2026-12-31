@@ -2,7 +2,7 @@
 
 ## Setup
 
-Node 22 or newer.
+Node 22 or newer. The image and CI use 24.
 
 ```sh
 npm install

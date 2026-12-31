@@ -20,7 +20,10 @@ services:
       # volume has no services.yaml yet; an existing board is never touched. A
       # services.yaml works the same way with SEED_FILE.
       # - /path/on/the/server/board.json:/seed/board.json:ro
+    # To open it by a domain name of your own, such as through a reverse proxy, name it here.
+    # Its IP, and names ending in .lan, .local or .home.arpa, always work.
     # environment:
+    #   ALLOWED_HOSTS: home.example.com
     #   SEED_BACKUP: /seed/board.json
     #   # or: SEED_FILE: /seed/services.yaml
     restart: unless-stopped

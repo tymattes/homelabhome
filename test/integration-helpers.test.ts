@@ -36,6 +36,31 @@ describe("a module's requests", () => {
     await expect(contextFor(`http://127.0.0.1:${port}`, {}).json('/x')).rejects.toThrow('connection refused');
   });
 
+  it('take a key along a redirect in the same place, and never to another', async () => {
+    const other = await fakeService({ 'GET /x': { ok: 'other' }, 'POST /login': {} });
+    svc = await fakeService({
+      'GET /x': { status: 302, location: '/y' },
+      'GET /y': { ok: 'same' },
+      'GET /away': { status: 302, location: `${other.url}/x` },
+      'POST /login': { status: 307, location: `${other.url}/login` },
+      'POST /form': { status: 303, location: '/y' },
+      'GET /loop': { status: 302, location: '/loop' },
+    });
+    const ctx = contextFor(svc.url, {});
+    const key = { headers: { 'X-API-Key': 'k' } };
+    expect(await ctx.json('/x', key)).toEqual({ ok: 'same' });
+    expect(svc.requests.at(-1)!.headers['x-api-key']).toBe('k');
+    await expect(ctx.json('/away', key)).rejects.toThrow(`sends HomeLabHome on to ${new URL(other.url).host}: use that address`);
+    await expect(ctx.json('/login', { method: 'POST', body: 'password=p' })).rejects.toThrow('use that address');
+    expect(other.requests).toEqual([]);
+    // With no key there is nothing to keep back.
+    expect(await ctx.json('/away')).toEqual({ ok: 'other' });
+    expect(await ctx.json('/form', { method: 'POST', body: 'a=b' })).toEqual({ ok: 'same' });
+    expect(svc.requests.at(-1)).toMatchObject({ method: 'GET', body: '' });
+    await expect(ctx.json('/loop', key)).rejects.toThrow('too many times');
+    await other.close();
+  });
+
   it('can keep a slow part between runs, and retry one that failed', async () => {
     const cache = new Map();
     let calls = 0;

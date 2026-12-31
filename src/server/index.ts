@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
-import { checkSecondsFrom, portFrom, startProblem } from './config.js';
+import { allowedHostsFrom, checkSecondsFrom, portFrom, startProblem } from './config.js';
 import { AppDetector } from './detect.js';
 import { modules } from './integrations/index.js';
 import { LiveRunner } from './live.js';
@@ -19,9 +19,11 @@ function cantStart(e: unknown): never {
 const dataDir = resolve(process.env.DATA_DIR || '/data');
 let port: number;
 let intervalMs: number;
+let allowedHosts: string[];
 try {
   port = portFrom(process.env.PORT);
   intervalMs = checkSecondsFrom(process.env.CHECK_INTERVAL_SECONDS) * 1000;
+  allowedHosts = allowedHostsFrom(process.env.ALLOWED_HOSTS);
 } catch (e) {
   cantStart(e);
 }
@@ -47,7 +49,7 @@ const monitor = new StatusMonitor(intervalMs);
 const live = new LiveRunner(modules);
 const detector = new AppDetector(modules, join(dataDir, 'apps.json'), intervalMs);
 
-const app = createApp({ store, monitor, logos, live, modules, detector, clientDir: process.env.CLIENT_DIR ?? join(here, '..', 'client') });
+const app = createApp({ store, monitor, logos, live, modules, detector, allowedHosts, clientDir: process.env.CLIENT_DIR ?? join(here, '..', 'client') });
 monitor.start();
 detector.start();
 

@@ -25,7 +25,7 @@ export interface FakeRequest {
 /** A JSON body, a status with an optional body, or a function of the request. */
 export type FakeAnswer =
   | unknown
-  | { status: number; body?: unknown; type?: string }
+  | { status: number; body?: unknown; type?: string; location?: string }
   | ((req: FakeRequest) => unknown | Promise<unknown>);
 
 export interface FakeService {
@@ -38,7 +38,7 @@ export interface FakeService {
   close(): Promise<void>;
 }
 
-const isStatus = (a: unknown): a is { status: number; body?: unknown; type?: string } =>
+const isStatus = (a: unknown): a is { status: number; body?: unknown; type?: string; location?: string } =>
   !!a && typeof a === 'object' && 'status' in a && typeof (a as { status: unknown }).status === 'number';
 
 /**
@@ -57,9 +57,9 @@ export async function fakeService(routes: Record<string, FakeAnswer>, { https = 
     let answer = table.get(`${r.method} ${r.path}`);
     if (typeof answer === 'function') answer = await (answer as (q: FakeRequest) => unknown)(r);
     if (answer === undefined) answer = { status: 404 };
-    const out = isStatus(answer) ? answer : { status: 200, body: answer };
+    const out: { status: number; body?: unknown; type?: string; location?: string } = isStatus(answer) ? answer : { status: 200, body: answer };
     const body = out.body === undefined ? '' : Buffer.isBuffer(out.body) ? out.body : JSON.stringify(out.body);
-    res.writeHead(out.status, { 'content-type': out.type ?? (Buffer.isBuffer(out.body) ? 'application/octet-stream' : 'application/json') });
+    res.writeHead(out.status, { 'content-type': out.type ?? (Buffer.isBuffer(out.body) ? 'application/octet-stream' : 'application/json'), ...(out.location ? { location: out.location } : {}) });
     res.end(body);
   };
   const server = https ? createSecureServer(certificate(), answerIt) : createServer(answerIt);

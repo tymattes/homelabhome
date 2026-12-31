@@ -2,14 +2,14 @@
 
 # The build stage runs on the builder's own platform: its output (dist/) is plain JS, so a
 # multi-platform build compiles once instead of under emulation for each target.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production DATA_DIR=/data PORT=7171
 COPY package.json package-lock.json ./

@@ -22,6 +22,15 @@ A tile for every service, live data on the few that earn it, in one Docker conta
     only `application/json`, which another site can't send without asking first.
   - *A saved key goes only to an address the service already has*, in Test connection and on
     save, stopped services included. At a new one the form asks for it again.
+  - *It answers only to names a website can't have* (2026-12-31): an IP, a name with no dots, a local
+    ending such as `.lan`, and those in `ALLOWED_HOSTS`. A website can point its own name at the
+    server (DNS rebinding), and is then the same site to a browser, so the check above lets it through
+    to the backup and every key in it. A refused page says what to set. The cost is one setting for
+    anyone who uses a domain of their own.
+  - *A key doesn't follow a redirect to another host* (2026-12-31), only one in the same place or to
+    the same machine's HTTPS. `fetch` drops `Authorization` by itself, but not an `X-API-Key`. The tile says
+    which address to use instead.
+  - *No other site can frame the page* (2026-12-31), where a click could land on the board unseen.
 - **A plain tile shows the service's name, its logo and its status**, and opens its address.
   One with live data is wider (*Tiles* below), and still opens its app.
 - **HomeLabHome checks each address itself**, with an HTTP request once a minute. Any
@@ -112,6 +121,8 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   it. There is no settings page and no first-run wizard; an empty board
   shows Add service, and the form there has a section, "Services", filled in, so a name and an
   address are enough.
+- **Live data is offered under the addresses** (2026-12-31), as soon as the app there is recognised.
+  It was the last thing in the form, below the fold, where nobody saw it.
 - **What is wrong with an address is said under it** (2026-12-30), not at the end of the form,
   where it was below the fold: that nothing answers there yet, or that it is `localhost`, which to
   HomeLabHome is its own container. Neither stops a save, as an app may be off, and
@@ -273,6 +284,8 @@ where", which is the question when a machine is down.
   of its own, so what runs in it is ticked in the Hosts window or picked under Runs on.
 - **Only hosts with something on them are drawn.** The same goes for Off network and
   Unplaced. A machine whose boxes hold services stays, even with none of its own.
+  A new one with no address and nothing ticked would be saved and not seen, so its form says so
+  first (2026-12-31).
 - **The columns are worked out from the window.** Cards keep the hosts' order down each column, no column is squeezed below the width its
   widest card wants (that turned small hosts into towers one tile wide), and of what is
   left the shortest board wins. That is until cards are dragged (below).

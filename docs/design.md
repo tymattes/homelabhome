@@ -110,7 +110,12 @@ A tile for every service, live data on the few that earn it, in one Docker conta
   click to edit, at the size it has on the board, so a live tile is as wide there as when it
   shows data. A tile dropped on another's left half lands before it, on its right half after
   it. There is no settings page and no first-run wizard; an empty board
-  shows Add service.
+  shows Add service, and the form there has a section, "Services", filled in, so a name and an
+  address are enough.
+- **What is wrong with an address is said under it** (2026-12-30), not at the end of the form,
+  where it was below the fold: that nothing answers there yet, or that it is `localhost`, which to
+  HomeLabHome is its own container. Neither stops a save, as an app may be off, and
+  with host networking `localhost` does answer.
 - **The board fits the window when it can** (2026-12-21). Both views draw tiles as large as
   the window allows without scrolling, from 150px down to 104px, and a column takes more
   or fewer tiles across when that lets them be larger. So a section's `columns:` is the
@@ -251,9 +256,9 @@ where", which is the question when a machine is down.
 - **Apps is what you can open, and Hosts is every service** (2026-12-29), on the host it runs on. Both
   are drawn from the one list, live tiles and written-out addresses included. A service with no page is
   in Hosts alone, so neither view shows some of the background services and not others.
-- **Each view says what it shows**, beside the board's name, or under the switch on a phone: "What you can open" and
-  "Every service, by host". The switch's tooltips say the same.
-  It starts with "View", as the two words alone could be pages or filters; that shows from 1360px and not in edit mode, where the bar needs the room. The choice is kept by each browser, and
+- **The switch says what each view shows** in its tooltips: "What you can open" and "Every service, by host". A phone
+  has no tooltips, so the open view's line is written under the switch there.
+  The switch starts with "View", as the two words alone could be pages or filters; that shows from 1360px and not in edit mode, where the bar needs the room. The choice is kept by each browser, and
   starts at Apps.
 - **What Apps leaves out is never lost by it.** Moving tiles, or Optimize layout, there puts them back in their
   sections before saving. A search that finds nothing in Apps but something in Hosts offers to show it there.
@@ -678,3 +683,10 @@ HomeLabHome's demo board is made up: 23 common self-hosted apps in four sections
 `src/server/seed.ts` writes to an empty volume. Its addresses are documentation addresses
 (192.0.2.0/24, RFC 5737) and `example.lan` names, so none of them belongs to a real
 network. The same goes for every example here.
+
+None of it answers, so a first start is a board of red tiles. A note above the board says why, and
+has *Clear the demo* (2026-12-30), which asks for a second click. It takes off the services and
+hosts that are still as the demo has them, and its name; what was added or changed stays, with
+any demo host it is on. `services.yaml` is copied to `backups/` first, as for a restore. Nothing records
+that a board is the demo: the note is there while a demo service at a made-up address is
+(`src/server/demo.ts`). Tailscale's address in the demo is real, so on its own it doesn't count.

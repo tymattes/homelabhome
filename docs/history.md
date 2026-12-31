@@ -19,6 +19,8 @@ covered twice.
 - **Categories and Hosts, the same tiles grouped two ways** (until 2026-12-29), with "Group by" in the
   switch. A service with no page had a tile in both and needed a web address, so a reverse proxy was on the
   board but an updater couldn't be. Categories became Apps, what can be opened, and Hosts became every service.
+- **What the view shows, written beside the board's name** (2026-12-29, for two days). It read as a tagline for the
+  board, at the far end of the bar from the switch it described. The switch's tooltips already said it.
 - **`shut-down`, `name` and `direct` in `services.yaml`**, now `stopped`, `main` and
   `secondary`. The page never used the older words.
 - **Offering live data by the service's name.** A Jellyfin called "Media Server" could never be

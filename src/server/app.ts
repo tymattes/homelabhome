@@ -7,6 +7,7 @@ import { streamSSE } from 'hono/streaming';
 import { liveAddress, savedAt } from '../shared/reach.js';
 import type { AppState, Board, BoardView, HostInput, LayoutInput, RestoreCheck, Service, ServiceInput } from '../shared/types.js';
 import { applyRestore, backupFilename, makeBackup, MAX_BACKUP_BYTES, planRestore } from './backup.js';
+import { hasDemo, withoutDemo } from './demo.js';
 import { AppDetector } from './detect.js';
 import { jsonBody, jsonOnly, sameSiteOnly } from './guard.js';
 import type { IntegrationModule } from './integrations/types.js';
@@ -65,6 +66,7 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
     board: viewOf(store.board, logos, modules, detector),
     status: monitor.snapshot(),
     live: live.snapshot(),
+    ...(hasDemo(store.board) ? { demo: true } : {}),
   });
 
   // ------------------------------------------------------------ keeping everything in step
@@ -249,6 +251,12 @@ export function createApp({ store, monitor, logos, live, modules, detector = new
 
   app.put('/api/hosts/order', jsonOnly, async (c) => {
     store.orderHosts((await jsonBody<{ names?: unknown }>(c)).names);
+    return c.json(state());
+  });
+
+  /** Take what is left of the demo off the board. A copy of services.yaml is kept first, as for a restore. */
+  app.delete('/api/demo', (c) => {
+    if (hasDemo(store.board)) store.replace(withoutDemo(store.board));
     return c.json(state());
   });
 

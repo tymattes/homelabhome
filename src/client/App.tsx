@@ -6,6 +6,7 @@ import { api } from './api';
 import { ago, listen } from './connection';
 import { openEnterTarget, useEnterTarget } from './enter';
 import { Board, statusOf } from './components/Board';
+import { DemoNote } from './components/DemoNote';
 import { HostsBoard } from './components/HostsBoard';
 import { HostsWindow, type HostsScreen } from './components/HostsWindow';
 import { SettingsMenu } from './components/SettingsMenu';
@@ -274,7 +275,7 @@ export function App() {
               <div className="spacer" />
             </>
           )}
-          {hintLine || (!editing && !narrow && !empty && <span className="hint">{VIEW_NOTE[view]}</span>)}
+          {hintLine}
         </div>
         {!narrow && search}
         <div className="bar-end">
@@ -333,6 +334,22 @@ export function App() {
           {search}
         </div>
       )}
+
+      {/* Always there, if empty: the board measures its room by what stands above it (useBoardRoom.ts). */}
+      <div>
+        {state.demo && (
+          <DemoNote
+            onClear={async () => {
+              const cleared = await api.clearDemo();
+              setMoves(null);
+              setNotice(null);
+              setEditing(false);
+              setQuery('');
+              setState(cleared);
+            }}
+          />
+        )}
+      </div>
 
       <SearchQuery value={found ? query : ''}>
         {empty ? (

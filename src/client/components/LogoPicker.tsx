@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '../api';
 import { filterIcons, MAX_SHOWN } from '../iconFilter';
-import { markDarkOnly } from '../logoPlate';
+import { markPlate } from '../logoPlate';
 
 let iconList: Promise<string[]> | null = null;
 /** The dashboard-icons names, fetched once per page. */
@@ -138,7 +138,7 @@ export function LogoPicker({ id, value, disabled, onChange }: Props) {
                 pick(name);
               }}
             >
-              <img src={`/api/logos/thumb/${encodeURIComponent(name)}`} alt="" loading="lazy" onLoad={markDarkOnly} />
+              <img src={`/api/logos/thumb/${encodeURIComponent(name)}`} alt="" loading="lazy" onLoad={markPlate} />
               <span className="mono">{name}</span>
             </li>
           ))}

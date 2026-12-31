@@ -7,7 +7,7 @@ import { fitText } from '../fitText';
 import type { Span } from '../layout';
 import { LiveTile } from './LiveTile';
 import { Marked } from './Marked';
-import { markDarkOnly } from '../logoPlate';
+import { markPlate } from '../logoPlate';
 import { monogramOf } from '../monogram';
 import { ExternalIcon, GripIcon, PenIcon, PowerIcon } from './icons';
 
@@ -47,7 +47,7 @@ export const NO_PAGE = 'no page';
 export const WORD: Record<Status, string> = { up: 'up', down: 'no reply', checking: 'checking', 'shut-down': 'stopped', external: 'external', unchecked: 'not checked' };
 
 export function Logo({ name, logo, small }: { name: string; logo: ResolvedLogo; small?: boolean }) {
-  if (logo.src) return <img className={small ? 'lt-logo' : 'tile-logo'} src={logo.src} alt="" draggable={false} onLoad={markDarkOnly} />;
+  if (logo.src) return <img className={small ? 'lt-logo' : 'tile-logo'} src={logo.src} alt="" draggable={false} onLoad={markPlate} />;
   const m = monogramOf(name);
   return (
     <div className={small ? 'monogram lt-logo' : 'monogram'} style={{ background: m.bg, color: m.fg }}>

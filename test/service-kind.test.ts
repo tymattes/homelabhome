@@ -242,6 +242,9 @@ describe('the form', () => {
     expect(previewStatusFor('tracked', saved, 'http://192.0.2.20', 'up')).toBe('up');
     expect(previewStatusFor('tracked', saved, 'http://192.0.2.99', 'up')).toBe('checking');
     expect(previewStatusFor('tracked', undefined, 'http://192.0.2.20', 'up')).toBe('checking');
+    // The app has answered the form, so there is nothing left to wait for.
+    expect(previewStatusFor('tracked', undefined, 'http://192.0.2.20', 'checking', '', true)).toBe('up');
+    expect(previewStatusFor('external', undefined, 'http://192.0.2.20', 'checking', '', true)).toBe('external');
     expect(previewStatusFor('shut-down', saved, 'http://192.0.2.20', 'up')).toBe('shut-down');
     expect(previewStatusFor('external', undefined, '', 'checking')).toBe('external');
   });

@@ -116,11 +116,12 @@
   --pink-tint: #f6dcdd;
 }
 
-/* Logos are picked to read on a dark tile. One that only reads there (logoPlate.ts) keeps a
-   dark plate under it. */
+/* A logo that would vanish on its tile (logoPlate.ts) gets a plate under it: a dark one in light
+   mode, a pale one in dark. */
 :root[data-theme='light'] img.dark-only { padding: 9%; background: #282a36; border-radius: 24%; }
+:root:not([data-theme='light']) img.light-only { padding: 9%; background: #e6e6ee; border-radius: 24%; }
 /* 9% is of the room around the logo, which on a live tile is the whole tile's width */
-:root[data-theme='light'] img.lt-logo.dark-only { padding: 3px; }
+:root[data-theme='light'] img.lt-logo.dark-only, :root:not([data-theme='light']) img.lt-logo.light-only { padding: 3px; }
 
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
@@ -945,6 +946,10 @@ select.input { padding: 0 10px; font-size: 14px; }
 
 .live { display: flex; flex-direction: column; gap: 13px; padding: 14px; background: var(--page); border: 1.5px solid var(--live-border); border-radius: 12px; }
 /* no live data to offer, or it is about to go: a line, not a box */
+.more { border-top: 1px solid var(--border); padding-top: 14px; }
+.more summary { cursor: pointer; font-size: 13.5px; font-weight: 500; }
+.more summary .help { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.more-fields { display: flex; flex-direction: column; gap: 16px; padding-top: 14px; }
 .live-line { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 .live-line .link { text-decoration: underline; }
 .live-head { display: flex; align-items: center; gap: 10px; }
@@ -1200,6 +1205,9 @@ select.input { padding: 0 10px; font-size: 14px; }
   .picker-list li { height: 44px; }
   .btn-quiet { height: 46px; font-size: 14px; }
   .kinds .check { min-height: 48px; padding: 11px 13px; }
+  .more { padding-top: 4px; }
+  .more summary { padding: 12px 0; font-size: 14.5px; }
+  .more-fields { padding-top: 6px; }
   .check input { width: 20px; height: 20px; margin: 0; }
   .check .title { font-size: 14.5px; }
   .check .help { font-size: 12.5px; }

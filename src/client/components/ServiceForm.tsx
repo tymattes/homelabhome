@@ -33,11 +33,12 @@ export const KIND_CHOICES: { kind: ServiceKind; title: string; help: string }[] 
 
 /**
  * What the form's tile preview shows. A tracked service being edited keeps its own result
- * while its addresses are unchanged; a new or re-addressed one is still to be checked.
+ * while its addresses are unchanged; a new or re-addressed one is up once the app there has replied
+ * to the form, and until then still to be checked.
  */
-export function previewStatusFor(kind: ServiceKind, saved: { url: string; direct?: string } | undefined, url: string, status: Status, direct = ''): Status {
+export function previewStatusFor(kind: ServiceKind, saved: { url: string; direct?: string } | undefined, url: string, status: Status, direct = '', replied = false): Status {
   if (kind !== 'tracked') return kind;
-  return saved && url === saved.url && direct === (saved.direct ?? '') ? status : 'checking';
+  return saved && url === saved.url && direct === (saved.direct ?? '') ? status : replied ? 'up' : 'checking';
 }
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -71,6 +72,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   const [directProblem, setDirectProblem] = useState<string | null>(null);
   const [sectionProblem, setSectionProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [more, setMore] = useState(kind !== 'tracked' || noPage || also.length > 0);
   const [removeArmed, setRemoveArmed] = useState(false);
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
 
@@ -207,7 +209,10 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
       setSectionProblem('Name the new section.');
       return sectionRef.current?.focus();
     }
-    if (also.some((a) => !a.host)) return setProblem('Pick the other host it runs on, or remove that line.');
+    if (also.some((a) => !a.host)) {
+      setMore(true);
+      return setProblem('Pick the other host it runs on, or remove that line.');
+    }
     setSaving(true);
     try {
       const body = input();
@@ -224,6 +229,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
         setNoPage(false);
         setHost('');
         setAlso([]);
+        setMore(false);
         setResolved(null);
         setTyped({ type: '', fields: {} });
         setWanted('');
@@ -265,7 +271,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
   };
 
   const nothingToCheck = noPage && kind === 'tracked' && !url.trim() && !direct.trim();
-  const previewStatus = nothingToCheck ? 'unchecked' : previewStatusFor(kind, service, url, status, direct);
+  const previewStatus = nothingToCheck ? 'unchecked' : previewStatusFor(kind, service, url, status, direct, !!answer?.replied);
   // Said under the address itself, where it can still be put right. Neither stops a save.
   const silent = !!answer && !answer.replied && !integ && manual === null && kind === 'tracked';
   const warningAt = (address: string): string | null => {
@@ -405,7 +411,7 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                         <button type="button" className="link" onClick={() => setManual(null)}>
                           Never mind
                         </button>
-                      ) : (
+                      ) : test ? null : (
                         <span className="skip">Leave it {integ.fields.length ? 'empty' : 'unticked'} for a plain tile</span>
                       )}
                     </div>
@@ -433,16 +439,6 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
                 </p>
               )
             )}
-
-            <label className="check">
-              <input type="checkbox" checked={noPage} onChange={(e) => setNoPage(e.target.checked)} />
-              <span>
-                <span className="title">No page to open</span>
-                <span className="help">
-                  <b>Its tile is in Hosts only.</b> For something that works in the background, such as a reverse proxy or an updater. Apps shows only what you can open.
-                </span>
-              </span>
-            </label>
 
             <div className="field">
               <label htmlFor="f-icon">Logo</label>
@@ -520,20 +516,38 @@ export function ServiceForm({ service, section, sections, hosts = [], integratio
               )}
             </div>
 
-            {(hosts.length > 0 || also.length > 0) && <AlsoRunsOn also={also} onChange={setAlso} hosts={hosts} own={placeOf({ kind, url, direct, host }, hosts)} opens={!noPage} />}
-
-            <fieldset className="kinds">
-              <legend>What it is</legend>
-              {KIND_CHOICES.map((c) => (
-                <label key={c.kind} className={`check${kind === c.kind ? ' chosen' : ''}`}>
-                  <input type="radio" name="kind" value={c.kind} checked={kind === c.kind} onChange={() => setKind(c.kind)} />
+            {/* What few services need, folded away so that the rest fits. Open when one of them is in use. */}
+            <details className="more" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
+              <summary>
+                More options<span className="help">No page, {hosts.length > 0 || also.length > 0 ? 'other hosts, ' : ''}stopped or external</span>
+              </summary>
+              <div className="more-fields">
+                <label className="check">
+                  <input type="checkbox" checked={noPage} onChange={(e) => setNoPage(e.target.checked)} />
                   <span>
-                    <span className="title">{c.title}</span>
-                    <span className="help">{c.help}</span>
+                    <span className="title">No page to open</span>
+                    <span className="help">
+                      <b>Its tile is in Hosts only.</b> For something that works in the background, such as a reverse proxy or an updater. Apps shows only what you can open.
+                    </span>
                   </span>
                 </label>
-              ))}
-            </fieldset>
+
+                {(hosts.length > 0 || also.length > 0) && <AlsoRunsOn also={also} onChange={setAlso} hosts={hosts} own={placeOf({ kind, url, direct, host }, hosts)} opens={!noPage} />}
+
+                <fieldset className="kinds">
+                  <legend>What it is</legend>
+                  {KIND_CHOICES.map((c) => (
+                    <label key={c.kind} className={`check${kind === c.kind ? ' chosen' : ''}`}>
+                      <input type="radio" name="kind" value={c.kind} checked={kind === c.kind} onChange={() => setKind(c.kind)} />
+                      <span>
+                        <span className="title">{c.title}</span>
+                        <span className="help">{c.help}</span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              </div>
+            </details>
           </div>
 
           <div className="aside">

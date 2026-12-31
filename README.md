@@ -235,7 +235,7 @@ on them aren't drawn. A `host:` or `in:` that names no host is ignored and kept 
 ### An app on more than one host
 
 Some apps have a page on one machine and an agent on others: Dozzle, Portainer, Tailscale. Give
-the service its other hosts under **Also runs on** in its form, or as `also:`
+the service its other hosts under **More options › Also runs on** in its form, or as `also:`
 
 ```yaml
       - name: Dozzle
@@ -261,7 +261,7 @@ and Portainer's on 9001. Two separate installs, such as two Pi-holes, are two se
 
 ### A service with no page
 
-Something that works in the background, such as Caddy or Watchtower, can have a tile too, in the Hosts view only. Tick **No page to
+Something that works in the background, such as Caddy or Watchtower, can have a tile too, in the Hosts view only. Under **More options**, tick **No page to
 open** in its form, or add `page: false`
 
 ```yaml
